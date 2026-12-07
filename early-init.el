@@ -16,6 +16,11 @@
 ;; 关闭工具栏
 (tool-bar-mode -1)
 
+;; KDE Plasma(Wayland) 上 GTK/X11 版 Emacs 拖右下角无法缩放窗口
+;; 推荐安装版本是 emacs-wayland
+;; 改为按像素调整尺寸即可恢复, 在最初 frame 创建前设置
+(setq frame-resize-pixelwise t)
+
 ;; 字体: 英文等宽用 Fira Code, 中文用 Noto Sans CJK SC
 ;; (130 = 13pt, 想改字号就调这里; 装字体见同目录的 initmint.sh)
 (set-face-attribute 'default nil :family "Fira Code" :height 130)
