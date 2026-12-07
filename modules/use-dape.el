@@ -7,10 +7,15 @@
     (setcdr cfg (plist-put (cdr cfg) 'defer-launch-attach t)))
   (setq dape-buffer-window-arrangement 'right)
   
+  ;; 先删掉旧条目，重复加载本文件时不会留下两份配置
+  (setq dape-configs (assq-delete-all 'gdb-remote dape-configs))
   (add-to-list 'dape-configs
                '(gdb-remote
                  modes (c-mode c-ts-mode c++-mode c++-ts-mode)
-                 command "gdb-multiarch"
+                 ;; Debian/Ubuntu => gdb-multiarch
+                 ;; Arch/Gentoo => --enable-targets=all 直接调ARM。
+                 command (or (executable-find "gdb-multiarch") "gdb")
+                 ensure dape-ensure-command
                  command-args
                  ("--interpreter=dap")
                  :request "attach"))
