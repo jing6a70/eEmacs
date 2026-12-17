@@ -50,6 +50,7 @@ emacs
 ## 文档
 
 - 配置说明：[docs/config.md](docs/config.md)
+- 提交信息规范：[docs/gcommit.org](docs/gcommit.org)
 - magit 用法：[modules/tools/magit/README.zh.org](modules/tools/magit/README.zh.org)
 - 工程与侧栏：[docs/project.md](docs/project.md)
 - dape 调试：[docs/debug.md](docs/debug.md)

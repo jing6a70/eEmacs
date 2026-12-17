@@ -1,0 +1,105 @@
+#+TITLE: git commit 信息规范
+
+独立于任何工具的提交信息规范; magit 里的套用方法见 6.0.0.
+
+* 1.0.0 格式
+
+中英文通用, 占位符按语言替换:
+
+#+BEGIN_EXAMPLE
+<type>[可选 scope]: <描述>
+
+[可选 正文]
+
+[可选 脚注]
+#+END_EXAMPLE
+
+* 2.0.0 规则
+
+1. 标题: 一行讲完, 祈使句直接说重点(不超过 50 列);
+2. 正文:
+   - [推荐] 当前有那些影响?
+   - [推荐] 说明为什么要修改?
+   - [推荐] 修改了那些?
+   - [可选] 具体有什么用?
+   - [可选] 注释说明修改后有那些影响?
+   - [可选] 以及后续需要注意什么?
+3. 脚注:
+   - [可选] =Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")=
+     说明: 修复从 id 为 3a2f1c0d4e5b 的提交引入的 bug, 括号内是该提交标题;
+   - [可选] =Reported-by: xxx <xxx@example.com>=
+     说明: 致谢, 是 xxx 发现并报告的 bug;
+   - [推荐] =Signed-off-by: yourname <yourmail@example.com>=
+     说明: 你的签名.
+
+* 3.0.0 类型说明
+
+| type     | 说明                                                               |
+|----------+--------------------------------------------------------------------|
+| feat     | 新增功能(规范强制要求)                                             |
+| fix      | 修复 Bug(规范强制要求)                                             |
+| perf     | 性能优化                                                           |
+| style    | 代码格式调整(缩进、空格、分号等), 无逻辑修改                       |
+| refactor | 代码重构(既非新增功能, 也非修复 Bug)                               |
+| build    | 修改构建系统或外部依赖(例如 C 语言的 cmake / make / xmake / qmake) |
+| docs     | 仅修改文档(包含 README)                                            |
+| chore    | 杂项维护, 不涉及业务代码或测试                                     |
+| test     | 添加或修改测试用例                                                 |
+| revert   | 回滚之前的某次提交(在部分社区约定中列出)                           |
+| ci       | 修改持续集成(CI)配置或脚本                                         |
+
+* 4.0.0 示例
+
+英文:
+
+#+BEGIN_EXAMPLE
+net: fix use-after-free in skb_segment()
+
+skb_segment() frees the original skb while a clone still references
+it, leading to a use-after-free when the clone is released later.
+
+Keep the original skb alive until all clones are freed.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+中文:
+
+#+BEGIN_EXAMPLE
+net: 修复 skb_segment() 中的释放后使用
+
+skb_segment() 释放了原始 skb, 但仍有克隆引用它, 导致之后
+释放克隆时出现释放后使用.
+
+保持原始 skb 存活, 直到所有克隆都被释放.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+* 5.0.0 设置模板文件
+
+#+BEGIN_SRC sh
+cat > ~/.gitmessage <<'EOF'
+# <子系统>: <50 列内, 祈使句, 不加句号>
+#
+# 为什么改:
+# 影响:
+#
+# Fixes:
+# Reported-by:
+# Signed-off-by:
+EOF
+git config --global commit.template ~/.gitmessage
+#+END_SRC
+
+* 6.0.0 在 magit 里用
+
+- ~c c~ 打开提交缓冲区, 模板自动带入;
+- ~C-c C-c~ 提交, ~C-c C-k~ 放弃;
+- 提交菜单里 ~-s~ 开关可加 =Signed-off-by=;
+- 标题超过 50 列会标黄(~git-commit-summary-max-length 50~);
+- 正文按 72 列折行(~git-commit-fill-column 72~).
