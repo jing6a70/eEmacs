@@ -1,5 +1,5 @@
 ;;; use-hungry-delete.el --- 连删空白 -*- lexical-binding: t; -*-
-
+;; /modules/editor/use-hungry-delete.el
 
 (use-package hungry-delete
   :ensure t

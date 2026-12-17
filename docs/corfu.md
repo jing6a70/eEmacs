@@ -1,7 +1,7 @@
 # corfu 行内补全手册
 
-> 配置在 `modules/use-corfu.el`：`corfu` + `cape` + `yasnippet-capf`（均 MELPA）。
-> minibuffer 的补全（含 orderless 匹配规则）不归它管，那是 `modules/use-vertico.el` 的职责。
+> 配置在 `modules/completion/use-corfu.el`：`corfu` + `cape` + `yasnippet-capf`（均 MELPA）。
+> minibuffer 的补全（含 orderless 匹配规则）不归它管，那是 `modules/completion/use-vertico.el` 的职责。
 
 ## 1. 分工
 

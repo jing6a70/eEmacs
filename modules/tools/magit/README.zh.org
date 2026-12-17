@@ -1,0 +1,443 @@
+#+TITLE: magit 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/tools/magit/config.el~ —— magit 20261117(MELPA) + diff-hl 20261001(MELPA);
+~magit-section~ / ~transient~ / ~with-editor~ 随 magit 自动安装.
+官方资料: [[https://magit.vc/]] 与官方手册 [[https://docs.magit.vc/magit]]("简介/主要功能"参照其定位与章节结构).
+"补充"一节对本模块的每个配置项逐条解读: 现值 / 出厂默认 / 为何改 / 如何改回.
+
+* 1. 简介
+
+官方对 magit 的定位(A Git Porcelain inside Emacs): magit 是版本控制系统 Git 的 Emacs 前端,
+目标是做一套*完整的 Git porcelain* —— porcelain 指 git 里的"人机界面层"命令(与底层 plumbing 相对),
+即像 =git commit=、=git log= 这种完整封装. 官方原话: 它足够完整, 有经验的 Git 用户
+"几乎所有的日常版本控制任务都能直接在 Emacs 里完成".
+
+diff-hl 是独立的标示包: 在每个文件缓冲区的 fringe(图形)或 margin(终端)上,
+用颜色条标出相对暂存区/HEAD 的增、删、改行, 让"我改了哪里"在编辑时随时可见.
+
+本配置把两者装配在一起: diff-hl 挂进 magit 的刷新钩子, 在 magit 里暂存/提交/重置之后,
+各缓冲区的标示立即同步, 不需要保存或手动刷新.
+
+* 2. 主要功能
+
+按官方手册的分类(章节号即手册锚点):
+
+| 类别 | 功能 | 手册章节 |
+|---+---+---|
+| 检视 | status 缓冲区(分区折叠显示仓库全貌) | 5.1 |
+|      | 日志 / reflog / cherries | 5.3 |
+|      | 差异(工作区/暂存区/任意提交间)、Ediff 对照 | 5.4, 5.5 |
+|      | 引用列表、bisect 二分查错 | 5.6, 5.7 |
+|      | 逐行 blame | 5.9 |
+| 操作 | 暂存/取消(文件级与 hunk 级, 选区支持) | 6.3 |
+|      | 提交(模板、amend、fixup/squash) | 6.5 |
+|      | 分支、合并、冲突解决 | 6.6, 6.7, 6.8 |
+|      | 变基(含编辑 rebase 序列)、cherry-pick、revert | 6.9, 6.10 |
+|      | 重置、stash | 6.11, 6.12 |
+| 传输 | 远端管理、fetch / pull / push | 7.1–7.4 |
+|      | patch 应用与导出 | 7.5, 7.6 |
+| 杂项 | tag、submodule、worktree | 8.1, 8.3, 8.5 |
+|      | Wip graph(把未提交改动也画进日志) | 8.9 |
+|      | 文件缓冲区内直接暂存当前 hunk, 不必开 status | 8.10 |
+
+交互模型是 *transient 两段式* + *section 体系*: 前缀键打开底部菜单列出下一层按键,
+=TAB= 展开/折叠区块, =RET= 访问光标处对象. 这两个概念贯穿上面所有功能.
+
+* 3. 使用方法
+
+** 入口
+
+| 入口 | 说明 |
+|---+---|
+| ~C-x g~ | 打开当前仓库的 magit-status(在仓库内任意文件里按) |
+| ~C-x M-g~ | magit-dispatch, 命令面板, 列出所有 magit 命令 |
+| ~M-x magit-status~ | 不在仓库文件里时, 手动选一个仓库目录 |
+
+~C-g~ 取消当前菜单, ~q~ 关闭 magit 缓冲区.
+
+** 提交与暂存
+
+| 功能 | 操作 |
+|---+---|
+| 暂存当前 hunk/文件 | ~s~ |
+| 取消暂存 | ~u~ |
+| 暂存所有修改 | ~S~ |
+| 提交 | ~c c~, 写 message 后 ~C-c C-c~ |
+| 修补上一次提交 | ~c a~ |
+| 继续上一次提交 | ~c e~ |
+| 放弃本次提交 | 提交缓冲区里 ~C-c C-k~ |
+
+** 历史与差异
+
+| 功能 | 操作 |
+|---+---|
+| 当前分支历史 | ~l l~ |
+| 指定分支/引用历史 | ~l L~ |
+| 某个文件的历史 | 打开文件, ~M-x magit-log-buffer-file~ |
+| 逐行看谁改的 | ~M-x magit-blame~ |
+| 某次提交改了什么 | ~l l~ → 提交上 ~RET~ → ~d d~ |
+| 已暂存/未暂存差异 | ~d s~ / ~d u~ |
+
+** 分支
+
+| 功能 | 操作 |
+|---+---|
+| 切换分支 | ~b b~ |
+| 新建分支 | ~b c~ |
+| 删除分支 | ~b d~ |
+
+** 从其他分支取文件/目录
+
+| 功能 | 操作 |
+|---+---|
+| 取当前文件 | 文件里 ~C-x M-g~ → ~, c~ → 选分支/提交 → 回车 |
+| 取任意文件或整个目录 | ~M-x magit-file-checkout~ → 选 rev → ~TAB~ 选文件或目录 |
+| 等价 git 命令 | ~!~ 运行 =git checkout <rev> -- <path>= |
+| 只覆盖工作区, 不暂存 | ~!~ 运行 =git restore --source=<rev> --worktree -- <path>= |
+
+注意: =git checkout rev -- path= 会*同时更新暂存区*, 取回后直接 ~c c~ 提交即可;
+操作会覆盖工作区里的同名文件, 未提交的改动会丢失, 先提交或 ~z z~ stash.
+
+** 只合并某个目录
+
+Git 没有"只合并子目录"的直接命令, 两种变通做法:
+
+| 方案 | 操作 |
+|---+---|
+| 覆盖式(简单, 无合并历史) | ~M-x magit-file-checkout~ 选分支 + 目录, 然后 ~c c~ 提交; 或 ~!~ 运行 =git checkout <branch> -- <dir>= |
+| 真合并(生成 merge commit, 只保留目录改动) | 1. ~m~ → ~n~(Merge but don't commit) 选分支; 2. ~!~ 运行 =git checkout HEAD -- . ':(exclude)<dir>'=; 3. ~c c~ 提交 |
+
+注意:
+
+- 方案一只覆盖目录里对端存在的文件, 双方都改过时*不会冲突*, 直接覆盖;
+- 方案二在目录外恢复成 HEAD 版本, 目录内保留三方合并结果; 目录外若有冲突要先解决;
+- 两种都会丢失工作区未提交的改动, 先提交或 ~z z~ stash;
+- =:(exclude)= 需要 git 1.9+, 也可以写成 =:!dir=.
+
+** 远程: 带 tag 拉取到本地
+
+| 功能 | 操作 |
+|---+---|
+| fetch 所有 tag | ~f~ → ~-t~(打开 =--tags=) → ~a~(所有远端) 或 ~p~/~u~ |
+| fetch 指定远端 | ~f~ → ~-t~ → ~e~(elsewhere) |
+| pull(默认会带上可达的 tag) | ~F~ → ~p~/~u~ |
+| 强制显式 =--tags= | ~!~ 执行 =git pull --tags= |
+
+** 远程: 带 tag push 到远程
+
+| 功能 | 操作 |
+|---+---|
+| push 所有 tag | ~P~ → ~t~(=magit-push-tags=) |
+| push 时带 =--tags= | ~P~ → ~-T~(打开 =--tags=) → ~p~ |
+| push 当前分支并包含相关附注 tag | ~P~ → ~-t~(打开 =--follow-tags=) → ~p~ |
+| push 单个 tag | ~P~ → ~T~(=magit-push-tag=) |
+| 其他远端 | ~P~ → ~e~(elsewhere) |
+
+** stash
+
+| 功能 | 操作 |
+|---+---|
+| 保存当前改动 | ~z z~ |
+| 取回并删除 | ~z p~ |
+| 取回但保留 | ~z a~ |
+| 查看 stash 列表 | ~z l~ |
+
+** 冲突处理
+
+| 功能 | 操作 |
+|---+---|
+| merge 冲突 | 编辑冲突文件 → ~s~ 标记解决 → ~c c~ 完成 |
+| rebase 冲突 | 编辑冲突文件 → ~s~ → ~r~ 菜单里 continue |
+
+* 4. 快捷键定义
+
+** 刷新与浏览
+
+| 键 | 作用 | 键 | 作用 |
+|---+---+---+---|
+| ~g~ | 刷新 status | ~q~ | 关闭 magit 缓冲区 |
+| ~TAB~ | 展开/折叠 | ~RET~ | 访问光标处对象 |
+
+** 暂存与提交
+
+| 键 | 作用 |
+|---+---|
+| ~s~ | 暂存光标处的 hunk 或文件 |
+| ~u~ | 取消暂存 |
+| ~S~ | 暂存所有已修改文件 |
+| ~U~ | 全部取消暂存 |
+| ~c c~ | 提交 |
+| ~c a~ | 修补上一次提交(amend) |
+| ~c e~ | 继续上一次提交(extend) |
+| ~c f~ / ~c s~ | fixup / squash 到某次提交 |
+
+** 查看历史与差异
+
+| 键 | 作用 |
+|---+---|
+| ~l l~ | 当前分支的提交历史 |
+| ~l L~ | 指定分支/引用的历史 |
+| ~d d~ | 光标处/整个工作区的差异 |
+| ~d s~ / ~d u~ | 只看已暂存 / 未暂存的差异 |
+
+** 分支与远程
+
+| 键 | 作用 |
+|---+---|
+| ~b b~ | 切换分支(checkout) |
+| ~b c~ | 新建分支 |
+| ~b d~ | 删除分支 |
+| ~f~ | fetch |
+| ~F~ | pull |
+| ~P~ | push(~P p~ 推到指定远端, ~P u~ 设置 upstream) |
+
+** 合并、变基、stash
+
+| 键 | 作用 |
+|---+---|
+| ~m~ | merge |
+| ~r~ | rebase(~r i~ 交互式变基) |
+| ~z z~ | stash 当前改动 |
+| ~z p~ | pop stash |
+| ~z a~ | apply stash(保留 stash) |
+| ~A~ | cherry-pick |
+| ~t~ | tag |
+
+** 危险操作(会改历史或丢数据)
+
+| 键                  | 作用                          |
+|---------------------+-------------------------------|
+| ~x~                 | 重置(=magit-reset-quickly=)   |
+| ~k~                 | 删除光标处对象(分支/stash 等) |
+| ~M-x magit-discard~ | 丢弃光标处的改动              |
+|                     |                               |
+
+* 5. 补充
+
+** 5.1 本模块的选项解读
+
+#+BEGIN_QUOTE
+不想要某项: 在 ~modules/tools/magit/config.el~ 里注释掉对应条目, 重启 Emacs.
+所有条目写在 use-package 的 :config 里, 包加载后自动生效.
+"出厂默认"均实测自 ~standard-value~, 可用 ~C-h v <变量名>~ 复核.
+#+END_QUOTE
+
+速览:
+
+| 配置 | 现值 | 出厂默认 | 一句话效果 |
+|---+---+---+---|
+| ~magit-display-buffer-function~ | fullframe-status-v1 | traditional | status 及派生页占满整个 frame |
+| ~magit-bury-buffer-function~ | restore-...-and-bury | mode-quit-window | ~q~ 退出时恢复进入前布局 |
+| ~magit-diff-refine-hunk~ | ='all= | =nil= | 所有 hunk 词级精化高亮 |
+| ~magit-save-repository-buffers~ | ='dontask= | =t= | git 操作前自动保存, 不询问 |
+| ~magit-revision-show-gravatars~ | =t= | =nil= | log 显示提交者头像(仅图形) |
+| ~git-commit-summary-max-length~ | =50= | =68= | 提交标题超 50 列标黄 |
+| ~git-commit-fill-column~ | =72= | =nil=(随 fill-column) | 提交正文 72 列折行 |
+| ~magit-refresh-status-buffer~ | =nil= | =t= | status 不自动刷新, 手动 ~g~ |
+| diff-hl ~:hook~ | magit-pre/post-refresh | 未挂 | magit 操作后同步差异标示 |
+| ~global-diff-hl-mode~ | 开 | 关 | 全局 fringe 差异标示 |
+| ~diff-hl-flydiff-mode~ | 开 | 关 | 未保存的改动实时标出 |
+| ~diff-hl-show-staged-changes~ | =t= | =t= | 标示包含已暂存差异(与默认一致) |
+| 终端分支 ~margin-mode~ / ~diff-hl-side~ | 开 / ='right= | 关 / ='left= | 终端用右侧 margin 标示 |
+
+*** magit 侧
+
+*magit-display-buffer-function* —— 现值 =magit-display-buffer-fullframe-status-v1=, 出厂默认 =magit-display-buffer-traditional=.
+决定 magit 各缓冲区的显示方式: 现值让 status 与其派生页(log/diff 等)铺满整个 frame, 默认是上下分窗.
+为何改: magit 是独占式会话, 铺满后注意力集中在一次操作上; 窗口还原交给下一条. 代价是操作期间其他窗口不可见.
+
+*magit-bury-buffer-function* —— 现值 =magit-restore-window-configuration-and-bury-buffer=, 出厂默认 =magit-mode-quit-window=.
+~q~ 退出时的行为: 现值恢复进入 magit 前的窗口布局, 默认是普通 =quit-window=, 不还原.
+与上一条配套 —— 进入时铺满, 退出时必须还原, 否则原窗口布局就丢了.
+
+*magit-diff-refine-hunk* —— 现值 ='all=, 出厂默认 =nil=.
+diff hunk 的精化粒度, 三档: =nil= 从不精化(只做行级); =t= 只精化"当前 section"的 hunk(性能折衷);
+='all= 所有 hunk 一律词级高亮. 为何改: 改 C 代码常常只是行内换一个标识符, 行级高亮看不出改了哪个词.
+大 diff 嫌渲染重可降为 =t=.
+
+*magit-save-repository-buffers* —— 现值 ='dontask=, 出厂默认 =t=.
+运行 git 命令前是否自动保存仓库内已修改的 buffer: =t= 逐个弹确认, ='dontask= 不问直接保存.
+为何改: 弹窗打断操作, 更重要的是避免"buffer 有改动没保存"导致 magit 看到 stale 内容、做出错误的 diff.
+magit docstring 原话: "The default is t to avoid surprises, but =dontask= is the recommended value."
+
+*magit-revision-show-gravatars* —— 现值 =t=, 出厂默认 =nil=.
+log/revision 缓冲区显示提交者头像(从 gravatar/libravatar 服务取图), 仅图形界面.
+取图需要网络, 离线打开 revision 页可能变慢, 介意就关.
+
+*git-commit-summary-max-length* —— 现值 =50=, 出厂默认 =68=.
+提交标题超过该列数, 提交缓冲区里标黄提醒.
+为何改: 50/72 是 Linux 内核的提交信息约定(标题 50 列内、正文 72 列折行), 与下一条成对; 68 只是 magit 的折衷默认.
+
+*git-commit-fill-column* —— 现值 =72=, 出厂默认 =nil=(跟随全局 =fill-column=, 本配置未改它, 即 70).
+提交正文自动折行的列宽. 与上一条配对, 凑齐 50/72 约定.
+
+*magit-refresh-status-buffer* —— 现值 =nil=, 出厂默认 =t=.
+副作用 git 命令(提交/暂存/重置等)执行后: =t= 自动连 status 页一起刷新; =nil= 只刷新当前 magit 缓冲区,
+status 要看最新状态手动按 ~g~. 为何改: 大仓库 status 全量刷新耗时, 手动 ~g~ 可控.
+如实转述: magit docstring 建议"穷尽其他优化手段后再考虑关它" —— 本配置接受这个取舍.
+
+*** diff-hl 侧
+
+*:hook(magit-pre-refresh / magit-post-refresh)* —— 挂进 magit 刷新钩子(默认不挂).
+在 magit 里暂存/提交/重置之后, 其他缓冲区的差异标示同步重算, 不必保存或手动刷新.
+不想要: 删掉 use-package 里的 :hook 两行.
+
+*global-diff-hl-mode* —— 开(默认关).
+每个文件缓冲区的 fringe 上, 按随主题的三种颜色标出未提交的新增/删除/修改行.
+diff-hl 装上后不会自动生效, 关掉这行就没有任何标示.
+
+*diff-hl-flydiff-mode* —— 开(默认关).
+buffer 里未保存的改动实时标出, 默认行为是保存后才更新.
+代价: 编辑过程中后台反复对 buffer 跑 diff, 大文件可能拖慢输入; 介意可关.
+
+*diff-hl-show-staged-changes* —— 现值 =t=, 出厂默认 =t=(一致, 显式写出便于对照).
+标示是否包含"已暂存 vs HEAD"的差异. 只有 git 有暂存区, 此项只对 git 生效. 删掉这条行为不变.
+
+*终端分支(diff-hl-margin-mode + diff-hl-side)* —— =(unless (display-graphic-p) ...)=.
+终端(非图形界面)下 fringe 不存在, =diff-hl-margin-mode= 把标示画进 margin;
+~diff-hl-side~ 从默认 ='left= 改 ='right=, 避开左侧的全局行号.
+不想要: 删掉整个 =unless= 块(终端将没有标示), 或把 ='right= 改回 ='left=.
+
+** 5.2 提交信息模板与规范
+
+格式(中英文通用, 占位符按语言替换):
+
+#+BEGIN_EXAMPLE
+<type>[可选 scope]: <描述>
+
+[可选 正文]
+
+[可选 脚注]
+#+END_EXAMPLE
+
+规则:
+
+1. 标题: 一行讲完, 祈使句直接说重点(不超过 50 列);
+2. 正文:
+   - [推荐] 当前有那些影响?
+   - [推荐] 说明为什么要修改?
+   - [推荐] 修改了那些?
+   - [可选] 具体有什么用?
+   - [可选] 注释说明修改后有那些影响?
+   - [可选] 以及后续需要注意什么?
+3. 脚注:
+   - [可选] =Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")=
+     说明: 修复从 id 为 3a2f1c0d4e5b 的提交引入的 bug, 括号内是该提交标题;
+   - [可选] =Reported-by: xxx <xxx@example.com>=
+     说明: 致谢, 是 xxx 发现并报告的 bug;
+   - [推荐] =Signed-off-by: yourname <yourmail@example.com>=
+     说明: 你的签名.
+
+类型(type)说明:
+
+| type     | 说明                                                               |
+|----------+--------------------------------------------------------------------|
+| feat     | 新增功能(规范强制要求)                                             |
+| fix      | 修复 Bug(规范强制要求)                                             |
+| perf     | 性能优化                                                           |
+| style    | 代码格式调整(缩进、空格、分号等), 无逻辑修改                       |
+| refactor | 代码重构(既非新增功能, 也非修复 Bug)                               |
+| build    | 修改构建系统或外部依赖(例如 C 语言的 cmake / make / xmake / qmake) |
+| docs     | 仅修改文档(包含 README)                                            |
+| chore    | 杂项维护, 不涉及业务代码或测试                                     |
+| test     | 添加或修改测试用例                                                 |
+| revert   | 回滚之前的某次提交(在部分社区约定中列出)                           |
+| ci       | 修改持续集成(CI)配置或脚本                                         |
+|          |                                                                    |
+
+示例:
+
+#+BEGIN_EXAMPLE
+net: fix use-after-free in skb_segment()
+
+skb_segment() frees the original skb while a clone still references
+it, leading to a use-after-free when the clone is released later.
+
+Keep the original skb alive until all clones are freed.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+示例(中文标题与正文):
+
+#+BEGIN_EXAMPLE
+net: 修复 skb_segment() 中的释放后使用
+
+skb_segment() 释放了原始 skb, 但仍有克隆引用它, 导致之后
+释放克隆时出现释放后使用.
+
+保持原始 skb 存活, 直到所有克隆都被释放.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+设置模板文件:
+
+#+BEGIN_SRC sh
+cat > ~/.gitmessage <<'EOF'
+# <子系统>: <50 列内, 祈使句, 不加句号>
+#
+# 为什么改:
+# 影响:
+#
+# Fixes:
+# Reported-by:
+# Signed-off-by:
+EOF
+git config --global commit.template ~/.gitmessage
+#+END_SRC
+
+在 magit 里用:
+
+- ~c c~ 打开提交缓冲区, 模板自动带入;
+- ~C-c C-c~ 提交, ~C-c C-k~ 放弃;
+- 提交菜单里 ~-s~ 开关可加 =Signed-off-by=;
+- 标题超过 50 列会标黄(~git-commit-summary-max-length 50~);
+- 正文按 72 列折行(~git-commit-fill-column 72~).
+
+** 5.3 注意事项
+
+- *transient 是两段式*: 前缀键只是打开菜单, 真正执行的是第二层键; 不确定就 ~C-g~ 退出.
+- *提交缓冲区*里 ~C-c C-c~ 提交, ~C-c C-k~ 取消.
+- *自动保存*: ='dontask= 表示 git 操作前自动保存仓库内已修改的 buffer, 不会逐个询问.
+- *status 不自动刷新*: 因为 ~magit-refresh-status-buffer nil~, 提交/暂存后想看最新状态按 ~g~.
+- *凭据*: push/pull 走 ssh key 或 credential helper; 失败时看 ~*magit-process*~ 里的 git 输出.
+- *头像*只在图形界面显示, 取图需要网络; 离线时 log/revision 打开变慢, 介意就把 ~magit-revision-show-gravatars~ 设回 =nil=.
+- *大仓库性能*: 已关 status 自动刷新、开 diff 词级精化; 若仍慢, 把 ~magit-diff-refine-hunk~ 从 ='all= 降到 =t=, 或关 ~diff-hl-flydiff-mode~.
+- *forge*: 未在 config.el 装配, ~C-x g~ 里不会出现 pull request / issue 功能.
+
+** 5.4 常见问题
+
+| 现象               | 原因 / 解决                                                   |
+|--------------------+---------------------------------------------------------------|
+| 按键没反应         | 还没按完两层键, 或光标不在对应 section; ~C-g~ 重来            |
+| 提交后 status 没变 | ~magit-refresh-status-buffer nil~; 按 ~g~                     |
+| push 卡住/失败     | 凭据或网络; 看 ~*magit-process*~                              |
+| 标题标黄           | 超过 ~git-commit-summary-max-length~ 50 列                    |
+| 提交信息中文乱码   | 一般不会, 仓库需 UTF-8; 检查 =git config i18n.commitEncoding= |
+| 大仓库 status 慢   | 手动 ~g~; 或把 ~magit-diff-refine-hunk~ 降为 =t=              |
+| 误按 ~x~ / ~k~     | 前者重置, 后者删除对象, 操作前先看底部提示                    |
+| 想丢弃某处改动     | ~M-x magit-discard~, 不要在 hunk 上乱按 ~k~                   |
+|                    |                                                               |
+
+** 5.5 参见
+
+- 官网: [[https://magit.vc/]]; 官方手册: [[https://docs.magit.vc/magit]](info 版: ~M-x info RET m magit~);
+- ~C-h v <选项名>~ —— 任意选项的 docstring, 本文的"出厂默认"均取自 ~standard-value~ 实测;
+- 模块本体: ~modules/tools/magit/config.el~.
+
+* 一页速记
+
+#+BEGIN_EXAMPLE
+C-x g 打开 status C-x M-g 命令面板
+s 暂存 u 取消 c c 提交 c a 修补 S/U 全部暂存/取消
+l l 历史 d d 差异 b b 切分支 b c 新建
+f fetch F pull P push z z stash z p pop
+g 刷新 q 退出 C-g 取消当前菜单
+#+END_EXAMPLE

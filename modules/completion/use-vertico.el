@@ -1,4 +1,5 @@
 ;;; use-vertico.el --- 补全框架(vertico 全家桶) -*- lexical-binding: t; -*-
+;; /modules/completion/use-vertico.el
 ;; 分工: vertico 管候选列表, orderless 管匹配, marginalia 加旁注,
 ;; consult 提供搜索/跳转, embark 对当前候选执行动作.
 ;; 注意: 启用本模块后不能再开 fido-mode / fido-vertical-mode / icomplete-mode,

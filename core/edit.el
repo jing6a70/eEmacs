@@ -29,7 +29,7 @@
 
 ;; 撤销容量交给 undo-tree 管: undo-tree-mode 会把 buffer-local 的 undo-limit
 ;; 顶到 undo-tree-limit(默认 80M), 在这里设 undo-limit 之类不会生效.
-;; 要调容量改 modules/use-undo-tree.el 里的 undo-tree-limit 等变量.
+;; 要调容量改 modules/editor/use-undo-tree.el 里的 undo-tree-limit 等变量.
 
 ;; 删除文件移入系统回收站,避免误删
 (setq delete-by-moving-to-trash t)
@@ -51,6 +51,9 @@
 ;; Tab 宽度为 4 空格 | C/C++ 缩进 4 个空格
 (setq-default tab-width 4)
 (setq c-basic-offset 4)
+
+;; 解除部分内置命令的 disabled 限制(同类 put 以后都集中加在这里)
+(put 'downcase-region 'disabled nil)
 
 (provide 'edit)
 ;;; edit.el ends here

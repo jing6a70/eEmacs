@@ -1,0 +1,483 @@
+#+TITLE: magit
+
+English usage notes.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/tools/magit/config.el~ -- magit 20261117 (MELPA) + diff-hl 20261001 (MELPA);
+~magit-section~ / ~transient~ / ~with-editor~ are installed alongside magit.
+Official material: [[https://magit.vc/]] and the user manual [[https://docs.magit.vc/magit]] (the
+Introduction and Main Features sections follow its positioning and chapter structure).
+The Supplementary section walks through every option set by this module: current value /
+factory default / rationale / how to revert.
+
+* 1. Introduction
+
+Official positioning (*A Git Porcelain inside Emacs*): Magit is an interface to the version
+control system Git, implemented as an Emacs package; it aspires to be a complete Git
+porcelain.  "Porcelain" names the human-facing layer of Git commands -- as opposed to the
+low-level plumbing -- such as =git commit= or =git log=.  From the manual: it is complete
+enough that experienced Git users can "perform almost all of their daily version control
+tasks directly from within Emacs".
+
+diff-hl is a separate indicator package: in every file buffer it draws the added, removed
+and changed lines -- relative to the index/HEAD -- in the fringe (graphical frames) or the
+margin (terminals), so "what did I change" stays visible while editing.
+
+This module assembles the two: diff-hl hooks into magit's refresh cycle, so after
+staging, committing or resetting in magit, the indicators in every other buffer update
+immediately.  No saving, no manual refresh.
+
+* 2. Main Features
+
+Grouped the way the official manual groups them (chapter numbers are manual anchors):
+
+| Group | Feature | Manual chapter |
+|-------+---------+---------------|
+| Inspecting | Status buffer (folded sections showing the whole repository) | 5.1 |
+|             | Log / reflog / cherries | 5.3 |
+|             | Diffing (worktree, index, any two revisions), Ediff side by side | 5.4, 5.5 |
+|             | References buffer, bisect | 5.6, 5.7 |
+|             | Line-by-line blame | 5.9 |
+| Manipulating | Stage/unstage (per file or per hunk, region support) | 6.3 |
+|             | Committing (template, amend, fixup/squash) | 6.5 |
+|             | Branching, merging, conflict resolution | 6.6, 6.7, 6.8 |
+|             | Rebasing (incl. editing the rebase sequence), cherry-pick, revert | 6.9, 6.10 |
+|             | Resetting, stashing | 6.11, 6.12 |
+| Transferring | Remote management, fetch / pull / push | 7.1-7.4 |
+|             | Applying and exporting patches | 7.5, 7.6 |
+| Miscellaneous | Tags, submodules, worktrees | 8.1, 8.3, 8.5 |
+|             | Wip graph (uncommitted changes drawn into the log too) | 8.9 |
+|             | Stage the hunk at point from the file buffer, no status needed | 8.10 |
+
+The interaction model is *transient two-stage keys* plus the *section system*: a prefix
+key opens a bottom menu listing the next level, =TAB= folds or unfolds a section, =RET=
+visits the thing at point.  Those two ideas run through everything listed above.
+
+* 3. Usage
+
+** Entry points
+
+| Entry | Meaning |
+|-------+--------|
+| ~C-x g~ | Open magit-status for the current repository (press inside any file of the repo) |
+| ~C-x M-g~ | magit-dispatch, the command panel listing all magit commands |
+| ~M-x magit-status~ | When not inside a repository file, pick a repository directory |
+
+~C-g~ cancels the current transient, ~q~ buries the magit buffer.
+
+** Staging and committing
+
+| Goal | How |
+|-----+-----|
+| Stage the hunk/file at point | ~s~ |
+| Unstage | ~u~ |
+| Stage all modified files | ~S~ |
+| Commit | ~c c~, write the message, then ~C-c C-c~ |
+| Amend the last commit | ~c a~ |
+| Extend the last commit | ~c e~ |
+| Abort the commit | ~C-c C-k~ in the commit buffer |
+
+** History and diffs
+
+| Goal | How |
+|-----+-----|
+| History of the current branch | ~l l~ |
+| History of a given branch/ref | ~l L~ |
+| History of the current file | open the file, ~M-x magit-log-buffer-file~ |
+| Who changed this line | ~M-x magit-blame~ |
+| What did this commit change | ~l l~ → ~RET~ on the commit → ~d d~ |
+| Staged / unstaged changes only | ~d s~ / ~d u~ |
+
+** Branches
+
+| Goal | How |
+|-----+-----|
+| Checkout a branch | ~b b~ |
+| Create a branch | ~b c~ |
+| Delete a branch | ~b d~ |
+
+** Taking files/directories from another branch
+
+| Goal | How |
+|-----+-----|
+| Take the current file | in the file: ~C-x M-g~ → ~, c~ → pick branch/commit → RET |
+| Take any file or a whole directory | ~M-x magit-file-checkout~ → pick rev → ~TAB~ to pick file or directory |
+| Equivalent git command | ~!~ then =git checkout <rev> -- <path>= |
+| Touch only the worktree, not the index | ~!~ then =git restore --source=<rev> --worktree -- <path>= |
+
+Note: =git checkout rev -- path= updates *both* the worktree and the index; after taking
+the files, ~c c~ commits them directly.  The operation overwrites same-named files in the
+worktree: uncommitted changes are lost -- commit first or ~z z~ stash.
+
+** Merging just one directory
+
+Git has no direct command for merging a single subdirectory; two workarounds:
+
+| Approach | Steps |
+|----------+-------|
+| Overwrite (simple, no merge history) | ~M-x magit-file-checkout~ pick branch + directory, then ~c c~; or ~!~ then =git checkout <branch> -- <dir>= |
+| Real merge (a merge commit, keeping only that directory) | 1. ~m~ → ~n~ (Merge but don't commit), pick the branch; 2. ~!~ then =git checkout HEAD -- . ':(exclude)<dir>'=; 3. ~c c~ |
+
+Notes:
+
+- The overwrite approach only replaces files that exist on the other side; when both
+  sides changed a file there is *no conflict*, it simply overwrites;
+- The real merge restores everything outside the directory to HEAD and keeps the
+  three-way merge result inside it; conflicts outside the directory must be resolved
+  first;
+- Both lose uncommitted worktree changes: commit first or ~z z~ stash;
+- =:(exclude)= requires git 1.9+ and can also be written =:!dir=.
+
+** Remote: fetching tags
+
+| Goal | How |
+|-----+-----|
+| Fetch all tags | ~f~ → ~-t~ (toggle =--tags=) → ~a~ (all remotes) or ~p~/~u~ |
+| Fetch from a specific remote | ~f~ → ~-t~ → ~e~ (elsewhere) |
+| Pull (reachable tags come along) | ~F~ → ~p~/~u~ |
+| Force an explicit =--tags= | ~!~ then =git pull --tags= |
+
+** Remote: pushing tags
+
+| Goal | How |
+|-----+-----|
+| Push all tags | ~P~ → ~t~ (=magit-push-tags=) |
+| Push with =--tags= | ~P~ → ~-T~ (toggle =--tags=) → ~p~ |
+| Push the branch plus its annotated tags | ~P~ → ~-t~ (toggle =--follow-tags=) → ~p~ |
+| Push a single tag | ~P~ → ~T~ (=magit-push-tag=) |
+| Another remote | ~P~ → ~e~ (elsewhere) |
+
+** Stash
+
+| Goal | How |
+|-----+-----|
+| Save current changes | ~z z~ |
+| Pop | ~z p~ |
+| Apply, keeping the stash | ~z a~ |
+| List stashes | ~z l~ |
+
+** Conflict resolution
+
+| Goal | How |
+|-----+-----|
+| Merge conflict | edit the file → ~s~ to mark resolved → ~c c~ to finish |
+| Rebase conflict | edit the file → ~s~ → continue from the ~r~ menu |
+
+* 4. Keybindings
+
+** Refresh and browsing
+
+| Key | Action | Key | Action |
+|-----+--------+-----+--------|
+| ~g~ | refresh status | ~q~ | bury the magit buffer |
+| ~TAB~ | fold/unfold | ~RET~ | visit the thing at point |
+
+** Staging and committing
+
+| Key | Action |
+|-----+--------|
+| ~s~ | stage the hunk or file at point |
+| ~u~ | unstage |
+| ~S~ | stage all modified files |
+| ~U~ | unstage everything |
+| ~c c~ | commit |
+| ~c a~ | amend the last commit |
+| ~c e~ | extend the last commit |
+| ~c f~ / ~c s~ | fixup / squash into a given commit |
+
+** History and diffs
+
+| Key | Action |
+|-----+--------|
+| ~l l~ | log of the current branch |
+| ~l L~ | log of a given branch/ref |
+| ~d d~ | diff at point / of the whole worktree |
+| ~d s~ / ~d u~ | staged-only / unstaged-only diff |
+
+** Branches and remotes
+
+| Key | Action |
+|-----+--------|
+| ~b b~ | checkout a branch |
+| ~b c~ | create a branch |
+| ~b d~ | delete a branch |
+| ~f~ | fetch |
+| ~F~ | pull |
+| ~P~ | push (~P p~ to a given remote, ~P u~ to set upstream) |
+
+** Merge, rebase, stash
+
+| Key | Action |
+|-----+--------|
+| ~m~ | merge |
+| ~r~ | rebase (~r i~ interactive) |
+| ~z z~ | stash current changes |
+| ~z p~ | stash pop |
+| ~z a~ | stash apply (keep the stash) |
+| ~A~ | cherry-pick |
+| ~t~ | tag |
+
+** Dangerous operations (they rewrite history or lose data)
+
+| Key                 | Action                                         |
+|---------------------+------------------------------------------------|
+| ~x~                 | reset (=magit-reset-quickly=)                  |
+| ~k~                 | delete the thing at point (branch, stash, ...) |
+| ~M-x magit-discard~ | discard the change at point                    |
+|                     |                                                |
+
+* 5. Supplementary
+
+** 5.1 Option-by-option commentary
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/tools/magit/config.el~ and restart Emacs.  All entries live in the
+use-package ~:config~ block and take effect once the package loads.  Every
+"factory default" below was read from ~standard-value~; double-check with
+~C-h v <variable>~.
+#+END_QUOTE
+
+Overview:
+
+| Option | Current | Factory default | One-line effect |
+|--------+---------+-----------------+-----------------|
+| ~magit-display-buffer-function~ | fullframe-status-v1 | traditional | status and derived pages own the whole frame |
+| ~magit-bury-buffer-function~ | restore-...-and-bury | mode-quit-window | ~q~ restores the window layout from before |
+| ~magit-diff-refine-hunk~ | ='all= | =nil= | word-granularity refinement on every hunk |
+| ~magit-save-repository-buffers~ | ='dontask= | =t= | save repository buffers before git runs, no asking |
+| ~magit-revision-show-gravatars~ | =t= | =nil= | author avatars in log/revision (graphical only) |
+| ~git-commit-summary-max-length~ | =50= | =68= | warn when the summary passes column 50 |
+| ~git-commit-fill-column~ | =72= | =nil= (follows fill-column) | wrap the message body at 72 |
+| ~magit-refresh-status-buffer~ | =nil= | =t= | status is not auto-refreshed; ~g~ does it manually |
+| diff-hl ~:hook~ | magit-pre/post-refresh | not hooked | indicators follow every git operation |
+| ~global-diff-hl-mode~ | on | off | indicators in every file buffer |
+| ~diff-hl-flydiff-mode~ | on | off | indicators track unsaved edits too |
+| ~diff-hl-show-staged-changes~ | =t= | =t= | indicators include staged-vs-HEAD (same as default) |
+| Terminal branch ~margin-mode~ / ~diff-hl-side~ | on / ='right= | off / ='left= | terminal indicators in the right margin |
+
+*** The magit side
+
+*magit-display-buffer-function* -- current =magit-display-buffer-fullframe-status-v1=, factory default =magit-display-buffer-traditional=.
+How magit buffers are displayed: the current value makes the status buffer and its
+derived pages own the whole frame; the default splits the window.  Rationale: a magit
+session is exclusive -- full frame keeps the attention on one operation; restoring the
+layout is the next entry's job.  Cost: other windows are invisible while it is up.
+
+*magit-bury-buffer-function* -- current =magit-restore-window-configuration-and-bury-buffer=, factory default =magit-mode-quit-window=.
+What ~q~ does: the current value restores the window configuration from before the
+magit session; the default is a plain =quit-window= without the restore.  It pairs with
+the entry above: enter full-frame, leave with the old layout back.
+
+*magit-diff-refine-hunk* -- current ='all=, factory default =nil=.
+The refinement granularity of diff hunks, three settings: =nil= never refines
+(line-level only); =t= refines only the hunk in the current section (a performance
+compromise); ='all= refines every hunk at word granularity.  Rationale: editing C is
+often swapping one identifier inside a line, and line-level highlighting cannot show
+which word moved.  For heavy diffs, =t= is the fallback.
+
+*magit-save-repository-buffers* -- current ='dontask=, factory default =t=.
+Whether modified file-visiting buffers of the repository are saved before git runs:
+=t= asks for each save, ='dontask= just saves.  Rationale: prompts break the flow, and
+worse, an unsaved buffer makes magit diff stale content.  The magit docstring says it
+plainly: "The default is t to avoid surprises, but =dontask= is the recommended value."
+
+*magit-revision-show-gravatars* -- current =t=, factory default =nil=.
+Author avatars in log/revision buffers, fetched from gravatar/libravatar services,
+graphical frames only.  The fetch needs the network; opening a revision page offline
+may slow down -- turn it off if that hurts.
+
+*git-commit-summary-max-length* -- current =50=, factory default =68=.
+The column at which the commit summary is highlighted in the commit buffer.  Rationale:
+50/72 is the Linux kernel convention (summary within 50, body wrapped at 72), paired
+with the entry below; 68 is merely magit's compromise default.
+
+*git-commit-fill-column* -- current =72=, factory default =nil= (follow the global =fill-column=, 70 here).
+The fill column for the message body.  Pairs with the entry above to complete the
+50/72 convention.
+
+*magit-refresh-status-buffer* -- current =nil=, factory default =t=.
+After a side-effect git command (commit, stage, reset, ...): =t= refreshes the status
+buffer as well; =nil= refreshes only the current magit buffer, and ~g~ refreshes the
+status manually.  Rationale: full status refreshes cost time in large repositories;
+manual ~g~ keeps it under control.  For the record: the magit docstring suggests
+turning this off only "after exhausting all other options to improve performance" --
+this configuration accepts that trade-off.
+
+*** The diff-hl side
+
+*:hook (magit-pre-refresh / magit-post-refresh)* -- hooked into magit's refresh cycle
+(not hooked by default).  After staging/committing/resetting in magit, the indicators
+in other buffers recompute; no saving, no manual refresh.  To drop: delete the two
+~:hook~ lines in the use-package declaration.
+
+*global-diff-hl-mode* -- on (off by default).  Indicators in every file buffer: the
+fringe shows added/deleted/changed lines in three theme colors.  diff-hl never turns
+itself on; remove this line and there are no indicators at all.
+
+*diff-hl-flydiff-mode* -- on (off by default).  Indicators track unsaved edits; the
+default behavior updates only after the buffer is saved.  Cost: the background runs
+repeated diffs on large buffers while editing; disable if it lags.
+
+*diff-hl-show-staged-changes* -- current =t=, factory default =t= (identical; written
+out for reference).  Whether the indicators include "staged vs HEAD" changes.  Only git
+has a staging area, so the option affects git alone.  Deleting the entry changes
+nothing.
+
+*Terminal branch (diff-hl-margin-mode + diff-hl-side)* -- =(unless (display-graphic-p) ...)=.
+On terminals there is no fringe: =diff-hl-margin-mode= draws the indicators into the
+margin instead, and ~diff-hl-side~ moves from ='left= to ='right= to stay clear of the
+line numbers on the left.  To drop: delete the whole =unless= block (no indicators on
+terminals), or set it back to ='left=.
+
+** 5.2 Commit message template and conventions
+
+The format (shared by Chinese and English; substitute the placeholders in your
+language):
+
+#+BEGIN_EXAMPLE
+<type>[optional scope]: <description>
+
+[optional body]
+
+[optional footer(s)]
+#+END_EXAMPLE
+
+Rules:
+
+1. Summary: one line, imperative, straight to the point (within 50 columns);
+2. Body:
+   - [recommended] what is affected now?
+   - [recommended] why this change?
+   - [recommended] what was changed?
+   - [optional] what is it good for, concretely?
+   - [optional] notes on the aftermath of the change?
+   - [optional] what should be watched afterwards?
+3. Footer:
+   - [optional] =Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")=
+     meaning: fixes the bug introduced by commit 3a2f1c0d4e5b, whose title is quoted;
+   - [optional] =Reported-by: xxx <xxx@example.com>=
+     meaning: credit -- xxx found and reported the bug;
+   - [recommended] =Signed-off-by: yourname <yourmail@example.com>=
+     meaning: your sign-off.
+
+The type table:
+
+| type     | meaning                                                                    |
+|----------+----------------------------------------------------------------------------|
+| feat     | new feature (required by the convention)                                   |
+| fix      | bug fix (required by the convention)                                       |
+| perf     | performance improvement                                                    |
+| style    | formatting only (indentation, spacing, semicolons), no logic change        |
+| refactor | neither a feature nor a fix                                                |
+| build    | build system or external dependencies (cmake / make / xmake / qmake for C) |
+| docs     | documentation only (README included)                                       |
+| chore    | maintenance chores, no business code or tests                              |
+| test     | adding or changing tests                                                   |
+| revert   | rolling back an earlier commit (listed in some conventions)                |
+| ci       | CI configuration or scripts                                                |
+|          |                                                                            |
+
+Example:
+
+#+BEGIN_EXAMPLE
+net: fix use-after-free in skb_segment()
+
+skb_segment() frees the original skb while a clone still references
+it, leading to a use-after-free when the clone is released later.
+
+Keep the original skb alive until all clones are freed.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+Example (Chinese summary and body):
+
+#+BEGIN_EXAMPLE
+net: 修复 skb_segment() 中的释放后使用
+
+skb_segment() 释放了原始 skb, 但仍有克隆引用它, 导致之后
+释放克隆时出现释放后使用.
+
+保持原始 skb 存活, 直到所有克隆都被释放.
+
+Fixes: 3a2f1c0d4e5b ("net: add skb_segment() helper")
+Reported-by: Alice <alice@example.com>
+Signed-off-by: Bob <bob@example.com>
+#+END_EXAMPLE
+
+Installing the template file:
+
+#+BEGIN_SRC sh
+cat > ~/.gitmessage <<'EOF'
+# <subsystem>: <within 50 columns, imperative, no trailing period>
+#
+# Why changed:
+# Effects:
+#
+# Fixes:
+# Reported-by:
+# Signed-off-by:
+EOF
+git config --global commit.template ~/.gitmessage
+#+END_SRC
+
+Using it from magit:
+
+- ~c c~ opens the commit buffer with the template in place;
+- ~C-c C-c~ commits, ~C-c C-k~ aborts;
+- the ~-s~ switch in the commit menu adds =Signed-off-by=;
+- a summary past column 50 is highlighted (~git-commit-summary-max-length 50~);
+- the body wraps at column 72 (~git-commit-fill-column 72~).
+
+** 5.3 Notes
+
+- *Transients are two-stage*: the prefix key only opens the menu; the second key
+  executes.  Unsure?  ~C-g~ cancels.
+- In the *commit buffer*: ~C-c C-c~ commits, ~C-c C-k~ cancels.
+- *Auto-saving*: ='dontask= means repository buffers with changes are saved before git
+  runs, without asking one by one.
+- *Status is not auto-refreshed*: because of ~magit-refresh-status-buffer nil~, press
+  ~g~ after committing/staging to see the latest state.
+- *Credentials*: push/pull go over ssh keys or a credential helper; when they fail,
+  read the git output in ~*magit-process*~.
+- *Gravatars* appear on graphical frames only and need the network; opening logs
+  offline slows down -- set ~magit-revision-show-gravatars~ back to =nil= if that hurts.
+- *Large-repository performance*: auto-refresh of status is off and word-granularity
+  refinement is on.  Still slow?  Drop ~magit-diff-refine-hunk~ from ='all= to =t=, or
+  disable ~diff-hl-flydiff-mode~.
+- *forge*: not assembled in config.el, so no pull-request/issue sections in ~C-x g~.
+
+** 5.4 FAQ
+
+| Symptom                       | Cause / fix                                                                     |
+|-------------------------------+---------------------------------------------------------------------------------|
+| A key does nothing            | the transient is not finished, or point is outside the section; ~C-g~ and retry |
+| Status unchanged after commit | ~magit-refresh-status-buffer nil~; press ~g~                                    |
+| Push hangs or fails           | credentials or network; read ~*magit-process*~                                  |
+| The summary is highlighted    | it passed ~git-commit-summary-max-length~ (column 50)                           |
+| Garbled Chinese in messages   | rare; the repository must be UTF-8: check =git config i18n.commitEncoding=      |
+| Status is slow on a big repo  | refresh manually with ~g~; or lower ~magit-diff-refine-hunk~ to =t=             |
+| Hit ~x~ / ~k~ by accident     | the former resets, the latter deletes: read the bottom hint first               |
+| Want to discard a change      | ~M-x magit-discard~; do not press ~k~ wildly on a hunk                          |
+|                               |                                                                                 |
+
+** 5.5 See also
+
+- The official site: [[https://magit.vc/]]; the manual: [[https://docs.magit.vc/magit]]
+  (info edition: ~M-x info RET m magit~);
+- ~C-h v <option>~ for any docstring; every "factory default" above was measured from
+  ~standard-value~;
+- The assembly module: ~modules/tools/magit/config.el~;
+- The Chinese edition of these notes: [[file:README.zh.org][README.zh.org]].
+
+* One-page cheat sheet
+
+#+BEGIN_EXAMPLE
+C-x g status   C-x M-g dispatch
+s stage  u unstage  c c commit  c a amend  S/U stage/unstage all
+l l log  d d diff  b b checkout  b c create
+f fetch F pull P push  z z stash  z p pop
+g refresh  q quit  C-g cancel the menu
+#+END_EXAMPLE

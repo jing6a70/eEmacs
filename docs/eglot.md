@@ -1,9 +1,9 @@
 # Eglot 手册（LSP）
 
-> 配置在 `modules/use-eglot.el`：只放所有语言共用的部分。
+> 配置在 `modules/lang/use-lsp.el`：只放所有语言共用的部分。
 > 具体语言（clangd / gopls / pyright …）的 mode hook 与 server 参数放在各自的语言文件里。
 
-本配置的 LSP 客户端是 **GNU ELPA 的 Eglot 1.26**（`use-eglot.el` 会检查版本，缺了自动装，
+本配置的 LSP 客户端是 **GNU ELPA 的 Eglot 1.26**（`use-lsp.el` 会检查版本，缺了自动装，
 装完重启一次），不再安装 `lsp-mode` / `lsp-ui` / `lsp-treemacs` / `consult-lsp` 那一套：
 诊断走 flymake、文档/签名走 eldoc、跳转走 xref、补全走 CAPF（交给 corfu）。
 
@@ -22,9 +22,9 @@
 ## 1. 架构
 
 ```text
-modules/use-eglot.el        ← 通用: eglot 选项、C-c L / C-c l 键位
+modules/lang/use-lsp.el        ← 通用: eglot 选项、C-c L / C-c l 键位
         ↑ 提供 my/eglot-ensure-with-server、my/add-exec-path
-modules/use-clangd.el       ← 语言: 什么时候启动 clangd、传什么参数
+modules/lang/use-cc.el       ← 语言: 什么时候启动 clangd、传什么参数
 ```
 
 好处是"一个语言坏了不影响别的语言"：某个 server 没装时只打印一条警告，不会阻断其它语言的 LSP。
@@ -123,7 +123,7 @@ corfu 的细节见 [corfu.md](corfu.md)。
 
 ## 5. 接入一个新语言
 
-C/C++ 已经由 `modules/use-clangd.el` 接好（`c-mode` / `c++-mode` / `objc-mode`），clangd 装在 `PATH` 里就会自动启动。
+C/C++ 已经由 `modules/lang/use-cc.el` 接好（`c-mode` / `c++-mode` / `objc-mode`），clangd 装在 `PATH` 里就会自动启动。
 
 其它语言照同样的模式，在各自的语言文件里写：
 
@@ -162,7 +162,7 @@ bear -- make -j"$(nproc)"     # 生成 compile_commands.json（或 compiledb mak
 ```
 
 clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等几秒到几分钟，索引建好后跨文件引用才完整。
-`use-clangd.el` 里给 clangd 显式加了 `--background-index`，它按 `compile_commands.json` 建的是**工程级**索引：
+`use-cc.el` 里给 clangd 显式加了 `--background-index`，它按 `compile_commands.json` 建的是**工程级**索引：
 `M-.` / `C-c f` / `C-c L g a` / `F4` 都能跳到**没打开过**的文件。
 
 但**补全**（corfu 弹窗）仍然是 **per-buffer** 的：Eglot 只在你打开的那个 buffer 里附着 clangd，
@@ -191,7 +191,7 @@ clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等�
 
 | 现象 | 原因 / 解决 |
 | --- | --- |
-| 打开文件没反应 | 该语言没把 `eglot-ensure` 挂到 mode hook（C/C++ 由 `use-clangd.el` 负责）；或 server 不在 PATH（看 `*Warnings*`） |
+| 打开文件没反应 | 该语言没把 `eglot-ensure` 挂到 mode hook（C/C++ 由 `use-cc.el` 负责）；或 server 不在 PATH（看 `*Warnings*`） |
 | 提示 `No LSP server for ...` | 该 mode 不在 `eglot-server-programs` 里，或 server 没装。手动试 `M-x eglot` 看它猜什么命令，再用 `add-to-list` 补上 |
 | 补全/诊断全都安静 | 先看 `C-c L e`（events buffer）里有没有握手/报错；`M-x eglot` 能连上说明是键位或 hook 的问题 |
 | 补全时不显示参数 | 参数/签名走 **eldoc（echo area）**，不是 corfu 弹窗；确认 `(eldoc-mode 1)` 没被别的包抢走 |

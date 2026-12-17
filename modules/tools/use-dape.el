@@ -1,4 +1,5 @@
 ;;; use-dape.el --- dape 配置 -*- lexical-binding: t; -*-
+;; /modules/tools/use-dape.el
 
 (use-package dape
   :ensure t

@@ -1,6 +1,6 @@
 # project.el 与 treemacs 使用手册
 
-> 配置在 `modules/use-treemacs.el`(treemacs 20251226, MELPA), 工程识别用 Emacs 内置
+> 配置在 `modules/ui/use-treemacs.el`(treemacs 20251226, MELPA), 工程识别用 Emacs 内置
 > `project.el`. treemacs 依赖 `dash` `s` `ace-window` `pfuture` `hydra` `ht` `cfrs`.
 > 工程列表与 dashboard 的 Projects 区块共用 `project-list-file`.
 > 日常只需记住两个入口: `C-c t` 开关侧栏, `C-x p` 管工程.
@@ -231,4 +231,4 @@ C-c C-p a / d  添加 / 移除工程
 q              关闭侧栏
 ```
 
-相关文档: [config.md](config.md) 总览, [magit.md](magit.md) 版本控制, [debug.md](debug.md) 调试.
+相关文档: [config.md](config.md) 总览, [../modules/tools/magit/README.zh.org](../modules/tools/magit/README.zh.org) 版本控制, [debug.md](debug.md) 调试.

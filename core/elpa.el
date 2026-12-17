@@ -13,5 +13,10 @@
 (when (version< emacs-version "29")
   (package-initialize))
 
+;; Emacs 29+ 的启动期自动包激活只在交互式启动时发生; noninteractive
+;; (emacs --batch / 脚本调用) 下不会, 显式激活一次,
+;; 保证批量冒烟测试等场景也能加载第三方包
+(when noninteractive (package-activate-all))
+
 (provide 'elpa)
 ;;; elpa.el ends here

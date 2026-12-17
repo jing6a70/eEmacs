@@ -1,4 +1,5 @@
 ;;; use-yasnippet.el --- 代码片段 -*- lexical-binding: t; -*-
+;; /modules/completion/use-yasnippet.el
 ;; yasnippet 负责展开片段, yasnippet-snippets 提供按 major-mode 分好的现成片段.
 ;; C-c y 用 vertico/orderless 按名字挑片段, 不占用 TAB(TAB 留给缩进和 corfu).
 

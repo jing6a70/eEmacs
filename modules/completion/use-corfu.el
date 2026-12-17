@@ -1,4 +1,5 @@
 ;;; use-corfu.el --- 行内补全(corfu + cape) -*- lexical-binding: t; -*-
+;; /modules/completion/use-corfu.el
 ;; corfu 负责缓冲区内的补全弹窗; cape 提供路径、dabbrev 等后备候选;
 ;; 片段候选由 yasnippet-capf 提供(cape 本身没有 yasnippet 后端).
 ;; orderless / vertico 的匹配设置统一在 use-vertico.el, 这里不重复.

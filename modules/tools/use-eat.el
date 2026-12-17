@@ -1,4 +1,5 @@
 ;;; use-eat.el --- 终端模拟器 Eat -*- lexical-binding: t; -*-
+;; /modules/tools/use-eat.el
 ;; 在 Emacs 里运行 opencode 这类全屏 TUI 程序.
 ;;
 ;; 注意: `M-x shell' / `C-x p s' / eshell 是行模式 shell, 不是终端模拟器,

@@ -1,6 +1,6 @@
 # 批量编辑手册
 
-> 配置在 `modules/use-multi-edit.el`：`iedit`(MELPA) 管“同一个词到处改”，
+> 配置在 `modules/editor/use-multi-edit.el`：`iedit`(MELPA) 管“同一个词到处改”，
 > Emacs 内置的 `occur-edit-mode` 管“每行改成不同内容”。
 
 ## 1. 三个入口

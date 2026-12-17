@@ -1,4 +1,5 @@
 ;;; use-treemacs.el --- 左侧文件树 -*- lexical-binding: t; -*-
+;; /modules/ui/use-treemacs.el
 ;; C-c t 开关侧栏(当前工程不在 workspace 时自动加入); C-c T 把当前工程挂进树里.
 ;; 工程清单以 project.el 为唯一来源, treemacs 只做展示:
 ;;   - 关闭 treemacs 自带的持久化, 免得多出第二份列表;

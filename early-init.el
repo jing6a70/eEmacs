@@ -21,11 +21,12 @@
 ;; 改为按像素调整尺寸即可恢复, 在最初 frame 创建前设置
 (setq frame-resize-pixelwise t)
 
-;; 字体: 英文等宽用 Fira Code, 中文用 Noto Sans CJK SC
+;; 字体: Maple Mono NF CN(混排等宽, 圆角, 内置 Nerd Font 图标)
+;;   CJK 字形严格 = 2 倍拉丁字宽 => org 表格/终端的中英混排对齐(字体官方保证);
+;;   NF = 内置 Nerd Font 图标, 将来 treemacs-nerd-icons 不用再装图标字体.
+;;   整套用它, 不要再给 han 单独设字体, 否则宽度比例又会错位.
 ;; (130 = 13pt, 想改字号就调这里; 装字体见同目录的 initmint.sh)
-(set-face-attribute 'default nil :family "Fira Code" :height 130)
-(dolist (script '(han cjk-misc bopomofo))
-  (set-fontset-font t script (font-spec :family "Noto Sans CJK SC")))
+(set-face-attribute 'default nil :family "Maple Mono NF CN" :height 130)
 
 (provide 'early-init)
 ;;; early-init.el ends here

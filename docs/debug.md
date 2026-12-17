@@ -1,6 +1,6 @@
 # dape 调试手册
 
-> 配置在 `modules/use-dape.el`, dape 来自 GNU ELPA(Emacs 29.3 自带 `jsonrpc`).
+> 配置在 `modules/tools/use-dape.el`, dape 来自 GNU ELPA(Emacs 29.3 自带 `jsonrpc`).
 
 ## 1. 使用方式
 

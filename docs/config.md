@@ -19,7 +19,7 @@
 ~/.emacs.d/
 ├── early-init.el            # 最早执行: 关闭 UI、字体、启动期 GC 调优
 ├── init.el                  # 入口: 目录设定、按序加载 core/modules/keybindings、启动 server
-├── initmint.sh              # 新机器初始化: 安装/校验 Fira Code 字体
+├── initmint.sh              # 新机器初始化: 安装/校验 Maple Mono NF CN 字体
 ├── keybindings.el           # 个人快捷键(F2 / C-x C-b)
 ├── core/
 │   ├── elpa.el              # 包源(GNU + MELPA)与 package 初始化
@@ -28,20 +28,13 @@
 │   ├── theme.el             # 主题加载与回退
 │   ├── suppress.el          # 字节编译告警收敛
 │   └── compat.el            # 第三方包与内置库的跨版本补丁
-├── modules/
-│   ├── use-magit.el         # magit + diff-hl
-│   ├── use-dape.el          # dape 调试(含 gdb-remote 远程 attach)
-│   ├── use-dashboard.el     # 启动欢迎页(dashboard)
-│   ├── use-treemacs.el      # 左侧文件树(treemacs)
-│   ├── use-undo-tree.el     # 撤销树(undo-tree)
-│   ├── use-hungry-delete.el # 连删空白(hungry-delete)
-│   ├── use-multi-edit.el    # 批量多行编辑(iedit + occur-edit)
-│   ├── use-vertico.el       # 补全框架(vertico/orderless/consult/embark)
-│   ├── use-yasnippet.el     # 代码片段(yasnippet)
-│   ├── use-corfu.el         # 行内补全(corfu + cape + yasnippet-capf)
-│   ├── use-eglot.el         # LSP 通用配置(Eglot 1.26, 来自 GNU ELPA)
-│   └── use-clangd.el        # C/C++ 的 LSP(clangd)
-└── docs/                    # 文档(config.md / project.md / magit.md / debug.md / multi-edit.md / undo-tree.md / corfu.md / yasnippet.md / eglot.md / quickstartguide.org)
+├── modules/                  # 功能模块, 分类分目录; 启用清单见 init.el 的 my/module-manifest
+│   ├── completion/           # use-vertico / use-corfu / use-yasnippet
+│   ├── editor/               # use-undo-tree / use-hungry-delete / use-multi-edit
+│   ├── ui/                   # use-dashboard / use-treemacs
+│   ├── tools/                # magit/（目录式） / use-dape / use-eat
+│   └── lang/                 # use-lsp(LSP 通用) / use-cc(clangd + 头/源切换)
+└── docs/                    # 文档(config.md / project.md / debug.md / multi-edit.md / undo-tree.md / corfu.md / yasnippet.md / eglot.md / quickstartguide.org)
 ```
 
 ## 启动流程
@@ -56,24 +49,18 @@ early-init.el
        ├─ core/theme.el
        ├─ core/suppress.el
        ├─ core/compat.el
-       ├─ modules/use-magit.el     (my/local-modules)
-       ├─ modules/use-dape.el
-       ├─ modules/use-dashboard.el
-       ├─ modules/use-treemacs.el
-       ├─ modules/use-undo-tree.el
-       ├─ modules/use-hungry-delete.el
-       ├─ modules/use-multi-edit.el
-       ├─ modules/use-vertico.el
-       ├─ modules/use-yasnippet.el
-       ├─ modules/use-corfu.el
-       ├─ modules/use-eglot.el
-       ├─ modules/use-clangd.el
+       ├─ modules/  (my/module-manifest 依次加载, 分类有序)
+       │   ├─ completion/  use-vertico → use-corfu → use-yasnippet
+       │   ├─ editor/     use-undo-tree → use-hungry-delete → use-multi-edit
+       │   ├─ ui/         use-dashboard → use-treemacs
+       │   ├─ tools/      magit/ → use-dape → use-eat
+       │   └─ lang/       use-lsp → use-cc
        ├─ keybindings.el
        └─ server-start / emacs-startup-hook
 ```
 
-core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列表，modules 见 `my/local-modules`。
-新增文件时只需在对应列表里加一项，无需改加载逻辑。
+core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列表，modules 见 `my/module-manifest`。
+新增模块 = 文件放进 `modules/<分类>/` + 清单登记一项，无需改加载逻辑。
 
 ## early-init.el（最早执行）
 
@@ -81,7 +68,7 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 |---|---|
 | `gc-cons-threshold` → `most-positive-fixnum` | 启动阶段几乎不触发 GC，缩短启动时间；启动完成后恢复为 16MB |
 | `menu-bar-mode` / `tool-bar-mode` / `scroll-bar-mode` 关闭 | 在首个 frame 创建前生效，避免启动时界面闪烁 |
-| 字体 | `set-face-attribute 'default` 指定英文等宽 `Fira Code` 13pt（`130`）；`set-fontset-font` 给 `han` / `cjk-misc` / `bopomofo` 指定 `Noto Sans CJK SC`。字体本身用 `./initmint.sh` 安装（apt `fonts-firacode`，失败则下载 ttf 到 `~/.local/share/fonts`） |
+| 字体 | `set-face-attribute 'default` 指定混排等宽 `Maple Mono NF CN` 13pt（`130`）：CJK 严格 2× 拉丁宽，org 表格/终端中英混排对齐；NF 内置 Nerd Font 图标。整套用它，不再给 han 单独设字体。安装用 `./initmint.sh`（Arch 走 AUR `maplemono-nf-cn-unhinted`，否则从 release 下载解出基础字重到 `~/.local/share/fonts`） |
 
 ## init.el（入口）
 
@@ -90,7 +77,7 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 | `user-emacs-directory` | 取 `init.el` 实际所在目录（`file-truename`），配置目录可整体搬到任意位置 |
 | `custom-file` → `.config-auto.el` | `M-x customize-*` 的写入定向到独立文件（已 gitignore），不污染 `init.el`；存在则 `load ... 'noerror` |
 | 加载顺序 | core → modules → keybindings，见上方流程图 |
-| `my/local-modules` | `(use-magit use-dape use-dashboard use-treemacs use-undo-tree use-hungry-delete use-multi-edit use-vertico use-yasnippet use-corfu use-eglot use-clangd)`，用 `require ... 'noerror` 加载，出错不中断启动 |
+| `my/module-manifest` | 按分类列出模块（completion / editor / ui / tools / lang），对应 `modules/<分类>/use-<模块>.el`，类间与类内均按序加载。清单登记但文件缺失 → 启动报错（手误立即暴露）；模块内部 eval 失败 → `display-warning` 警告并继续（`require ... 'noerror` 挡不住这种错误，必须用 `condition-case`） |
 | `server-start` | `noninteractive` / `daemonp` / 已有 server 时跳过，其余情况启动 Emacs server |
 | `emacs-startup-hook` | 启动完成后把 `gc-cons-threshold` 恢复为 16MB |
 
@@ -100,6 +87,7 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 |---|---|
 | 包源 | GNU ELPA（`https://elpa.gnu.org/packages/`）+ MELPA（`https://melpa.org/packages/`），追加到 `package-archives` 末尾 |
 | `package-initialize` | 仅在 Emacs < 29 时显式调用；29+ 依赖启动时默认的包激活 |
+| `package-activate-all` | 仅 noninteractive（`emacs --batch` / 脚本调用）时显式调用——29+ 的自动包激活不覆盖批量场景；不补这行，batch 冒烟测试会满屏 `Cannot load xxx` |
 | 自动安装 | 各模块的 `use-package ... :ensure t`：包缺失时从上述源安装到 `elpa/` |
 
 ## core/view.el（界面与显示）
@@ -116,7 +104,7 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 | `use-dialog-box nil` | 禁用 GUI 弹窗，交互走 minibuffer |
 | `global-auto-revert-mode` | 文件被外部修改后自动重载；`auto-revert-avoid-polling t`、`auto-revert-verbose t` |
 | `global-display-line-numbers-mode` | 全局行号（Emacs 26.1+） |
-| `read-extended-command-predicate` | `M-x` 不列内部命令（Emacs 28.1+）；补全界面本身交给 `modules/use-vertico.el`，这里不再开 fido |
+| `read-extended-command-predicate` | `M-x` 不列内部命令（Emacs 28.1+）；补全界面本身交给 `modules/completion/use-vertico.el`，这里不再开 fido |
 | `pixel-scroll-precision-mode` | 像素级平滑滚动（Emacs 29.1+） |
 
 ## core/edit.el（编辑行为）
@@ -169,7 +157,7 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 （corfu/cape/vertico/consult/orderless/magit 都依赖）同名，提前 provide 会让它们的
 `(require 'compat)` 短路，真正的 compat 库不加载。
 
-## modules/use-magit.el（magit + diff-hl）
+## modules/tools/magit/config.el（magit + diff-hl）
 
 | 内容 | 说明 |
 |---|---|
@@ -182,9 +170,9 @@ core 与 modules 都是数据驱动加载：core 见 `init.el` 中的 `mapc` 列
 | `magit-refresh-status-buffer nil` | 刷新时不重建 status 缓冲区 |
 | `diff-hl` | 全局 `global-diff-hl-mode` + `diff-hl-flydiff-mode`，`diff-hl-show-staged-changes t`；终端环境（`display-graphic-p` 为 nil）改用右侧边栏 + `diff-hl-margin-mode` |
 
-magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magit.md)。
+magit 的日常用法（暂存、提交、rebase、log 等）见 [../modules/tools/magit/README.zh.org](../modules/tools/magit/README.zh.org)。
 
-## modules/use-dape.el（调试）
+## modules/tools/use-dape.el（调试）
 
 | 内容 | 说明 |
 |---|---|
@@ -214,7 +202,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 调试用法（gdbserver、Qt Creator、断点、内存查看等）见 [debug.md](debug.md)。
 
-## modules/use-dashboard.el（启动欢迎页）
+## modules/ui/use-dashboard.el（启动欢迎页）
 
 | 内容 | 说明 |
 |---|---|
@@ -227,7 +215,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 工程区块要显示内容，需先让工程进入历史：在工程里执行 `M-x project-remember-project`，
 或 `M-x project-remember-projects-under RET ~/Desktop RET`。欢迎页里按 `p` 跳到工程区块、`r` 跳到最近文件区块。
 
-## modules/use-treemacs.el（左侧文件树）
+## modules/ui/use-treemacs.el（左侧文件树）
 
 | 内容 | 说明 |
 |---|---|
@@ -246,7 +234,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 工程管理与侧栏的完整操作见 [project.md](project.md)。
 
-## modules/use-undo-tree.el（撤销树）
+## modules/editor/use-undo-tree.el（撤销树）
 
 | 内容 | 说明 |
 |---|---|
@@ -261,7 +249,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 可视化界面的按键、`q` 与 `C-q` 的区别、容量设置的完整说明见 [undo-tree.md](undo-tree.md)。
 
-## modules/use-hungry-delete.el（连删空白）
+## modules/editor/use-hungry-delete.el（连删空白）
 
 | 内容 | 说明 |
 |---|---|
@@ -277,7 +265,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 按键无需额外绑定：`DEL` / `C-d` 等通过 `[remap delete-backward-char]`、`[remap delete-forward-char]`、
 `[remap delete-char]` 接管，`c-mode` 的 `c-electric-backspace` / `c-electric-delete-forward` 也在其中。
 
-## modules/use-multi-edit.el（批量多行编辑）
+## modules/editor/use-multi-edit.el（批量多行编辑）
 
 两类互补的批量编辑：`iedit` 管“同一个词到处改”，`occur-edit` 管“每行改的内容不一样”。
 
@@ -300,7 +288,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 完整的用法、范围控制与常见坑见 [multi-edit.md](multi-edit.md)。
 
-## modules/use-vertico.el（补全框架）
+## modules/completion/use-vertico.el（补全框架）
 
 | 内容 | 说明 |
 |---|---|
@@ -318,7 +306,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 `vertico-directory` 是随 vertico 分发的扩展（不在 `vertico.el` 里、也没有 autoload），模块里显式 `(require 'vertico-directory)`，否则按 `DEL` 会报 `void-function`。
 
-## modules/use-corfu.el（行内补全）
+## modules/completion/use-corfu.el（行内补全）
 
 | 内容 | 说明 |
 |---|---|
@@ -331,7 +319,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 完整说明见 [corfu.md](corfu.md)。
 
-## modules/use-yasnippet.el（代码片段）
+## modules/completion/use-yasnippet.el（代码片段）
 
 | 内容 | 说明 |
 |---|---|
@@ -343,7 +331,7 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 
 片段目录结构、字段跳转键与自定义写法见 [yasnippet.md](yasnippet.md)。
 
-## modules/use-eglot.el（LSP 通用配置）
+## modules/lang/use-lsp.el（LSP 通用配置）
 
 | 内容 | 说明 |
 |---|---|
@@ -352,20 +340,21 @@ magit 的日常用法（暂存、提交、rebase、log 等）见 [magit.md](magi
 | `which-key` | Eglot 不依赖它，但 `C-c L` / `C-c l` 前缀按下去能列出后续按键，保留 |
 | `C-c L` 前缀 | `r` 改名、`a` code action、`o` 整理 import、`f` 格式化、`h` `eldoc-doc-buffer`、`e` 通信日志、`s` 断开、`R` 重连；`g` 子前缀：`g` 定义 / `d` 声明 / `i` 实现 / `t` 类型定义 / `r` 引用 / `a` 工程搜符号（`xref-find-apropos`） |
 | `C-c .` / `C-c ,` / `C-c f` | 跳定义 / 跳回 / 找引用的短键（`M-.` `M-,` `M-?` 同效）；`C-c .` 在 C/C++ 里覆盖 cc-mode 默认的 `c-set-style` |
-| `C-c l` 前缀 | `s` `consult-imenu`（文件内符号）、`d` `consult-flymake`（诊断带预览）、`i` `eglot-inlay-hints-mode`、`r` 引用、`.` `my/eglot-switch-header`（头文件 ↔ 源文件：clangd 的 `switchSourceHeader`，没接管时退回 `ff-find-other-file`）；C/C++/ObjC buffer 里同一个命令还绑在 **`F4`**（`c-mode-common-hook` 里 `keymap-local-set`，不污染全局） |
+| `C-c l` 前缀 | `s` `consult-imenu`（文件内符号）、`d` `consult-flymake`（诊断带预览）、`i` `eglot-inlay-hints-mode`、`r` 引用；`.` 头/源切换（`my/eglot-switch-header`，此键由 `modules/lang/use-cc.el` 挂入：优先 clangd 的 `switchSourceHeader`，没接管时按同名 + 换扩展名在当前目录/工程内找）。C/C++/ObjC buffer 里同一命令还绑在 **`F4`**（改 `c-mode-map` 等 C 系 mode map，不污染全局） |
 | `M-9` | `flymake-show-project-diagnostics`，按文件分组的工程级错误列表 |
 | 接管 buffer 后自动开启 | flymake（诊断）、eldoc（签名/悬停）、`completion-at-point-functions`（corfu 的 LSP 候选）、xref 后端、imenu、inlay hints、`eglot-semantic-tokens-mode`——都是 Eglot 自己做的，模块里不用重复配 |
 | 语言文件共用 | `my/add-exec-path`（往 `exec-path`/$PATH 前插用户 bin 目录）、`my/eglot-ensure-with-server`（server 不在 PATH 时只报警告，不阻断） |
 
-各语言的 mode hook 与 server 参数不放在这里，由语言文件（如 `modules/use-clangd.el`）调用 `my/eglot-ensure-with-server`。
+各语言的 mode hook 与 server 参数不放在这里，由语言文件（如 `modules/lang/use-cc.el`）调用 `my/eglot-ensure-with-server`。
 
 完整说明见 [eglot.md](eglot.md)。
 
-## modules/use-clangd.el（C/C++ 的 LSP）
+## modules/lang/use-cc.el（C/C++：clangd + 头/源切换）
 
 | 内容 | 说明 |
 |---|---|
 | 启动时机 | `c-mode-hook` / `c++-mode-hook` / `objc-mode-hook` 里调 `my/eglot-ensure-with-server`，clangd 存在才 `eglot-ensure` |
+| 头/源切换 | `F4` / `C-c l .`（`my/eglot-switch-header`，随 LSP 通用层迁出的 C/C++ 部分归入本模块）：优先 clangd `switchSourceHeader`，兜底按同名 + 换扩展名在当前目录 / 工程内搜索 |
 | server 映射 | 显式注册 `(c-mode c-ts-mode c++-mode c++-ts-mode objc-mode) → ("clangd" "--background-index")`，保留 `ccls` 作备选；`--background-index` 让 clangd 按 `compile_commands.json` 建**全工程**后台索引，跳转/引用/F4 不需要先打开目标文件（补全仍是 per-buffer） |
 | 签名提示 | 由 Eglot 的 eldoc 集成负责：输入 `(` `,` 时在 **echo area** 显示；`corfu` 弹窗里只显示候选与文档摘要，不显示调用签名 |
 | clangd 缺失 | 只在 `*Warnings*` 里留一条记录，不阻断打开文件 |

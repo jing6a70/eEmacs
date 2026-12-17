@@ -42,7 +42,7 @@
 (when (version<= "26.1" emacs-version)
   (global-display-line-numbers-mode t))
 
-;; M-x 不列内部命令 | 补全界面交给 modules/use-vertico.el, 这里不再开 fido
+;; M-x 不列内部命令 | 补全界面交给 modules/completion/use-vertico.el, 这里不再开 fido
 (when (version<= "28.1" emacs-version)
   (setq read-extended-command-predicate
         #'command-completion-default-include-p))
@@ -51,5 +51,7 @@
 (when (version<= "29.1" emacs-version)
   (pixel-scroll-precision-mode 1))
   
-(provide 'view)
+;; Provide 'my-view: the name 'view collides with the built-in view.el
+;; (view-mode); squatting it would fool any (require 'view) elsewhere.
+(provide 'my-view)
 ;;; view.el ends here

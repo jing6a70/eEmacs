@@ -1,4 +1,5 @@
 ;;; use-dashboard.el --- 启动欢迎页 -*- lexical-binding: t; -*-
+;; /modules/ui/use-dashboard.el
 ;; 启动时显示: 最近工程 + 最近文件 + 书签
 ;; 工程列表来自 project.el 的 project-list-file, 与 C-x p p 共用同一份历史
 

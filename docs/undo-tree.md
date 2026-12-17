@@ -1,6 +1,6 @@
 # undo-tree 撤销树手册
 
-> 配置在 `modules/use-undo-tree.el`；`undo-tree` 0.8.2 来自 MELPA，本机 Emacs 29.3
+> 配置在 `modules/editor/use-undo-tree.el`；`undo-tree` 0.8.2 来自 MELPA，本机 Emacs 29.3
 > 实测可用。
 
 ## 1. 为什么用树
@@ -46,7 +46,7 @@
 - 注意力回到父 buffer 后，只要一输入内容，`before-change-functions` 里挂的
   `undo-tree-kill-visualizer` 就会自动关掉可视化界面，不用手动收拾。
 
-## 4. 配置要点（`modules/use-undo-tree.el`）
+## 4. 配置要点（`modules/editor/use-undo-tree.el`）
 
 | 项                                          | 现状与说明                                                       |
 | ------------------------------------------- | ---------------------------------------------------------------- |
@@ -94,7 +94,7 @@
 | `C-x u` 说 `No undo information`       | 当前 buffer 没有 undo 记录（只读 buffer、`with-temp-buffer` 里 `buffer-undo-list` 为 `t`） |
 | 可视化界面按 `C-g` 关不掉              | 用 `q`；`C-g` 只是中断当前命令                                      |
 | 想丢掉刚才在树里乱走的结果             | 还没退出就按 `C-q`（`undo-tree-visualizer-abort`）                  |
-| 升级 Emacs 后 undo 相关报错            | 0.8.2 是 2022 年的版本，先从这个模块排查，必要时从 `my/local-modules` 移除 |
+| 升级 Emacs 后 undo 相关报错            | 0.8.2 是 2022 年的版本，先从这个模块排查，必要时从 `my/module-manifest` 移除 |
 
 ## 6. 与其他配置的关系
 
