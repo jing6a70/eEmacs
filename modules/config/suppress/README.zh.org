@@ -1,0 +1,35 @@
+#+TITLE: suppress 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/config/suppress/config.el~ —— 编译告警收敛.
+
+* 1.0.0 简介
+
+三条版本守卫的编译告警压制: docstring 列宽、下划线变量和宏展开误报、
+以及 project.el 在 Emacs < 30 上的 JIT native 编译.
+
+* 2.0.0 配置详解
+
+#+BEGIN_SRC emacs-lisp
+(when (version<= "28.1" emacs-version)
+  (setq byte-compile-docstring-max-column 120)
+  (setq byte-compile-warnings '(not not-unused lexical)))
+
+(when (and (version< emacs-version "30")
+           (fboundp 'native-comp-available-p)
+           (native-comp-available-p))
+  (with-eval-after-load 'comp
+    (add-to-list 'native-comp-jit-compilation-deny-list "/project\\.el\\'")))
+#+END_SRC
+
+| 变量                                    | 设定值                     | 默认 | 简述                            |
+|-----------------------------------------+----------------------------+------+---------------------------------|
+| ~byte-compile-docstring-max-column~     | =120=                      | =80= | docstring 120 列才告警          |
+| ~byte-compile-warnings~                 | =(not not-unused lexical)= | =t=  | 关两类噪声                      |
+| ~native-comp-jit-compilation-deny-list~ | project.el(仅 < 30)        | 空   | 跳过 project 0.12.0 的 JIT 编译 |
+
+* 5.0.0 参见
+
+- 模块本体: ~modules/config/suppress/config.el~.
+- [[file:../compat/README.zh.org][config/compat]] 里的运行期补丁.

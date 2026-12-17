@@ -1,0 +1,75 @@
+#+TITLE: yasnippet 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/completion/yasnippet/config.el~ —— yasnippet 20250602 + yasnippet-snippets(MELPA);
+片段候选由 corfu 模块里的 yasnippet-capf 呈现到弹窗.
+第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 1.0.0 简介
+
+- *yasnippet*: 模板系统: 输入缩写, 展开成带跳转字段的代码骨架; TAB 仍留给缩进, 展开走 =C-c y=.
+- *yasnippet-snippets*: 按 major-mode 整理好的现成片段库(C/C++/Python/JS 等), 加载时自动并入查找目录.
+
+个人片段放 =~/.emacs.d/snippets/= (=yas-snippet-dirs= 默认值, 本模块只负责把目录建出来).
+
+* 2.0.0 配置详解
+
+#+BEGIN_QUOTE
+不想要某项: 在 ~modules/completion/yasnippet/config.el~ 里注释掉对应条目, 重启 Emacs.
+"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
+~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
+#+END_QUOTE
+
+** 2.1.0 yasnippet
+
+摘自 ~modules/completion/yasnippet/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package yasnippet
+  :ensure t
+  :demand t
+  :bind ("C-c y" . yas-insert-snippet)
+  :config
+  (make-directory (expand-file-name "snippets" user-emacs-directory) t)
+  (yas-global-mode 1))
+
+(use-package yasnippet-snippets
+  :ensure t
+  :after yasnippet
+  :demand t)
+#+END_SRC
+
+| 变量                 | 设定值 | 默认                  | 简述                             |
+|----------------------+--------+-----------------------+----------------------------------|
+| ~yas-global-mode~    | 开     | 关                    | 所有 major-mode 启用片段系统     |
+| ~yas-snippet-dirs~   | 未改   | =~/.emacs.d/snippets= | 片段查找目录; 模块只保证目录存在 |
+| ~yasnippet-snippets~ | 已并入 | 未挂                  | 现成片段库自动加进查找目录       |
+
+:demand t 是必须的: 只写 :bind 会推迟到首次按键, =yas-global-mode= 就永远不执行.
+
+* 3.0.0 常用命令
+
+| 函数                     | 功能说明                      |
+|--------------------------+-------------------------------|
+| ~yas-insert-snippet~     | 按名字挑一个片段展开(~C-c y~) |
+| ~yas-expand~             | 展开光标前的缩写              |
+| ~yas-new-snippet~        | 新建空白片段模板              |
+| ~yas-visit-snippet-file~ | 打开现有片段编辑              |
+| ~yas-describe-tables~    | 列出当前 mode 的全部片段      |
+| ~yas-reload-all~         | 重载全部片段(改完片段文件后)  |
+
+* 4.0.0 主要功能
+
+| 功能     | 说明                                 |
+|----------+--------------------------------------|
+| 缩写展开 | 输入缩写, 展开成代码骨架             |
+| 字段跳转 | 片段内 TAB 跳字段, 镜像字段同步改    |
+| 现成库   | C/C++/Python/JS 等常用片段开箱即用   |
+| 弹窗集成 | 片段作为候选进 corfu(yasnippet-capf) |
+
+* 5.0.0 参见
+
+- yasnippet: https://github.com/joaotavora/yasnippet;
+- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
+- 模块本体: ~modules/completion/yasnippet/config.el~.

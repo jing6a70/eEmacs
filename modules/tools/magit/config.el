@@ -2,8 +2,8 @@
 ;; /modules/tools/magit/config.el
 ;;
 ;; SYNOPSIS
-;;   Registered in my/module-manifest under (tools . (magit ...)), loaded
-;;   at startup via (my/load-module 'magit), i.e. (require 'config-magit
+;;   Registered in eeq/module-manifest under (tools . (magit ...)), loaded
+;;   at startup via (eeq/load-module 'magit), i.e. (require 'config-magit
 ;;   <this file>).  This file only assembles: options, bindings, hooks
 ;;   -- no commands are defined here.  Every option is interpreted at
 ;;   length in README.org.

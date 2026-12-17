@@ -1,0 +1,96 @@
+#+TITLE: multi-edit 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/editor/multi-edit/config.el~ —— iedit 20251017(MELPA) + 内置 occur-edit.
+第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 1.0.0 简介
+
+两个互补的批量编辑入口, 一"词"一"行":
+
+- *iedit*: 光标在符号上按 ~C-c s~, 该符号所有出现处同步高亮, 改一处全部跟着改;
+  在 isearch 里按 ~C-c s~ 则以当前搜索串进入(绕开取词的边界问题).
+- *occur-edit*(内置): ~C-c e~ 以光标处符号做 occur, *Occur* 里直接进入编辑态,
+  每行当普通文本改, 改动实时同步回源 buffer.
+
+两者都不依赖 overlay 堆叠, 比 multiple-cursors 在补全/诊断场景下更稳.
+
+* 2.0.0 配置详解
+
+#+BEGIN_QUOTE
+不想要某项: 在 ~modules/editor/multi-edit/config.el~ 里注释掉对应条目, 重启 Emacs.
+"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
+~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
+#+END_QUOTE
+
+** 2.1.0 iedit
+
+摘自 ~modules/editor/multi-edit/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package iedit
+  :ensure t
+  :custom
+  (iedit-toggle-key-default nil)
+  :config
+  (keymap-set global-map "C-c s" #'iedit-mode)
+  (keymap-set isearch-mode-map "C-c s" #'iedit-mode-from-isearch))
+#+END_SRC
+
+| 变量                       | 设定值                    | 默认    | 简述                                                                                                                                                  |
+|----------------------------+---------------------------+---------+-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ~iedit-toggle-key-default~ | =nil=                     | =[C-;]= | 关掉自带绑定: 默认会把同一个键绑进 global/isearch/esc/help 四个 keymap, 在 esc-map 上撞 =exit-recursive-edit=(M-C-c), 报 "starts with non-prefix key" |
+| ~C-c s~                    | ~iedit-mode~              | 未绑    | 符号级同步编辑                                                                                                                                        |
+| ~C-c s~(isearch)           | ~iedit-mode-from-isearch~ | 未绑    | 搜索后以搜索串进 iedit                                                                                                                                |
+
+** 2.2.0 occur-edit
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/occur-edit-symbol ()
+  "List all occurrences of the symbol at point and edit them in place."
+  (interactive)
+  (let ((symbol (thing-at-point 'symbol t)))
+    (unless symbol
+      (user-error "No symbol at point"))
+    (occur (concat "\\_<" (regexp-quote symbol) "\\_>"))
+    (when-let* ((buf (get-buffer "*Occur*")))
+      (with-current-buffer buf
+        (when (derived-mode-p 'occur-mode)
+          (occur-edit-mode)))
+      (pop-to-buffer buf))))
+
+(keymap-set global-map "C-c e" #'eeq/occur-edit-symbol)
+#+END_SRC
+
+| 变量    | 设定值                  | 默认 | 简述                                         |
+|---------+-------------------------+------+----------------------------------------------|
+| ~C-c e~ | ~eeq/occur-edit-symbol~ | 未绑 | 词边界匹配(=\_<...\_>=)进 occur 并直接可编辑 |
+
+occur-edit 的写回是实时联动(Emacs 29+); ~C-c C-c~ 只退出编辑态, 想回去再按 =e=;
+occur 条目不能新增, 源 buffer 只读时只在回显区提示.
+
+* 3.0.0 常用命令
+
+| 函数                              | 功能说明                                    |
+|-----------------------------------+---------------------------------------------|
+| ~iedit-mode~                      | 开关符号级同步编辑(~C-c s~)                 |
+| ~iedit-mode-from-isearch~         | 以 isearch 当前搜索串进 iedit(~C-c s~)      |
+| ~iedit-execute-last-modification~ | 把上次批量改名重放到当前 buffer(跨文件改名) |
+| ~eeq/occur-edit-symbol~           | 光标处符号进 occur 并直接可编辑(~C-c e~)    |
+| ~occur-edit-mode~                 | 把 *Occur* 切到编辑态(内置)                 |
+
+* 4.0.0 主要功能
+
+| 功能        | 说明                                                       |
+|-------------+------------------------------------------------------------|
+| 同步改名    | 一处改, 处处跟; 单覆盖层, 增量高亮                         |
+| 按行改      | occur 里每行内容可以各不相同, 实时写回                     |
+| 跨文件重放  | iedit-execute-last-modification 在别的 buffer 重放上次改名 |
+| 矩形/列编辑 | 仍走内置 ~C-x SPC~ + ~C-x r t~                             |
+
+* 5.0.0 参见
+
+- iedit: https://github.com/victorchenge/iedit;
+- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
+- 模块本体: ~modules/editor/multi-edit/config.el~.

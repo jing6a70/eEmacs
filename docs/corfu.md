@@ -1,7 +1,7 @@
 # corfu 行内补全手册
 
-> 配置在 `modules/completion/use-corfu.el`：`corfu` + `cape` + `yasnippet-capf`（均 MELPA）。
-> minibuffer 的补全（含 orderless 匹配规则）不归它管，那是 `modules/completion/use-vertico.el` 的职责。
+> 配置在 `modules/completion/corfu/config.el`：`corfu` + `cape` + `yasnippet-capf`（均 MELPA）。
+> minibuffer 的补全（含 orderless 匹配规则）不归它管，那是 `modules/completion/vertico/config.el` 的职责。
 
 ## 1. 分工
 
@@ -60,7 +60,7 @@
 | 80 | `cape-file` | 路径（`#include "…"`、`open(…)` 时有用） |
 | 90 | `cape-dabbrev` | 缓冲区里出现过的词，最后的兜底 |
 
-这三个后备只挂在 `prog-mode` / `text-mode` / `org-mode` 里，由 `my/corfu-add-backends` 负责。
+这三个后备只挂在 `prog-mode` / `text-mode` / `org-mode` 里，由 `eeq/corfu-add-backends` 负责。
 
 ## 5. 常见问题
 
@@ -69,7 +69,7 @@
 | 完全不弹窗 | 只打了 1 个字符（`corfu-auto-prefix 2`）；或 `global-corfu-mode` 没开；或当前没有 CAPF 来源 |
 | C/C++ 里没候选 | clangd 没启动（LSP 未接管该 buffer），此时只剩 cape 的路径/dabbrev |
 | 弹窗卡顿 | 把 `corfu-auto-prefix` 提到 3、`corfu-auto-delay` 提到 0.5、`corfu-popupinfo-delay` 调回默认 `(2.0 . 0.5)`；或临时 `(setq corfu-auto nil)` |
-| 文件路径候选太吵 | 从 `my/corfu-add-backends` 里去掉 `cape-file` 那一行 |
+| 文件路径候选太吵 | 从 `eeq/corfu-add-backends` 里去掉 `cape-file` 那一行 |
 | 想确认 CAPF 顺序 | `M-: completion-at-point-functions`，列表里第一项是 ASCII 的 `t` 属正常（表示“还要跑全局值”），实际执行顺序可用 `C-h v` 之外的跑一遍确认 |
 | 和 vertico 冲突吗 | 不冲突：vertico 管 `completing-read`（minibuffer），corfu 管 buffer 内的 `completion-in-region` |
 

@@ -1,0 +1,26 @@
+#+TITLE: compat 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/config/compat/config.el~ —— 跨版本补丁.
+
+* 1.0.0 简介
+
+第三方包比内置库新时需要的补丁, 每条写清来由和失效条件.
+
+* 2.0.0 配置详解
+
+#+BEGIN_SRC emacs-lisp
+(when (version< emacs-version "30")
+  (defvar Buffer-menu-show-internal nil
+    "Compat declaration for project.el on Emacs < 30."))
+#+END_SRC
+
+| 补丁                        | 条件       | 简述                                                         |
+|-----------------------------+------------+--------------------------------------------------------------|
+| ~Buffer-menu-show-internal~ | Emacs < 30 | project 0.12.0 读这个 Emacs 30 变量, 补丁在老版本给 nil 缺省 |
+
+* 5.0.0 参见
+
+- 模块本体: ~modules/config/compat/config.el~.
+- feature 是 =config-compat=, **不能** ~(provide 'compat)~(会短路 ELPA 的 compat 包).

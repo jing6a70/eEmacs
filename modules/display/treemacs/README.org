@@ -1,0 +1,85 @@
+#+TITLE: treemacs
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/display/treemacs/config.el~ -- treemacs 20251226 (MELPA).
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 1.0.0 Introduction
+
+*treemacs* is the file tree side panel.  In this configuration it is a pure
+**display**: project.el is the single source of truth for the project list.
+
+- treemacs's own persistence is disabled, so no second list ever exists;
+- on open, project.el's known projects are merged into the workspace;
+- projects added through this module are remembered in project.el too,
+  keeping the dashboard section in sync.
+
+~C-c t~ toggles the panel (registering the current project first when it is
+missing); ~C-c T~ registers the current project in project.el and displays it.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/display/treemacs/config.el~ and restart Emacs.  Every "factory
+default" below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 treemacs
+
+From ~modules/display/treemacs/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package treemacs
+  :ensure t
+  :init
+  (setq treemacs-persist-file nil)
+  :bind (("C-c t" . eeq/treemacs-toggle)
+         ("C-c T" . eeq/treemacs-add-current-project))
+  :config
+  (setq treemacs-width 32)
+  (treemacs-follow-mode t)
+  (treemacs-filewatch-mode t)
+  (treemacs-git-mode 'deferred)
+  (add-hook 'treemacs-post-buffer-init-hook #'eeq/treemacs-sync-project-el))
+#+END_SRC
+
+| Variable                  | Value                          | Default                              | Brief                                                  |
+|---------------------------+--------------------------------+--------------------------------------+--------------------------------------------------------|
+| ~treemacs-persist-file~   | =nil=                          | =~/.emacs.d/.cache/treemacs-persist= | persistence off; the list belongs to project.el        |
+| ~treemacs-width~          | =32=                           | =35=                                 | panel 32 columns wide                                  |
+| ~treemacs-follow-mode~    | on                             | off                                  | locate the current file in the tree                    |
+| ~treemacs-filewatch-mode~ | on                             | off                                  | refresh on filesystem changes                          |
+| ~treemacs-git-mode~       | ='deferred=                    | off                                  | git coloring; the deferred variant needs python3       |
+| sync hook                 | ~eeq/treemacs-sync-project-el~ | not hooked                           | merge project.el's projects into the workspace on open |
+
+* 3.0.0 Frequently used commands
+
+| Command                            | Description                                                                   |
+|------------------------------------+-------------------------------------------------------------------------------|
+| ~eeq/treemacs-toggle~              | Toggle treemacs; register the current project first if missing. (~C-c t~)     |
+| ~eeq/treemacs-add-current-project~ | Add the current project to project.el and show it. (~C-c T~)                  |
+| ~treemacs~                         | Initialise or toggle treemacs (asks for a root only with an empty workspace). |
+| ~treemacs-select-window~           | Select the treemacs window if it is visible.                                  |
+| ~treemacs-find-file~               | Find and focus the current file in the tree.                                  |
+| ~treemacs-toggle-show-dotfiles~    | Toggle the hiding and displaying of dotfiles.                                 |
+
+* 4.0.0 Main features
+
+| Feature       | Notes                                                      |
+|---------------+------------------------------------------------------------|
+| Project tree  | one workspace, many projects, one tree                     |
+| Follow        | the tree highlights whatever you are editing               |
+| Git coloring  | computed in the background (deferred); no lag on big repos |
+| Single source | project.el keeps the list; the dashboard stays in sync     |
+
+* 5.0.0 See also
+
+- treemacs: https://github.com/Alexander-Miller/treemacs;
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/display/treemacs/config.el~.

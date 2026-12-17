@@ -1,0 +1,13 @@
+#+TITLE: theme-modus
+
+Alternative theme module; see [[file:../theme-dracula/README.org][theme-dracula]] for the full selection table.
+Switch by swapping the comment in init.el's manifest.
+
+* 1.0.0 Introduction
+
+modus-vivendi-tinted, built into Emacs 29+.
+
+* 5.0.0 See also
+
+- The module: ~modules/config/theme-modus/config.el~.
+- [[file:../theme-dracula/README.org][theme-dracula]] for switching.

@@ -1,0 +1,13 @@
+#+TITLE: theme-tsdh
+
+Alternative theme module; see [[file:../theme-dracula/README.org][theme-dracula]] for the full selection table.
+Switch by swapping the comment in init.el's manifest.
+
+* 1.0.0 Introduction
+
+tsdh-dark, built into every Emacs; the zero-dependency fallback.
+
+* 5.0.0 See also
+
+- The module: ~modules/config/theme-tsdh/config.el~.
+- [[file:../theme-dracula/README.org][theme-dracula]] for switching.

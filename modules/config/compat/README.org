@@ -1,0 +1,27 @@
+#+TITLE: compat
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/config/compat/config.el~.  Cross-version patches.
+
+* 1.0.0 Introduction
+
+Patches for when a third-party package is newer than the built-in
+library it touches; every entry carries its origin and its expiry.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_SRC emacs-lisp
+(when (version< emacs-version "30")
+  (defvar Buffer-menu-show-internal nil
+    "Compat declaration for project.el on Emacs < 30."))
+#+END_SRC
+
+| Patch                       | Condition  | Brief                                                                                     |
+|-----------------------------+------------+-------------------------------------------------------------------------------------------|
+| ~Buffer-menu-show-internal~ | Emacs < 30 | project 0.12.0 reads this Emacs 30 variable; the patch defines it as nil on older Emacsen |
+
+* 5.0.0 See also
+
+- The module: ~modules/config/compat/config.el~.
+- The feature is =config-compat=, never =compat= (ELPA collision).

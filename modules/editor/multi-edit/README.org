@@ -1,0 +1,104 @@
+#+TITLE: multi-edit
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/editor/multi-edit/config.el~ -- iedit 20251017 (MELPA)
+plus the built-in occur-edit.
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 1.0.0 Introduction
+
+Two complementary bulk-editing entries, one per symbol and one per line:
+
+- *iedit*: with the point on a symbol, ~C-c s~ lights up every occurrence and
+  edits them in sync.  From isearch, ~C-c s~ enters with the current search
+  string, sidestepping thing-at-point word boundaries.
+- *occur-edit* (built-in): ~C-c e~ runs occur on the symbol at point and
+  switches *Occur* to edit mode at once; lines are edited as plain text and
+  propagate to the source buffer live.
+
+Neither relies on stacked overlays, so both are steadier than
+multiple-cursors under completion and diagnostics.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/editor/multi-edit/config.el~ and restart Emacs.  Every "factory
+default" below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 iedit
+
+From ~modules/editor/multi-edit/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package iedit
+  :ensure t
+  :custom
+  (iedit-toggle-key-default nil)
+  :config
+  (keymap-set global-map "C-c s" #'iedit-mode)
+  (keymap-set isearch-mode-map "C-c s" #'iedit-mode-from-isearch))
+#+END_SRC
+
+| Variable                   | Value                     | Default | Brief                                                                                                                                                                                      |
+|----------------------------+---------------------------+---------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ~iedit-toggle-key-default~ | =nil=                     | =[C-;]= | disables the built-in binding: the default puts one key into the global/isearch/esc/help keymaps and trips over =exit-recursive-edit= (M-C-c) in esc-map with "starts with non-prefix key" |
+| ~C-c s~                    | ~iedit-mode~              | unbound | symbol-wide synchronized editing                                                                                                                                                           |
+| ~C-c s~ (isearch)          | ~iedit-mode-from-isearch~ | unbound | enter iedit with the current search string                                                                                                                                                 |
+
+** 2.2.0 occur-edit
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/occur-edit-symbol ()
+  "List all occurrences of the symbol at point and edit them in place."
+  (interactive)
+  (let ((symbol (thing-at-point 'symbol t)))
+    (unless symbol
+      (user-error "No symbol at point"))
+    (occur (concat "\\_<" (regexp-quote symbol) "\\_>"))
+    (when-let* ((buf (get-buffer "*Occur*")))
+      (with-current-buffer buf
+        (when (derived-mode-p 'occur-mode)
+          (occur-edit-mode)))
+      (pop-to-buffer buf))))
+
+(keymap-set global-map "C-c e" #'eeq/occur-edit-symbol)
+#+END_SRC
+
+| Variable | Value                   | Default | Brief                                                          |
+|----------+-------------------------+---------+----------------------------------------------------------------|
+| ~C-c e~  | ~eeq/occur-edit-symbol~ | unbound | word-boundary match (=\_<...\_>=) straight into editable occur |
+
+Edits propagate live (Emacs 29+); ~C-c C-c~ merely leaves edit mode, press =e=
+to come back.  Occur entries cannot be added; a read-only source only warns.
+
+* 3.0.0 Frequently used commands
+
+| Command                           | Description                                                                      |
+|-----------------------------------+----------------------------------------------------------------------------------|
+| ~iedit-mode~                      | Toggle Iedit mode. (~C-c s~)                                                     |
+| ~iedit-mode-from-isearch~         | Start Iedit mode using last search string as the regexp. (~C-c s~)               |
+| ~iedit-execute-last-modification~ | Apply last modification to the current buffer or region -- renames across files. |
+| ~eeq/occur-edit-symbol~           | Symbol at point straight into editable occur. (~C-c e~)                          |
+| ~occur-edit-mode~                 | Major mode for editing *Occur* buffers. (built-in)                               |
+
+* 4.0.0 Main features
+
+| Feature             | Notes                                                   |
+|---------------------+---------------------------------------------------------|
+| Synchronized rename | edit one, all follow; single overlay, incremental       |
+| Per-line editing    | every occur line can differ; live write-back            |
+| Cross-file replay   | iedit-execute-last-modification replays the last rename |
+| Rectangles/columns  | still the built-in ~C-x SPC~ + ~C-x r t~                |
+
+* 5.0.0 See also
+
+- iedit: https://github.com/victorchenge/iedit;
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/editor/multi-edit/config.el~.

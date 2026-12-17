@@ -1,0 +1,38 @@
+#+TITLE: keybindings
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/config/keybindings/config.el~.  Personal global keys.
+
+* 1.0.0 Introduction
+
+The one home for personal global keys; module-specific keys live next to
+their modules.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/open-init-file ()
+  "Open the init file."
+  (interactive)
+  (find-file (expand-file-name "init.el" user-emacs-directory)))
+
+(global-set-key (kbd "<f2>") #'eeq/open-init-file)
+(global-set-key (kbd "C-x C-b") #'ibuffer)
+#+END_SRC
+
+| Key       | Command              | Brief                                       |
+|-----------+----------------------+---------------------------------------------|
+| ~F2~      | ~eeq/open-init-file~ | open init.el                                |
+| ~C-x C-b~ | ~ibuffer~            | enhanced buffer list (replaces buffer-menu) |
+
+* 3.0.0 Frequently used commands
+
+| Command              | Description                       |
+|----------------------+-----------------------------------|
+| ~eeq/open-init-file~ | Open the init file. (~F2~)        |
+| ~ibuffer~            | Enhanced buffer menu. (~C-x C-b~) |
+
+* 5.0.0 See also
+
+- The module: ~modules/config/keybindings/config.el~.

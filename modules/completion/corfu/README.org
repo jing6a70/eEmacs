@@ -1,0 +1,116 @@
+#+TITLE: corfu
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/completion/corfu/config.el~ -- corfu 20261101 + cape 20260927 +
+yasnippet-capf (MELPA).  Candidate matching and ordering live in the vertico
+module; this module owns the in-buffer popup and the fallback backends.
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 1.0.0 Introduction
+
+- *corfu*: a small in-buffer completion popup listing candidates below or above
+  the point, the counterpart of the Vertico minibuffer UI.
+- *cape*: extra completion backends (capfs): ~cape-file~ completes paths,
+  ~cape-dabbrev~ completes words from the current buffers.
+- *yasnippet-capf*: yasnippet snippets as a completion backend, so snippet
+  candidates surface in the corfu popup (cape has no snippet backend).
+
+Fallback backends are attached only in prog/text/org modes and ranked after
+the LSP backend (depth 0): snippets (50) -> files (80) -> words (90).
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/completion/corfu/config.el~ and restart Emacs.  Every "factory
+default" below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 corfu
+
+From ~modules/completion/corfu/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package corfu
+  :ensure t
+  :init (global-corfu-mode 1)
+  :custom
+  (corfu-auto t)
+  (corfu-auto-delay 0.25)
+  (corfu-auto-prefix 2)
+  (corfu-cycle t)
+  (corfu-popupinfo-delay '(0.6 . 0.4))
+  :config
+  (corfu-popupinfo-mode 1))
+#+END_SRC
+
+| Variable                | Value         | Default | Brief                                                                               |
+|-------------------------+---------------+---------+-------------------------------------------------------------------------------------|
+| ~global-corfu-mode~     | on            | off     | in-buffer popup in every buffer                                                     |
+| ~corfu-auto~            | =t=           | =nil=   | popup appears as you type, no key needed                                            |
+| ~corfu-auto-delay~      | =0.25=        | =nil=   | wait 0.25s after the last keystroke                                                 |
+| ~corfu-auto-prefix~     | =2=           | =nil=   | at least 2 characters before popping; each popup asks the LSP, lower means chattier |
+| ~corfu-cycle~           | =t=           | =nil=   | wrap around at the end of the candidates                                            |
+| ~corfu-popupinfo-mode~  | on            | off     | documentation next to the candidates                                                |
+| ~corfu-popupinfo-delay~ | =(0.6 . 0.4)= | =nil=   | docs after 0.6s, follow switches after 0.4s; shorter values hammer clangd hover     |
+
+** 2.2.0 Fallback backends
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/corfu-add-backends ()
+  "Add non-LSP completion backends to the current buffer."
+  (add-hook 'completion-at-point-functions #'yasnippet-capf 50 t)
+  (add-hook 'completion-at-point-functions #'cape-file 80 t)
+  (add-hook 'completion-at-point-functions #'cape-dabbrev 90 t))
+
+(use-package cape
+  :ensure t
+  :after corfu
+  :config
+  (add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
+  (add-hook 'text-mode-hook #'eeq/corfu-add-backends)
+  (add-hook 'org-mode-hook #'eeq/corfu-add-backends))
+
+(use-package yasnippet-capf
+  :ensure t
+  :after yasnippet)
+#+END_SRC
+
+| Variable         | Value         | Default      | Brief                                                    |
+|------------------+---------------+--------------+----------------------------------------------------------|
+| ~yasnippet-capf~ | depth 50      | not attached | snippet candidates in the popup                          |
+| ~cape-file~      | depth 80      | not attached | file name candidates                                     |
+| ~cape-dabbrev~   | depth 90      | not attached | words from the current buffers                           |
+| scope            | prog/text/org | none         | active in these modes only; smaller depth wins, LSP is 0 |
+
+* 3.0.0 Frequently used commands
+
+** 3.1.0 Inside the popup
+
+| Command          | Description                                  |
+|------------------+----------------------------------------------|
+| ~corfu-insert~   | Insert current candidate.                    |
+| ~corfu-complete~ | Complete current input.                      |
+| ~corfu-expand~   | Expands the common prefix of all candidates. |
+| ~corfu-next~     | Go forward N candidates.                     |
+| ~corfu-quit~     | Quit Corfu completion.                       |
+
+* 4.0.0 Main features
+
+| Feature           | Notes                                             |
+|-------------------+---------------------------------------------------|
+| Auto popup        | pops 0.25s after you stop typing                  |
+| LSP + fallbacks   | LSP candidates first; snippets/files/words behind |
+| Candidate docs    | popupinfo shows the docstring beside the list     |
+| Non-invasive keys | TAB stays indentation; the popup is automatic     |
+
+* 5.0.0 See also
+
+- corfu / cape: https://github.com/minad;
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/completion/corfu/config.el~.

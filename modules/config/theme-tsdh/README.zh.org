@@ -1,0 +1,13 @@
+#+TITLE: theme-tsdh 使用笔记
+
+English version: [[file:README.org][README.org]].  选表见 [[file:../theme-dracula/README.zh.org][theme-dracula]].
+换主题 = init.el 清单里交换注释.
+
+* 1.0.0 简介
+
+tsdh-dark, 任何 Emacs 都有; 零依赖保底.
+
+* 5.0.0 参见
+
+- 模块本体: ~modules/config/theme-tsdh/config.el~.
+- [[file:../theme-dracula/README.zh.org][theme-dracula]] 的切换表.

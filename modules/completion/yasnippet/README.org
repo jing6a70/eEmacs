@@ -1,0 +1,84 @@
+#+TITLE: yasnippet
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/completion/yasnippet/config.el~ -- yasnippet 20250602 +
+yasnippet-snippets (MELPA).  Snippet candidates reach the corfu popup through
+yasnippet-capf (see the corfu module).
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 1.0.0 Introduction
+
+- *yasnippet*: a template system: type an abbreviation, expand it into code
+  with jumpable fields.  TAB stays reserved for indentation; insertion is =C-c y=.
+- *yasnippet-snippets*: a ready-made snippet library per major mode
+  (C/C++/Python/JS and more), merged into the search path on load.
+
+Personal snippets live in =~/.emacs.d/snippets/= (the default of
+=yas-snippet-dirs=; this module only makes sure the directory exists).
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/completion/yasnippet/config.el~ and restart Emacs.  Every "factory
+default" below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 yasnippet
+
+From ~modules/completion/yasnippet/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package yasnippet
+  :ensure t
+  :demand t
+  :bind ("C-c y" . yas-insert-snippet)
+  :config
+  (make-directory (expand-file-name "snippets" user-emacs-directory) t)
+  (yas-global-mode 1))
+
+(use-package yasnippet-snippets
+  :ensure t
+  :after yasnippet
+  :demand t)
+#+END_SRC
+
+| Variable             | Value     | Default               | Brief                                                  |
+|----------------------+-----------+-----------------------+--------------------------------------------------------|
+| ~yas-global-mode~    | on        | off                   | snippet system in every major-mode                     |
+| ~yas-snippet-dirs~   | untouched | =~/.emacs.d/snippets= | snippet search path; the module only ensures it exists |
+| ~yasnippet-snippets~ | merged    | not attached          | the ready-made library joins the search path           |
+
+:demand t is required: with :bind alone the package would defer to the first
+keypress and =yas-global-mode= would never run.
+
+* 3.0.0 Frequently used commands
+
+| Command                  | Description                               |
+|--------------------------+-------------------------------------------|
+| ~yas-insert-snippet~     | Choose a snippet to expand. (~C-c y~)     |
+| ~yas-expand~             | Expand a snippet before point.            |
+| ~yas-new-snippet~        | Pops a new buffer for writing a snippet.  |
+| ~yas-visit-snippet-file~ | Choose a snippet to edit.                 |
+| ~yas-describe-tables~    | Display snippets for each table.          |
+| ~yas-reload-all~         | Reload all snippets and rebuild the menu. |
+
+* 4.0.0 Main features
+
+| Feature                | Notes                                                |
+|------------------------+------------------------------------------------------|
+| Abbreviation expansion | type an abbrev, get a code skeleton                  |
+| Field jumping          | TAB moves between fields; mirrors stay in sync       |
+| Ready-made library     | common snippets per language, out of the box         |
+| Popup integration      | snippets appear as corfu candidates (yasnippet-capf) |
+
+* 5.0.0 See also
+
+- yasnippet: https://github.com/joaotavora/yasnippet;
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/completion/yasnippet/config.el~.

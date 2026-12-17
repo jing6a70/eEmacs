@@ -1,7 +1,7 @@
 # yasnippet 片段手册
 
-> 配置在 `modules/completion/use-yasnippet.el`：`yasnippet` + `yasnippet-snippets`(MELPA)。
-> 行内候选由 `modules/completion/use-corfu.el` 里的 `yasnippet-capf` 提供。
+> 配置在 `modules/completion/yasnippet/config.el`：`yasnippet` + `yasnippet-snippets`(MELPA)。
+> 行内候选由 `modules/completion/corfu/config.el` 里的 `yasnippet-capf` 提供。
 
 ## 1. 加载方式
 

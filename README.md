@@ -49,6 +49,7 @@ emacs
 
 ## 文档
 
+- 功能概览：[ops.md](ops.md)
 - 配置说明：[docs/config.md](docs/config.md)
 - 提交信息规范：[docs/gcommit.org](docs/gcommit.org)
 - magit 配置与命令：[modules/tools/magit/README.zh.org](modules/tools/magit/README.zh.org)

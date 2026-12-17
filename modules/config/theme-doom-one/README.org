@@ -1,0 +1,13 @@
+#+TITLE: theme-doom-one
+
+Alternative theme module; see [[file:../theme-dracula/README.org][theme-dracula]] for the full selection table.
+Switch by swapping the comment in init.el's manifest.
+
+* 1.0.0 Introduction
+
+doom-one (the dark variant), from doom-themes (MELPA).
+
+* 5.0.0 See also
+
+- The module: ~modules/config/theme-doom-one/config.el~.
+- [[file:../theme-dracula/README.org][theme-dracula]] for switching.

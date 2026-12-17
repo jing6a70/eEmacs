@@ -1,0 +1,173 @@
+#+TITLE: vertico
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/completion/vertico/config.el~ -- vertico 20260913 + orderless 20261013 +
+marginalia 20261010 + consult 20261004 + embark 20260610 + embark-consult 20260503 (all MELPA).
+Section 2.0.0, pinned up front, lists every option of this module: current
+value / factory default / brief description.
+
+* 1.0.0 Introduction
+
+- *vertico*: performant and minimalistic vertical completion UI based on the
+  default completion system, fully compatible with built-in commands.
+- *orderless*: matching engine; space-separated patterns match in any order.
+- *marginalia*: enriches commands with completion annotations shown to the
+  right of each candidate.
+- *consult*: a set of consult-<thing> commands on completing-read, with
+  live previews.
+- *embark*: a contextual right-click menu for the current target; in the
+  minibuffer the target is the current candidate.
+- *embark-consult*: live previews inside embark collect buffers.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/completion/vertico/config.el~ and restart Emacs.  Every "factory
+default" below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 vertico
+
+From ~modules/completion/vertico/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package vertico
+  :ensure t
+  :init (vertico-mode 1)
+  :custom
+  (vertico-count 13)
+  (vertico-cycle t)
+  :config
+  (require 'vertico-directory)
+  (keymap-set vertico-map "DEL" #'vertico-directory-delete-char)
+  (keymap-set vertico-map "M-DEL" #'vertico-directory-delete-word)
+  (add-hook 'rfn-eshadow-update-overlay-hook #'vertico-directory-tidy))
+#+END_SRC
+
+| Variable            | Value  | Default    | Brief                                                                 |
+|---------------------+--------+------------+-----------------------------------------------------------------------|
+| ~vertico-count~     | =13=   | =10=       | show 13 candidates at once                                            |
+| ~vertico-cycle~     | =t=    | =nil=      | wrap around at the end of the list                                    |
+| ~vertico-directory~ | hooked | not hooked | DEL deletes a whole directory segment; no shadow prefix leak under ~/ |
+
+** 2.2.0 orderless
+
+#+BEGIN_SRC emacs-lisp
+(use-package orderless
+  :ensure t
+  :custom
+  (completion-styles '(orderless basic))
+  (completion-category-defaults nil)
+  (completion-category-overrides '((file (styles basic partial-completion)))))
+#+END_SRC
+
+| Variable                        | Value               | Default                              | Brief                                                            |
+|---------------------------------+---------------------+--------------------------------------+------------------------------------------------------------------|
+| ~completion-styles~             | =(orderless basic)= | =(basic partial-completion emacs22)= | orderless matching with basic as fallback                        |
+| ~completion-category-defaults~  | =nil=               | =nil=                                | per-category defaults cleared; one style everywhere              |
+| ~completion-category-overrides~ | file-specific       | =nil=                                | file paths use basic/partial-completion; orderless garbles paths |
+
+** 2.3.0 marginalia
+
+#+BEGIN_SRC emacs-lisp
+(use-package marginalia
+  :ensure t
+  :init (marginalia-mode 1))
+#+END_SRC
+
+| Variable          | Value | Default | Brief                                  |
+|-------------------+-------+---------+----------------------------------------|
+| ~marginalia-mode~ | on    | off     | annotations to the right of candidates |
+
+** 2.4.0 consult
+
+#+BEGIN_SRC emacs-lisp
+(use-package consult
+  :ensure t
+  :bind (("C-x b" . consult-buffer)
+         ("M-y" . consult-yank-pop)
+         ("M-g g" . consult-goto-line)
+         ("M-g m" . consult-mark)
+         ("M-g i" . consult-imenu)
+         ("C-s" . consult-line)
+         ("M-s r" . consult-ripgrep)
+         :map minibuffer-local-map
+         ("M-r" . consult-history)))
+#+END_SRC
+
+Bindings only, no options; see 3.1.0 for the command reference.
+
+** 2.5.0 embark
+
+#+BEGIN_SRC emacs-lisp
+(use-package embark
+  :ensure t
+  :bind (("C-." . embark-act)
+         ("C-;" . embark-dwim))
+  :init (setq prefix-help-command #'embark-prefix-help-command))
+#+END_SRC
+
+| Variable              | Value                          | Default                      | Brief                                      |
+|-----------------------+--------------------------------+------------------------------+--------------------------------------------|
+| ~prefix-help-command~ | =#'embark-prefix-help-command= | =#'describe-prefix-bindings= | ~C-h~ after a prefix shows the embark menu |
+
+** 2.6.0 Global completion behavior
+
+#+BEGIN_SRC emacs-lisp
+(setq read-file-name-completion-ignore-case t
+      read-buffer-completion-ignore-case t
+      completion-ignore-case t)
+#+END_SRC
+
+| Variable                                | Value | Default                           | Brief                        |
+|-----------------------------------------+-------+-----------------------------------+------------------------------|
+| ~read-file-name-completion-ignore-case~ | =t=   | system-dependent (=nil= on Linux) | ignore case for file names   |
+| ~read-buffer-completion-ignore-case~    | =t=   | =nil=                             | ignore case for buffer names |
+| ~completion-ignore-case~                | =t=   | =nil=                             | ignore case elsewhere        |
+
+* 3.0.0 Frequently used commands
+
+** 3.1.0 consult
+
+| Command             | Description                                                                    |
+|---------------------+--------------------------------------------------------------------------------|
+| ~consult-buffer~    | Enhanced switch-to-buffer with support for virtual buffers. (~C-x b~)          |
+| ~consult-line~      | Search for a matching line. (~C-s~)                                            |
+| ~consult-ripgrep~   | Search with rg for files in DIR with INITIAL input. (~M-s r~, needs ripgrep)   |
+| ~consult-imenu~     | Select item from flattened imenu using completing-read with preview. (~M-g i~) |
+| ~consult-goto-line~ | Read line number and jump to the line with preview. (~M-g g~)                  |
+| ~consult-mark~      | Jump to a marker in MARKERS list. (~M-g m~)                                    |
+| ~consult-yank-pop~  | If there is a recent yank act like yank-pop. (~M-y~)                           |
+| ~consult-history~   | Insert string from HISTORY of current buffer. (~M-r~ in the minibuffer)        |
+| ~consult-flymake~   | Jump to Flymake diagnostic.                                                    |
+
+** 3.2.0 embark
+
+| Command          | Description                                           |
+|------------------+-------------------------------------------------------|
+| ~embark-act~     | Prompt the user for an action and perform it. (~C-.~) |
+| ~embark-dwim~    | Run the default action on the current target. (~C-;~) |
+| ~embark-collect~ | Create an Embark Collect buffer.                      |
+
+* 4.0.0 Main features
+
+| Feature             | Notes                                                        |
+|---------------------+--------------------------------------------------------------|
+| Vertical candidates | minibuffer candidates stacked; arrows/TAB to select          |
+| Any-order matching  | space-separated patterns; "conf init" matches init-config.el |
+| Annotations         | one-line note to the right of each candidate                 |
+| Live preview        | consult commands preview the candidate as you move           |
+| Candidate actions   | embark acts on any candidate: copy, delete, rename, ...      |
+| Directory kills     | vertico-directory deletes path segments with DEL             |
+
+* 5.0.0 See also
+
+- vertico / marginalia / consult: https://github.com/minad (one repository each);
+- orderless / embark: https://github.com/oantonn;
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/completion/vertico/config.el~.

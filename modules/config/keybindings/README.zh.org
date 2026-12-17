@@ -1,0 +1,37 @@
+#+TITLE: keybindings 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/config/keybindings/config.el~ —— 个人全局键位.
+
+* 1.0.0 简介
+
+个人全局键位的唯一集散地; 各模块自己的键位就近写在模块里.
+
+* 2.0.0 配置详解
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/open-init-file ()
+  "Open the init file."
+  (interactive)
+  (find-file (expand-file-name "init.el" user-emacs-directory)))
+
+(global-set-key (kbd "<f2>") #'eeq/open-init-file)
+(global-set-key (kbd "C-x C-b") #'ibuffer)
+#+END_SRC
+
+| 键        | 函数                 | 简述                                 |
+|-----------+----------------------+--------------------------------------|
+| ~F2~      | ~eeq/open-init-file~ | 打开 init.el                         |
+| ~C-x C-b~ | ~ibuffer~            | 增强版 buffer 列表(替代 buffer-menu) |
+
+* 3.0.0 常用命令
+
+| 函数                 | 功能说明                      |
+|----------------------+-------------------------------|
+| ~eeq/open-init-file~ | 打开 init.el(~F2~)            |
+| ~ibuffer~            | 增强版 buffer 菜单(~C-x C-b~) |
+
+* 5.0.0 参见
+
+- 模块本体: ~modules/config/keybindings/config.el~.

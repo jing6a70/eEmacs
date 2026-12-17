@@ -1,6 +1,6 @@
 # project.el 与 treemacs 使用手册
 
-> 配置在 `modules/ui/use-treemacs.el`(treemacs 20251226, MELPA), 工程识别用 Emacs 内置
+> 配置在 `modules/display/treemacs/config.el`(treemacs 20251226, MELPA), 工程识别用 Emacs 内置
 > `project.el`. treemacs 依赖 `dash` `s` `ace-window` `pfuture` `hydra` `ht` `cfrs`.
 > 工程列表与 dashboard 的 Projects 区块共用 `project-list-file`.
 > 日常只需记住两个入口: `C-c t` 开关侧栏, `C-x p` 管工程.
@@ -9,7 +9,7 @@
 
 | 入口     | 命令                                    | 说明                                                |
 | -------- | --------------------------------------- | --------------------------------------------------- |
-| `C-c t`  | `my/treemacs-toggle`                    | 开关左侧文件树; 空 workspace 时自动加入当前工程根   |
+| `C-c t`  | `eeq/treemacs-toggle`                    | 开关左侧文件树; 空 workspace 时自动加入当前工程根   |
 | `C-c T`  | `treemacs-add-and-display-current-project` | 把当前工程挂进树里并打开侧栏                     |
 | `C-x p p`| `project-switch-project`                | 从历史工程里选一个, 再选要执行的操作                |
 | `C-x p f`| `project-find-file`                     | 在当前工程内找文件                                  |
@@ -18,7 +18,7 @@
 工程根由 `project.el` 判定: 从当前文件的目录逐级向上找 `.git` 所在目录, 找到即仓库根.
 所以从 `cproject/src/main.c` 里按 `C-c t`, 得到的是 `cproject`, 不是 `src`.
 
-首次打开且 workspace 为空时, `C-c t` 走 `my/treemacs-toggle` 直接加入当前工程,
+首次打开且 workspace 为空时, `C-c t` 走 `eeq/treemacs-toggle` 直接加入当前工程,
 **不会**再弹 `Project root:`; 只有直接 `M-x treemacs` 时才会走到那个提示.
 
 ## 2. project.el 键位(`C-x p` 前缀)
@@ -183,14 +183,14 @@ C-c C-w n   下一个
 
 | 配置                          | 值 / 位置                                          | 说明                             |
 | ----------------------------- | -------------------------------------------------- | -------------------------------- |
-| `C-c t`                       | `my/treemacs-toggle`                               | 空 workspace 时自动加工程根      |
+| `C-c t`                       | `eeq/treemacs-toggle`                               | 空 workspace 时自动加工程根      |
 | `C-c T`                       | `treemacs-add-and-display-current-project`         | 加当前工程                       |
 | `treemacs-width`              | 32                                                 | 侧栏宽度                         |
 | `treemacs-follow-mode`        | t                                                  | 光标移动时定位文件               |
 | `treemacs-filewatch-mode`     | t                                                  | 文件系统变动自动刷新             |
 | `treemacs-git-mode`           | `'deferred`                                        | git 状态着色, 需 python3         |
 | `treemacs-persist-file`       | `~/.emacs.d/.cache/treemacs-persist`               | 工程/workspace 持久化(`.cache/` 已忽略) |
-| `my/treemacs--read-first-project-path` | advice                                    | `Project root:` 默认值改为工程根 |
+| `eeq/treemacs--read-first-project-path` | advice                                    | `Project root:` 默认值改为工程根 |
 
 ## 7. 常见问题速查
 

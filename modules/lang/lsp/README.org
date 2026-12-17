@@ -1,0 +1,161 @@
+#+TITLE: lsp
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/lang/lsp/config.el~ -- eglot 1.26 (GNU ELPA; see the
+version note in 2.1.0) + which-key (MELPA).  Per-language server wiring lives
+in sibling language modules (lang/cc) calling ~eeq/eglot-ensure-with-server~.
+In-depth usage lives in docs/eglot.md.
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 1.0.0 Introduction
+
+- *eglot* (Emacs PolyGlot): the built-in LSP client that "stays out of your
+  way".  Once it manages a buffer, flymake (diagnostics), eldoc (signatures
+  and hover), completion, xref, imenu and inlay hints come along -- eglot
+  wires them itself.
+- *which-key*: not required by eglot, but the ~C-c L~ / ~C-c l~ prefixes
+  list their follow-up keys when pressed.
+
+Only the language-agnostic parts live here; mode hooks and server arguments
+belong to the language modules.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_QUOTE
+To drop one of these: comment out the matching entry in
+~modules/lang/lsp/config.el~ and restart Emacs.  Every "factory default"
+below was read from ~standard-value~; the table keeps only brief
+descriptions -- full semantics live in the docstrings, reachable with
+~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
+#+END_QUOTE
+
+** 2.1.0 Pipe throughput and version pin
+
+From ~modules/lang/lsp/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(setq read-process-output-max (* 1024 1024))
+
+(unless (package-installed-p 'eglot '(1 26))
+  (condition-case err
+      (progn
+        (package-refresh-contents)
+        ...)
+    (error ...)))
+#+END_SRC
+
+| Variable                             | Value         | Default | Brief                                                                                                                                                                                                                       |
+|--------------------------------------+---------------+---------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ~read-process-output-max~            | =1MB=         | =4096=  | pipe throughput to the server; 4KB is small for streaming JSON-RPC                                                                                                                                                          |
+| ~package-installed-p 'eglot '(1 26)~ | startup check | absent  | eglot is pinned to GNU ELPA's 1.26: the built-in 1.15 speaks an older jsonrpc than dape needs (eglot 1.26 and jsonrpc 1.0.30 are the same generation); missing packages install on first start, then a restart is requested |
+
+** 2.2.0 eglot
+
+#+BEGIN_SRC emacs-lisp
+(use-package eglot
+  :ensure nil
+  :commands (eglot eglot-ensure)
+  :init
+  (setq eglot-autoshutdown t
+        eglot-send-changes-idle-time 0.5
+        eglot-extend-to-xref t))
+#+END_SRC
+
+| Variable                       | Value | Default | Brief                                                      |
+|--------------------------------+-------+---------+------------------------------------------------------------|
+| ~eglot-autoshutdown~           | =t=   | =nil=   | shut the server down with the last managed buffer          |
+| ~eglot-send-changes-idle-time~ | =0.5= | =0.5=   | send edits after 0.5s idle (same as default, written out)  |
+| ~eglot-extend-to-xref~         | =t=   | =nil=   | also manage files reached through xref outside the project |
+
+Confirmations for server-initiated file edits are governed by
+~refactor-confirmation~; the =eglot-confirm-server-*= variables of eglot
+1.26 are its obsolete aliases -- do not setq them separately.
+
+** 2.3.0 which-key
+
+#+BEGIN_SRC emacs-lisp
+(use-package which-key
+  :ensure t
+  :init (which-key-mode 1))
+#+END_SRC
+
+| Variable         | Value | Default | Brief                                              |
+|------------------+-------+---------+----------------------------------------------------|
+| ~which-key-mode~ | on    | off     | follow-up keys listed at the bottom after a prefix |
+
+** 2.4.0 Keymaps
+
+#+BEGIN_SRC emacs-lisp
+(defvar eeq/eglot-keymap ...)
+(defvar eeq/eglot-view-keymap ...)
+(keymap-set global-map "C-c L" eeq/eglot-keymap)
+(keymap-set global-map "C-c l" eeq/eglot-view-keymap)
+(keymap-set global-map "M-9" 'flymake-show-project-diagnostics)
+(keymap-set global-map "C-c ." 'xref-find-definitions)
+(keymap-set global-map "C-c ," 'xref-go-back)
+(keymap-set global-map "C-c f" 'xref-find-references)
+#+END_SRC
+
+Two prefixes carried over from the lsp-mode era: ~C-c L~ operates on code,
+~C-c l~ inspects things; the "." slot of the inspect prefix is filled in by
+the lang/cc module.  See 3.0.0 for the command reference.
+
+* 3.0.0 Frequently used commands
+
+** 3.1.0 Session
+
+| Command               | Description                                                       |
+|-----------------------+-------------------------------------------------------------------|
+| ~eglot~               | Start LSP server for PROJECT's buffers under MANAGED-MAJOR-MODES. |
+| ~eglot-reconnect~     | Reconnect to SERVER. (~C-c L R~)                                  |
+| ~eglot-shutdown~      | Politely ask SERVER to quit. (~C-c L s~)                          |
+| ~eglot-events-buffer~ | Display events buffer for SERVER. (~C-c L e~)                     |
+
+** 3.2.0 Code actions
+
+| Command                              | Description                                                    |
+|--------------------------------------+----------------------------------------------------------------|
+| ~eglot-rename~                       | Rename the symbol at point to NEWNAME via BACKEND. (~C-c L r~) |
+| ~eglot-code-actions~                 | Like refactor, but ACTION-KIND is a string. (~C-c L a~)        |
+| ~eglot-code-action-organize-imports~ | Execute organize-imports refactorings. (~C-c L o~)             |
+| ~eglot-format-buffer~                | Format contents of current buffer. (~C-c L f~)                 |
+| ~eldoc-doc-buffer~                   | Get or display ElDoc documentation buffer. (~C-c L h~)         |
+
+** 3.3.0 Navigation
+
+| Command                     | Description                                                            |
+|-----------------------------+------------------------------------------------------------------------|
+| ~xref-find-definitions~     | Find the definition of the identifier at point. (~M-.~, short ~C-c .~) |
+| ~eglot-find-declaration~    | Find LSP declaration of symbol at point. (~C-c L g d~)                 |
+| ~eglot-find-implementation~ | Find LSP implementation of symbol at point. (~C-c L g i~)              |
+| ~eglot-find-typeDefinition~ | Find LSP type definition of symbol at point. (~C-c L g t~)             |
+| ~xref-find-references~      | Find references to the identifier at point. (~C-c f~)                  |
+| ~xref-find-apropos~         | Find all meaningful symbols that match PATTERN. (~C-c L g a~)          |
+| ~xref-go-back~              | Go back to the previous position. (~C-c ,~)                            |
+
+** 3.4.0 Diagnostics and inspection
+
+| Command                            | Description                                                |
+|------------------------------------+------------------------------------------------------------|
+| ~consult-flymake~                  | Jump to Flymake diagnostic. (~C-c l d~)                    |
+| ~flymake-show-project-diagnostics~ | List all Flymake diagnostics for the project. (~M-9~)      |
+| ~consult-imenu~                    | Select item from flattened imenu with preview. (~C-c l s~) |
+| ~eglot-inlay-hints-mode~           | Annotate buffers with inlay hints. (~C-c l i~)             |
+
+* 4.0.0 Main features
+
+| Feature                 | Notes                                                                                      |
+|-------------------------+--------------------------------------------------------------------------------------------|
+| Full LSP stack          | diagnostics, completion, hover, xref, imenu come managed-buffer-free                       |
+| Discoverable prefixes   | which-key lists the follow-up keys of C-c L / C-c l                                        |
+| Extensible per language | language modules call ~eeq/eglot-ensure-with-server~; a missing server warns, never blocks |
+
+* 5.0.0 See also
+
+- eglot: https://joaotavora.github.io/eglot/ (info edition: ~M-x info RET m eglot~);
+- In-depth usage: [[file:../../docs/eglot.md][docs/eglot.md]];
+- ~C-h v <variable>~ for any docstring; every "factory default" above was
+  measured from ~standard-value~;
+- The assembly module: ~modules/lang/lsp/config.el~; the C wiring: lang/cc.

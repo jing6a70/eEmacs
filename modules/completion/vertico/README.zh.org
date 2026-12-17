@@ -1,0 +1,166 @@
+#+TITLE: vertico 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/completion/vertico/config.el~ —— vertico 20260913 + orderless 20261013 +
+marginalia 20261010 + consult 20261004 + embark 20260610 + embark-consult 20260503(均 MELPA).
+第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 1.0.0 简介
+
+- *vertico*: 基于内置补全系统的极简竖直候选列表 UI, 完全兼容内置补全命令与补全表.
+- *orderless*: 匹配引擎, 空格分词、任意顺序匹配, "conf init" 能匹配 init-config.el.
+- *marginalia*: 给候选项加旁注: 文件显示属主/权限, buffer 显示主模式/修改状态, 命令显示 docstring.
+- *consult*: 一组 consult-<对象> 命令, 全部走 completing-read, 候选可实时预览.
+- *embark*: 对"当前目标"执行上下文动作的右键菜单, minibuffer 里目标是当前候选.
+- *embark-consult*: 让 embark-collect 缓冲区支持 consult 的实时预览.
+
+* 2.0.0 配置详解
+
+#+BEGIN_QUOTE
+不想要某项: 在 ~modules/completion/vertico/config.el~ 里注释掉对应条目, 重启 Emacs.
+所有条目写在 use-package 的 ~:init~ / ~:custom~ / ~:config~ 里, 加载后自动生效.
+"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
+~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
+#+END_QUOTE
+
+** 2.1.0 vertico
+
+摘自 ~modules/completion/vertico/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package vertico
+  :ensure t
+  :init (vertico-mode 1)
+  :custom
+  (vertico-count 13)
+  (vertico-cycle t)
+  :config
+  (require 'vertico-directory)
+  (keymap-set vertico-map "DEL" #'vertico-directory-delete-char)
+  (keymap-set vertico-map "M-DEL" #'vertico-directory-delete-word)
+  (add-hook 'rfn-eshadow-update-overlay-hook #'vertico-directory-tidy))
+#+END_SRC
+
+| 变量                | 设定值 | 默认  | 简述                                        |
+|---------------------+--------+-------+---------------------------------------------|
+| ~vertico-count~     | =13=   | =10=  | 候选列表一次显示 13 项                      |
+| ~vertico-cycle~     | =t=    | =nil= | 翻到末尾后回到开头                          |
+| ~vertico-directory~ | 已挂   | 未挂  | DEL 整段删目录名; ~/ 下补全不串 shadow 前缀 |
+
+** 2.2.0 orderless
+
+#+BEGIN_SRC emacs-lisp
+(use-package orderless
+  :ensure t
+  :custom
+  (completion-styles '(orderless basic))
+  (completion-category-defaults nil)
+  (completion-category-overrides '((file (styles basic partial-completion)))))
+#+END_SRC
+
+| 变量                            | 设定值              | 默认                                 | 简述                                                         |
+|---------------------------------+---------------------+--------------------------------------+--------------------------------------------------------------|
+| ~completion-styles~             | =(orderless basic)= | =(basic partial-completion emacs22)= | 匹配引擎改为 orderless, basic 兜底                           |
+| ~completion-category-defaults~  | =nil=               | =nil=                                | 清空按类别的默认样式, 一致性由上一条统一                     |
+| ~completion-category-overrides~ | 文件类专用          | =nil=                                | 文件路径用 basic/partial-completion, 路径上用 orderless 会乱 |
+
+** 2.3.0 marginalia
+
+#+BEGIN_SRC emacs-lisp
+(use-package marginalia
+  :ensure t
+  :init (marginalia-mode 1))
+#+END_SRC
+
+| 变量              | 设定值 | 默认 | 简述             |
+|-------------------+--------+------+------------------|
+| ~marginalia-mode~ | 开     | 关   | 候选右侧显示旁注 |
+
+** 2.4.0 consult
+
+#+BEGIN_SRC emacs-lisp
+(use-package consult
+  :ensure t
+  :bind (("C-x b" . consult-buffer)
+         ("M-y" . consult-yank-pop)
+         ("M-g g" . consult-goto-line)
+         ("M-g m" . consult-mark)
+         ("M-g i" . consult-imenu)
+         ("C-s" . consult-line)
+         ("M-s r" . consult-ripgrep)
+         :map minibuffer-local-map
+         ("M-r" . consult-history)))
+#+END_SRC
+
+本包只改键位, 无选项; 键位如上, 命令速查见 3.1.0.
+
+** 2.5.0 embark
+
+#+BEGIN_SRC emacs-lisp
+(use-package embark
+  :ensure t
+  :bind (("C-." . embark-act)
+         ("C-;" . embark-dwim))
+  :init (setq prefix-help-command #'embark-prefix-help-command))
+#+END_SRC
+
+| 变量                  | 设定值                         | 默认                         | 简述                                      |
+|-----------------------+--------------------------------+------------------------------+-------------------------------------------|
+| ~prefix-help-command~ | =#'embark-prefix-help-command= | =#'describe-prefix-bindings= | 按前缀键后 ~C-h~ 改由 embark 展示后续键位 |
+
+** 2.6.0 全局补全行为
+
+#+BEGIN_SRC emacs-lisp
+(setq read-file-name-completion-ignore-case t
+      read-buffer-completion-ignore-case t
+      completion-ignore-case t)
+#+END_SRC
+
+| 变量                                    | 设定值 | 默认                       | 简述                    |
+|-----------------------------------------+--------+----------------------------+-------------------------|
+| ~read-file-name-completion-ignore-case~ | =t=    | 按系统类型(Linux 为 =nil=) | 文件名补全忽略大小写    |
+| ~read-buffer-completion-ignore-case~    | =t=    | =nil=                      | buffer 名补全忽略大小写 |
+| ~completion-ignore-case~                | =t=    | =nil=                      | 其余补全忽略大小写      |
+
+* 3.0.0 常用命令
+
+** 3.1.0 consult
+
+| 函数                | 功能说明                                           |
+|---------------------+----------------------------------------------------|
+| ~consult-buffer~    | 增强版 switch-to-buffer, 含书签与最近文件(~C-x b~) |
+| ~consult-line~      | 行内搜索(~C-s~), 候选实时预览                      |
+| ~consult-ripgrep~   | 用 rg 做全工程文本搜索(~M-s r~), 需安装 ripgrep    |
+| ~consult-imenu~     | 跳到当前文件的符号(~M-g i~)                        |
+| ~consult-goto-line~ | 按行号跳转(~M-g g~)                                |
+| ~consult-mark~      | 跳到本 buffer 的历史光标位置(~M-g m~)              |
+| ~consult-yank-pop~  | 带预览的 kill-ring 浏览(~M-y~)                     |
+| ~consult-history~   | 从 minibuffer 历史里取回输入(~M-r~)                |
+| ~consult-flymake~   | 跳到 flymake 诊断(诊断速查见 lsp 模块)             |
+
+** 3.2.0 embark
+
+| 函数             | 功能说明                      |
+|------------------+-------------------------------|
+| ~embark-act~     | 对当前目标弹出动作菜单(~C-.~) |
+| ~embark-dwim~    | 执行当前目标的默认动作(~C-;~) |
+| ~embark-collect~ | 把候选收集成可编辑缓冲区      |
+
+* 4.0.0 主要功能
+
+| 功能         | 说明                                        |
+|--------------+---------------------------------------------|
+| 竖直候选     | minibuffer 候选竖排, 方向键/TAB 选择        |
+| 任意顺序匹配 | 空格分词, "conf init" 可匹配 init-config.el |
+| 旁注         | 候选右侧一行说明, 不用进 *Help*             |
+| 实时预览     | consult 命令选中即预览, 不离开 minibuffer   |
+| 候选动作     | embark 对任意候选直接执行复制/删除/重命名等 |
+| 目录快捷删除 | vertico-directory 让 DEL 按目录段删路径     |
+
+* 5.0.0 参见
+
+- vertico / marginalia / consult: https://github.com/minad(vertico, marginalia, consult 各自仓库);
+- orderless / embark: https://github.com/oantonn;
+- ~C-h v <变量名>~ —— 任意选项的 docstring, 本文的"出厂默认"均取自 ~standard-value~ 实测;
+- 模块本体: ~modules/completion/vertico/config.el~.

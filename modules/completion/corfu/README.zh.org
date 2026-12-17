@@ -1,0 +1,108 @@
+#+TITLE: corfu 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/completion/corfu/config.el~ —— corfu 20261101 + cape 20260927 + yasnippet-capf(MELPA);
+匹配引擎与排序在 vertico 模块, 本模块只管缓冲区内弹窗与后备候选.
+第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 1.0.0 简介
+
+- *corfu*: 缓冲区内的小型补全弹窗, 光标上/下方列出候选, 是 Vertico(minibuffer 侧)的对应物.
+- *cape*: 额外补全后端(capf): ~cape-file~ 补路径, ~cape-dabbrev~ 补本 buffer 的词.
+- *yasnippet-capf*: 把 yasnippet 片段做成补全后端, 片段候选直接进 corfu 弹窗(cape 没有片段后端).
+
+后备后端只在 prog/text/org 三类 mode 挂载, 且按优先级排在 LSP(0) 之后:
+片段(50) -> 路径(80) -> 本 buffer 词(90).
+
+* 2.0.0 配置详解
+
+#+BEGIN_QUOTE
+不想要某项: 在 ~modules/completion/corfu/config.el~ 里注释掉对应条目, 重启 Emacs.
+"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
+~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
+#+END_QUOTE
+
+** 2.1.0 corfu
+
+摘自 ~modules/completion/corfu/config.el~:
+
+#+BEGIN_SRC emacs-lisp
+(use-package corfu
+  :ensure t
+  :init (global-corfu-mode 1)
+  :custom
+  (corfu-auto t)
+  (corfu-auto-delay 0.25)
+  (corfu-auto-prefix 2)
+  (corfu-cycle t)
+  (corfu-popupinfo-delay '(0.6 . 0.4))
+  :config
+  (corfu-popupinfo-mode 1))
+#+END_SRC
+
+| 变量                    | 设定值        | 默认  | 简述                                                                   |
+|-------------------------+---------------+-------+------------------------------------------------------------------------|
+| ~global-corfu-mode~     | 开            | 关    | 所有缓冲区启用行内补全弹窗                                             |
+| ~corfu-auto~            | =t=           | =nil= | 输入时自动弹出, 不必按键                                               |
+| ~corfu-auto-delay~      | =0.25=        | =nil= | 停止输入 0.25 秒后弹窗                                                 |
+| ~corfu-auto-prefix~     | =2=           | =nil= | 输满 2 个字符才开始弹; 每次弹窗都会向 LSP 要候选, 调小更费             |
+| ~corfu-cycle~           | =t=           | =nil= | 候选到末尾后回到开头                                                   |
+| ~corfu-popupinfo-mode~  | 开            | 关    | 候选旁边显示文档                                                       |
+| ~corfu-popupinfo-delay~ | =(0.6 . 0.4)= | =nil= | 文档 0.6 秒后弹出, 切换候选 0.4 秒后跟随; 调短会频繁向 clangd 要 hover |
+
+** 2.2.0 后备后端
+
+#+BEGIN_SRC emacs-lisp
+(defun eeq/corfu-add-backends ()
+  "Add non-LSP completion backends to the current buffer."
+  (add-hook 'completion-at-point-functions #'yasnippet-capf 50 t)
+  (add-hook 'completion-at-point-functions #'cape-file 80 t)
+  (add-hook 'completion-at-point-functions #'cape-dabbrev 90 t))
+
+(use-package cape
+  :ensure t
+  :after corfu
+  :config
+  (add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
+  (add-hook 'text-mode-hook #'eeq/corfu-add-backends)
+  (add-hook 'org-mode-hook #'eeq/corfu-add-backends))
+
+(use-package yasnippet-capf
+  :ensure t
+  :after yasnippet)
+#+END_SRC
+
+| 变量             | 设定值        | 默认 | 简述                                            |
+|------------------+---------------+------+-------------------------------------------------|
+| ~yasnippet-capf~ | 深度 50       | 未挂 | 片段候选进弹窗                                  |
+| ~cape-file~      | 深度 80       | 未挂 | 路径候选                                        |
+| ~cape-dabbrev~   | 深度 90       | 未挂 | 本 buffer 的词候选                              |
+| 挂载范围         | prog/text/org | 无   | 只在这三类 mode 生效; 深度小者优先, LSP(0) 最先 |
+
+* 3.0.0 常用命令
+
+** 3.1.0 弹窗内
+
+| 函数             | 功能说明               |
+|------------------+------------------------|
+| ~corfu-insert~   | 插入当前候选           |
+| ~corfu-complete~ | 补全公共前缀           |
+| ~corfu-expand~   | 展开全部候选的公共前缀 |
+| ~corfu-next~     | 下一个候选             |
+| ~corfu-quit~     | 关闭补全弹窗           |
+
+* 4.0.0 主要功能
+
+| 功能           | 说明                           |
+|----------------+--------------------------------|
+| 自动弹窗       | 停手 0.25 秒即弹, 无需按键     |
+| LSP + 后备双层 | LSP 候选优先, 片段/路径/词兜底 |
+| 候选文档       | popupinfo 在候选旁显示文档摘要 |
+| 键位不入侵     | TAB 仍是缩进, 弹窗靠自动触发   |
+
+* 5.0.0 参见
+
+- corfu / cape: https://github.com/minad;
+- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
+- 模块本体: ~modules/completion/corfu/config.el~.

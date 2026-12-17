@@ -1,9 +1,9 @@
 # Eglot 手册（LSP）
 
-> 配置在 `modules/lang/use-lsp.el`：只放所有语言共用的部分。
+> 配置在 `modules/lang/lsp/config.el`：只放所有语言共用的部分。
 > 具体语言（clangd / gopls / pyright …）的 mode hook 与 server 参数放在各自的语言文件里。
 
-本配置的 LSP 客户端是 **GNU ELPA 的 Eglot 1.26**（`use-lsp.el` 会检查版本，缺了自动装，
+本配置的 LSP 客户端是 **GNU ELPA 的 Eglot 1.26**（`lsp/config.el` 会检查版本，缺了自动装，
 装完重启一次），不再安装 `lsp-mode` / `lsp-ui` / `lsp-treemacs` / `consult-lsp` 那一套：
 诊断走 flymake、文档/签名走 eldoc、跳转走 xref、补全走 CAPF（交给 corfu）。
 
@@ -17,14 +17,14 @@
 > Eglot 1.26 与 jsonrpc 1.0.30 是同一代，配套安装即解决。
 > 副作用：会连带把内置的 `eldoc` / `flymake` / `project` / `xref` / `refactor`
 > 换成 GNU ELPA 版本；`project 0.12.0` 有个只影响 Emacs 29 的上游 bug，
-> 由 `core/compat.el` 补掉（见 [config.md](config.md#corecompatel跨版本补丁)）。
+> 由 `modules/config/compat/config.el` 补掉（见 [config.md](config.md#modulesconfigcompatconfigel跨版本补丁)）。
 
 ## 1. 架构
 
 ```text
-modules/lang/use-lsp.el        ← 通用: eglot 选项、C-c L / C-c l 键位
-        ↑ 提供 my/eglot-ensure-with-server、my/add-exec-path
-modules/lang/use-cc.el       ← 语言: 什么时候启动 clangd、传什么参数
+modules/lang/lsp/config.el        ← 通用: eglot 选项、C-c L / C-c l 键位
+        ↑ 提供 eeq/eglot-ensure-with-server、eeq/add-exec-path
+modules/lang/cc/config.el       ← 语言: 什么时候启动 clangd、传什么参数
 ```
 
 好处是"一个语言坏了不影响别的语言"：某个 server 没装时只打印一条警告，不会阻断其它语言的 LSP。
@@ -73,7 +73,7 @@ modules/lang/use-cc.el       ← 语言: 什么时候启动 clangd、传什么�
 | `C-c l d` | `consult-flymake` | 诊断列表，带预览，`RET` 跳转 |
 | `C-c l i` | `eglot-inlay-hints-mode` | inlay hints 开关（参数名/推导类型） |
 | `C-c l r` | `xref-find-references` | 找引用 |
-| `C-c l .` / `F4` | `my/eglot-switch-header` | 头文件 ↔ 源文件；优先 clangd 的 `switchSourceHeader`，没接管时退回 `ff-find-other-file`（按文件名配对）。`F4` 只在 C/C++/ObjC buffer 里生效 |
+| `C-c l .` / `F4` | `eeq/eglot-switch-header` | 头文件 ↔ 源文件；优先 clangd 的 `switchSourceHeader`，没接管时退回 `ff-find-other-file`（按文件名配对）。`F4` 只在 C/C++/ObjC buffer 里生效 |
 | `M-9` | `flymake-show-project-diagnostics` | 工程级错误列表（按文件分组） |
 
 `C-c s` **不要**占用：那是 iedit 的开关（见 [multi-edit.md](multi-edit.md)）。
@@ -123,23 +123,23 @@ corfu 的细节见 [corfu.md](corfu.md)。
 
 ## 5. 接入一个新语言
 
-C/C++ 已经由 `modules/lang/use-cc.el` 接好（`c-mode` / `c++-mode` / `objc-mode`），clangd 装在 `PATH` 里就会自动启动。
+C/C++ 已经由 `modules/lang/cc/config.el` 接好（`c-mode` / `c++-mode` / `objc-mode`），clangd 装在 `PATH` 里就会自动启动。
 
 其它语言照同样的模式，在各自的语言文件里写：
 
 ```elisp
-(defun my/gopls-start ()
-  (my/eglot-ensure-with-server "gopls" "安装: go install golang.org/x/tools/gopls@latest"))
+(defun eeq/gopls-start ()
+  (eeq/eglot-ensure-with-server "gopls" "安装: go install golang.org/x/tools/gopls@latest"))
 
-(add-hook 'go-mode-hook #'my/gopls-start)
+(add-hook 'go-mode-hook #'eeq/gopls-start)
 ```
 
-`my/eglot-ensure-with-server` 的行为：server 在 PATH 里就 `eglot-ensure`，否则在 `*Warnings*` 里留一条带安装提示的记录，不报错、不阻断。
+`eeq/eglot-ensure-with-server` 的行为：server 在 PATH 里就 `eglot-ensure`，否则在 `*Warnings*` 里留一条带安装提示的记录，不报错、不阻断。
 
-server 装在用户目录（`~/go/bin`、`~/.local/npm-global/bin`）时，用 `my/add-exec-path` 把它加进 `exec-path` 和 `$PATH`：
+server 装在用户目录（`~/go/bin`、`~/.local/npm-global/bin`）时，用 `eeq/add-exec-path` 把它加进 `exec-path` 和 `$PATH`：
 
 ```elisp
-(my/add-exec-path "~/go/bin")
+(eeq/add-exec-path "~/go/bin")
 ```
 
 Eglot 的 `eglot-server-programs` 自带常见语言（c/c++ → clangd→ccls、go → gopls、
@@ -162,7 +162,7 @@ bear -- make -j"$(nproc)"     # 生成 compile_commands.json（或 compiledb mak
 ```
 
 clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等几秒到几分钟，索引建好后跨文件引用才完整。
-`use-cc.el` 里给 clangd 显式加了 `--background-index`，它按 `compile_commands.json` 建的是**工程级**索引：
+`cc/config.el` 里给 clangd 显式加了 `--background-index`，它按 `compile_commands.json` 建的是**工程级**索引：
 `M-.` / `C-c f` / `C-c L g a` / `F4` 都能跳到**没打开过**的文件。
 
 但**补全**（corfu 弹窗）仍然是 **per-buffer** 的：Eglot 只在你打开的那个 buffer 里附着 clangd，
@@ -191,7 +191,7 @@ clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等�
 
 | 现象 | 原因 / 解决 |
 | --- | --- |
-| 打开文件没反应 | 该语言没把 `eglot-ensure` 挂到 mode hook（C/C++ 由 `use-cc.el` 负责）；或 server 不在 PATH（看 `*Warnings*`） |
+| 打开文件没反应 | 该语言没把 `eglot-ensure` 挂到 mode hook（C/C++ 由 `cc/config.el` 负责）；或 server 不在 PATH（看 `*Warnings*`） |
 | 提示 `No LSP server for ...` | 该 mode 不在 `eglot-server-programs` 里，或 server 没装。手动试 `M-x eglot` 看它猜什么命令，再用 `add-to-list` 补上 |
 | 补全/诊断全都安静 | 先看 `C-c L e`（events buffer）里有没有握手/报错；`M-x eglot` 能连上说明是键位或 hook 的问题 |
 | 补全时不显示参数 | 参数/签名走 **eldoc（echo area）**，不是 corfu 弹窗；确认 `(eldoc-mode 1)` 没被别的包抢走 |
@@ -200,9 +200,9 @@ clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等�
 | 改了 server 参数不生效 | 写完后 `C-c L s` 断开再重开文件，或 `C-c L R` 重连 |
 | 启动时看到 `‘:events-buffer-scrollback-size’ deprecated` 或 `jsonrpc--request-continuations ... not known to be defined` | 用的是内置 eglot 1.15 + 新版 jsonrpc，版本不匹配；装 GNU ELPA 的 `eglot`（≥1.26）后重启（见文首说明） |
 | `defvaralias: Overwriting value of ‘eglot-confirm-server-edits’` | 配置里给 `eglot-confirm-server-*` 赋过值；改用 `refactor-confirmation`，或直接删掉那条 `setq` |
-| 启动时 `Warning (comp): project.el … Buffer-menu-show-internal / customize-dirlocals not known` | project 0.12.0 在 Emacs 29 上引用了 30 才有的符号，是 native-comp 编它的告警（不影响运行）；`core/suppress.el` 已在 29.x 上跳过 project.el 的 JIT native 编译 |
-| `C-x p b` 报 `void-variable Buffer-menu-show-internal` | project 0.12.0 在 Emacs 29 上的上游 bug；`core/compat.el` 已补，若删掉它请保留补丁 |
-| `F4` 好像要 `.h` 和 `.cpp` 都打开才能切 | 不用。clangd 索引就绪时 `switchSourceHeader` 直接返回目标文件；索引没好或没连 LSP 时，`my/cc--find-counterpart` 按同名文件在**当前目录/整个工程**里找，找不到才报错，不会再弹目录选择 |
+| 启动时 `Warning (comp): project.el … Buffer-menu-show-internal / customize-dirlocals not known` | project 0.12.0 在 Emacs 29 上引用了 30 才有的符号，是 native-comp 编它的告警（不影响运行）；`modules/config/suppress/config.el` 已在 29.x 上跳过 project.el 的 JIT native 编译 |
+| `C-x p b` 报 `void-variable Buffer-menu-show-internal` | project 0.12.0 在 Emacs 29 上的上游 bug；`modules/config/compat/config.el` 已补，若删掉它请保留补丁 |
+| `F4` 好像要 `.h` 和 `.cpp` 都打开才能切 | 不用。clangd 索引就绪时 `switchSourceHeader` 直接返回目标文件；索引没好或没连 LSP 时，`eeq/cc--find-counterpart` 按同名文件在**当前目录/整个工程**里找，找不到才报错，不会再弹目录选择 |
 | `M-.` 和 `M-,` 看起来都在 .c/.h 之间跳 | 两者不是一回事：`M-.`（`xref-find-definitions`）跳 clangd 认为的定义（声明在头文件、实现在 .cpp 时落点由 clangd 索引决定，可能落在头文件），`M-,`（`xref-go-back`）回到跳转前的位置；短键 `C-c .` / `C-c ,` 与它们等价。按文件名配对切换用 `F4` |
 | `which-key` 相关报错 | 没装 which-key（Emacs 29 不内置）；本配置已 `:ensure t` |
 | 符号/引用是旧代码 | clangd 缓存了 `compile_commands.json`，重新生成后 `C-c L R` 重连 |
@@ -216,6 +216,6 @@ clangd 首次会建后台索引（`~/.cache/clangd/index`），大工程要等�
 声明/实现/类型: C-c L g d / g i / g t      工程搜符号: C-c L g a
 头文件切换: F4（或 C-c l .）  inlay hints: C-c l i
 断线重连: C-c L R          通信日志: C-c L e
-接语言: (my/eglot-ensure-with-server "gopls" "安装提示")
-路径: (my/add-exec-path "~/go/bin")
+接语言: (eeq/eglot-ensure-with-server "gopls" "安装提示")
+路径: (eeq/add-exec-path "~/go/bin")
 ```

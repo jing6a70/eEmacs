@@ -21,7 +21,7 @@ diff-hl 是独立的标示包: 在每个文件缓冲区的 fringe(图形)或 mar
 本配置把两者装配在一起: diff-hl 挂进 magit 的刷新钩子, 在 magit 里暂存/提交/重置之后,
 各缓冲区的标示立即同步, 不需要保存或手动刷新.
 
-* 2.0.0 本模块的选项解读
+* 2.0.0 配置详解
 
 #+BEGIN_QUOTE
 不想要某项: 在 ~modules/tools/magit/config.el~ 里注释掉对应条目, 重启 Emacs.

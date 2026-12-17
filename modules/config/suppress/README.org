@@ -1,0 +1,36 @@
+#+TITLE: suppress
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/config/suppress/config.el~.  Compile warning tuning.
+
+* 1.0.0 Introduction
+
+Three version-guarded suppressions for byte/native compile noise:
+docstring width, underscore-variable and macro-expansion false positives,
+and project.el's JIT native compilation on Emacs < 30.
+
+* 2.0.0 Configuration reference
+
+#+BEGIN_SRC emacs-lisp
+(when (version<= "28.1" emacs-version)
+  (setq byte-compile-docstring-max-column 120)
+  (setq byte-compile-warnings '(not not-unused lexical)))
+
+(when (and (version< emacs-version "30")
+           (fboundp 'native-comp-available-p)
+           (native-comp-available-p))
+  (with-eval-after-load 'comp
+    (add-to-list 'native-comp-jit-compilation-deny-list "/project\\.el\\'")))
+#+END_SRC
+
+| Variable                                | Value                      | Default | Brief                             |
+|-----------------------------------------+----------------------------+---------+-----------------------------------|
+| ~byte-compile-docstring-max-column~     | =120=                      | =80=    | wider docstring tolerance         |
+| ~byte-compile-warnings~                 | =(not not-unused lexical)= | =t=     | silence the two noise categories  |
+| ~native-comp-jit-compilation-deny-list~ | =project.el (Emacs < 30)=  | empty   | skip JIT compiling project 0.12.0 |
+
+* 5.0.0 See also
+
+- The module: ~modules/config/suppress/config.el~.
+- [[file:../compat/README.org][config/compat]] for the runtime patch.

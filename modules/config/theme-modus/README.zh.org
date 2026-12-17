@@ -1,0 +1,13 @@
+#+TITLE: theme-modus 使用笔记
+
+English version: [[file:README.org][README.org]].  选表见 [[file:../theme-dracula/README.zh.org][theme-dracula]].
+换主题 = init.el 清单里交换注释.
+
+* 1.0.0 简介
+
+modus-vivendi-tinted, Emacs 29+ 内置.
+
+* 5.0.0 参见
+
+- 模块本体: ~modules/config/theme-modus/config.el~.
+- [[file:../theme-dracula/README.zh.org][theme-dracula]] 的切换表.
