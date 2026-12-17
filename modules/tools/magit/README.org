@@ -9,6 +9,7 @@ Introduction and Main Features sections follow its positioning and chapter struc
 descriptions in section 3.0.0 quote the official docstrings).
 Section 2.0.0, pinned up front, lists every option of this module: current
 value / factory default / brief description.
+The operations manual (usage, keybindings, FAQ) lives in [[file:../../docs/ops.org][docs/ops.org]] (Chinese only).
 
 * 1.0.0 Introduction
 
@@ -99,62 +100,138 @@ From ~modules/tools/magit/config.el~:
 
 * 3.0.0 Frequently used commands
 
-** 3.1.0 Status and dispatch
+** 3.1.0 Status
+
+| Command                | Description                                                |
+|------------------------+------------------------------------------------------------|
+| ~magit-status~         | Show the status of the current Git repository in a buffer. |
+| ~magit-refresh~        | Refresh some buffers belonging to the current repository.  |
+| ~magit-refresh-all~    | Refresh all buffers belonging to the current repository.   |
+| ~magit-process-buffer~ | Display the current repository's process buffer.           |
+
+** 3.2.0 Dispatch
 
 | Command               | Description                                                                                                                                                  |
 |-----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| ~magit-status~        | Show the status of the current Git repository in a buffer.                                                                                                   |
 | ~magit-dispatch~      | Invoke a Magit command from a list of available commands.                                                                                                    |
 | ~magit-file-dispatch~ | Invoke a Magit command that acts on the visited file. (magit's default binding for ~C-x M-g~; this configuration binds that key to ~magit-dispatch~ instead) |
 
-** 3.2.0 Staging and committing
+** 3.3.0 Staging
 
-| Command                | Description                                                             |
-|------------------------+-------------------------------------------------------------------------|
-| ~magit-stage~          | Add the change at point to the staging area.                            |
-| ~magit-unstage~        | Remove the change at point from the staging area.                       |
-| ~magit-stage-modified~ | Stage all changes to files modified in the worktree.                    |
-| ~magit-unstage-all~    | Remove all changes from the staging area.                               |
-| ~magit-commit-create~  | Create a new commit.                                                    |
-| ~magit-commit-amend~   | Amend staged changes (if any) to the last commit, and edit its message. |
-| ~magit-commit-extend~  | Amend staged changes to the last commit, without editing its message.   |
-| ~magit-commit-fixup~   | Create a fixup commit, leaving the original commit message untouched.   |
+| Command                | Description                                          |
+|------------------------+------------------------------------------------------|
+| ~magit-stage~          | Add the change at point to the staging area.         |
+| ~magit-unstage~        | Remove the change at point from the staging area.    |
+| ~magit-stage-modified~ | Stage all changes to files modified in the worktree. |
+| ~magit-unstage-all~    | Remove all changes from the staging area.            |
 
-** 3.3.0 History and diffs
+** 3.4.0 Committing
 
-| Command                   | Description                                                             |
-|---------------------------+-------------------------------------------------------------------------|
-| ~magit-log-current~       | Show log for the current branch, or 'HEAD' if no branch is checked out. |
-| ~magit-log-other~         | Show log for one or more revs read from the minibuffer.                 |
-| ~magit-log-buffer-file~   | Show log for the blob or file visited in the current buffer.            |
-| ~magit-diff-dwim~         | Show changes for the thing at point.                                    |
-| ~magit-diff-working-tree~ | Show changes between the current working tree and the 'HEAD' commit.    |
-| ~magit-diff-staged~       | Show changes between the index and the 'HEAD' commit.                   |
-| ~magit-diff-unstaged~     | Show changes between the working tree and the index.                    |
-| ~magit-blame~             | Show the commits that added or removed lines in the visited file.       |
+| Command                       | Description                                                             |
+|-------------------------------+-------------------------------------------------------------------------|
+| ~magit-commit-create~         | Create a new commit.                                                    |
+| ~magit-commit-amend~          | Amend staged changes (if any) to the last commit, and edit its message. |
+| ~magit-commit-extend~         | Amend staged changes to the last commit, without editing its message.   |
+| ~magit-commit-fixup~          | Create a fixup commit, leaving the original commit message untouched.   |
+| ~magit-commit-instant-fixup~  | Create a fixup commit, and immediately combine it with its target.      |
+| ~magit-commit-squash~         | Create a squash commit, without the user authoring a commit message.    |
+| ~magit-commit-instant-squash~ | Create a squash commit, and immediately combine it with its target.     |
 
-** 3.4.0 Branching, merging, rebasing
+** 3.5.0 History
 
-| Command                 | Description                                                          |
-|-------------------------+----------------------------------------------------------------------|
-| ~magit-branch-checkout~ | Checkout an existing or new local branch.                            |
-| ~magit-branch-spinoff~  | Create new branch from the unpushed commits.                         |
-| ~magit-merge~           | Merge branches.                                                      |
-| ~magit-rebase~          | Transplant commits and/or modify existing commits.                   |
-| ~magit-cherry-pick~     | Apply or transplant commits.                                         |
-| ~magit-reset-quickly~   | Reset the 'HEAD' and index to COMMIT, and possibly the working tree. |
+| Command                 | Description                                                             |
+|-------------------------+-------------------------------------------------------------------------|
+| ~magit-log-current~     | Show log for the current branch, or 'HEAD' if no branch is checked out. |
+| ~magit-log-other~       | Show log for one or more revs read from the minibuffer.                 |
+| ~magit-log-buffer-file~ | Show log for the blob or file visited in the current buffer.            |
+| ~magit-show-commit~     | Visit the revision at point in another buffer.                          |
+| ~magit-reflog-current~  | Display the reflog of the current branch.                               |
+| ~magit-reflog-head~     | Display the 'HEAD' reflog.                                              |
+| ~magit-blame~           | Show the commits that added or removed lines in the visited file.       |
 
-** 3.5.0 Transferring
+** 3.6.0 Diffing
 
-| Command       | Description                                                     |
-|---------------+-----------------------------------------------------------------|
-| ~magit-fetch~ | Fetch from another repository.                                  |
-| ~magit-pull~  | Pull from another repository.                                   |
-| ~magit-push~  | Push to another repository.                                     |
-| ~magit-tag~   | Create or delete a tag.                                         |
-| ~magit-stash~ | Stash uncommitted changes. (~z z~ push, ~z p~ pop, ~z a~ apply) |
+| Command                   | Description                                                          |
+|---------------------------+----------------------------------------------------------------------|
+| ~magit-diff-dwim~         | Show changes for the thing at point.                                 |
+| ~magit-diff-working-tree~ | Show changes between the current working tree and the 'HEAD' commit. |
+| ~magit-diff-staged~       | Show changes between the index and the 'HEAD' commit.                |
+| ~magit-diff-unstaged~     | Show changes between the working tree and the index.                 |
+| ~magit-diff-buffer-file~  | Show diff for the blob or file visited in the current buffer.        |
 
-** 3.6.0 File-level and miscellaneous
+** 3.7.0 Branching
+
+| Command                 | Description                                  |
+|-------------------------+----------------------------------------------|
+| ~magit-branch-checkout~ | Checkout an existing or new local branch.    |
+| ~magit-branch-spinoff~  | Create new branch from the unpushed commits. |
+| ~magit-branch-rename~   | Rename the branch named OLD to NEW.          |
+| ~magit-branch-delete~   | Delete one or multiple branches.             |
+
+** 3.8.0 Merging
+
+| Command             | Description                                                      |
+|---------------------+------------------------------------------------------------------|
+| ~magit-merge~       | Merge branches.                                                  |
+| ~magit-merge-plain~ | Merge commit REV into the current branch; using default message. |
+
+** 3.9.0 Rebasing
+
+| Command               | Description                                                     |
+|-----------------------+-----------------------------------------------------------------|
+| ~magit-rebase~        | Transplant commits and/or modify existing commits.              |
+| ~magit-rebase-branch~ | Rebase the current branch onto a branch read in the minibuffer. |
+
+** 3.10.0 Cherry-picking
+
+| Command              | Description                                          |
+|----------------------+------------------------------------------------------|
+| ~magit-cherry-pick~  | Apply or transplant commits.                         |
+| ~magit-cherry-apply~ | Apply the changes in COMMITS but do not commit them. |
+
+** 3.11.0 Resetting
+
+| Command               | Description                                                          |
+|-----------------------+----------------------------------------------------------------------|
+| ~magit-reset-quickly~ | Reset the 'HEAD' and index to COMMIT, and possibly the working tree. |
+| ~magit-reset-hard~    | Reset the 'HEAD', index, and working tree to COMMIT.                 |
+| ~magit-reset-soft~    | Reset the 'HEAD' to COMMIT, but not the index and working tree.      |
+| ~magit-reset-mixed~   | Reset the 'HEAD' and index to COMMIT, but not the working tree.      |
+
+** 3.12.0 Tagging
+
+| Command            | Description                                                       |
+|--------------------+-------------------------------------------------------------------|
+| ~magit-tag~        | Create or delete a tag.                                           |
+| ~magit-tag-create~ | Create a new tag with the given NAME at COMMIT.                   |
+| ~magit-tag-delete~ | Delete one or more tags.                                          |
+| ~magit-tag-prune~  | Offer to delete tags missing locally from REMOTE, and vice versa. |
+
+** 3.13.0 Stashing
+
+| Command                | Description                                                              |
+|------------------------+--------------------------------------------------------------------------|
+| ~magit-stash~          | Stash uncommitted changes.                                               |
+| ~magit-stash-both~     | Create a stash of the index and working tree.                            |
+| ~magit-stash-index~    | Create a stash of the index only.                                        |
+| ~magit-stash-worktree~ | Create a stash of unstaged changes in the working tree.                  |
+| ~magit-stash-pop~      | Apply a stash to the working tree, on success remove it from stash list. |
+| ~magit-stash-apply~    | Apply a stash to the working tree.                                       |
+| ~magit-stash-drop~     | Remove a stash from the stash list.                                      |
+
+** 3.14.0 Transferring
+
+| Command                     | Description                                            |
+|-----------------------------+--------------------------------------------------------|
+| ~magit-remote~              | Add, configure or remove a remote.                     |
+| ~magit-fetch~               | Fetch from another repository.                         |
+| ~magit-fetch-all~           | Fetch from all remotes.                                |
+| ~magit-fetch-from-upstream~ | Fetch from the "current" remote, usually the upstream. |
+| ~magit-pull~                | Pull from another repository.                          |
+| ~magit-pull-from-upstream~  | Pull from the upstream of the current branch.          |
+| ~magit-push~                | Push to another repository.                            |
+
+** 3.15.0 File-level and miscellaneous
 
 | Command               | Description                     |
 |-----------------------+---------------------------------|
@@ -190,233 +267,14 @@ The interaction model is *transient two-stage keys* plus the *section system*: a
 key opens a bottom menu listing the next level, =TAB= folds or unfolds a section, =RET=
 visits the thing at point.  Those two ideas run through everything listed above.
 
-* 5.0.0 Usage
-
-** 5.1.0 Entry points
-
-| Entry              | Meaning                                                                          |
-|--------------------+----------------------------------------------------------------------------------|
-| ~C-x g~            | Open magit-status for the current repository (press inside any file of the repo) |
-| ~C-x M-g~          | magit-dispatch, the command panel listing all magit commands                     |
-| ~M-x magit-status~ | When not inside a repository file, pick a repository directory                   |
-
-~C-g~ cancels the current transient, ~q~ buries the magit buffer.
-
-** 5.2.0 Staging and committing
-
-| Goal                         | How                                      |
-|------------------------------+------------------------------------------|
-| Stage the hunk/file at point | ~s~                                      |
-| Unstage                      | ~u~                                      |
-| Stage all modified files     | ~S~                                      |
-| Commit                       | ~c c~, write the message, then ~C-c C-c~ |
-| Amend the last commit        | ~c a~                                    |
-| Extend the last commit       | ~c e~                                    |
-| Abort the commit             | ~C-c C-k~ in the commit buffer           |
-
-** 5.3.0 History and diffs
-
-| Goal                          | How                                        |
-|-------------------------------+--------------------------------------------|
-| History of the current branch | ~l l~                                      |
-| History of a given branch/ref | ~l L~                                      |
-| History of the current file   | open the file, ~M-x magit-log-buffer-file~ |
-| Who changed this line         | ~M-x magit-blame~                          |
-| What did this commit change   | ~l l~ → ~RET~ on the commit → ~d d~        |
-| Staged changes only           | ~d s~                                      |
-| Unstaged changes only         | ~d u~                                      |
-
-** 5.4.0 Branches
-
-| Goal              | How   |
-|-------------------+-------|
-| Checkout a branch | ~b b~ |
-| Create a branch   | ~b c~ |
-| Delete a branch   | ~b d~ |
-
-** 5.5.0 Taking files/directories from another branch
-
-| Goal                                   | How                                                                    |
-|----------------------------------------+------------------------------------------------------------------------|
-| Take the current file                  | in the file: ~C-x M-g~ → ~, c~ → pick branch/commit → RET              |
-| Take any file or a whole directory     | ~M-x magit-file-checkout~ → pick rev → ~TAB~ to pick file or directory |
-| Equivalent git command                 | ~!~ then =git checkout <rev> -- <path>=                                |
-| Touch only the worktree, not the index | ~!~ then =git restore --source=<rev> --worktree -- <path>=             |
-
-Note: =git checkout rev -- path= updates *both* the worktree and the index; after taking
-the files, ~c c~ commits them directly.  The operation overwrites same-named files in the
-worktree: uncommitted changes are lost -- commit first or ~z z~ stash.
-
-** 5.6.0 Merging just one directory
-
-Git has no direct command for merging a single subdirectory; two workarounds:
-
-| Approach                                                 | Steps                                                                                                                    |
-|----------------------------------------------------------+--------------------------------------------------------------------------------------------------------------------------|
-| Overwrite (simple, no merge history)                     | ~M-x magit-file-checkout~ pick branch + directory, then ~c c~; or ~!~ then =git checkout <branch> -- <dir>=              |
-| Real merge (a merge commit, keeping only that directory) | 1. ~m~ → ~n~ (Merge but don't commit), pick the branch; 2. ~!~ then =git checkout HEAD -- . ':(exclude)<dir>'=; 3. ~c c~ |
-
-Notes:
-
-- The overwrite approach only replaces files that exist on the other side; when both
-  sides changed a file there is *no conflict*, it simply overwrites;
-- The real merge restores everything outside the directory to HEAD and keeps the
-  three-way merge result inside it; conflicts outside the directory must be resolved
-  first;
-- Both lose uncommitted worktree changes: commit first or ~z z~ stash;
-- =:(exclude)= requires git 1.9+ and can also be written =:!dir=.
-
-** 5.7.0 Remote: fetching tags
-
-| Goal                             | How                                                         |
-|----------------------------------+-------------------------------------------------------------|
-| Fetch all tags                   | ~f~ → ~-t~ (toggle =--tags=) → ~a~ (all remotes) or ~p~/~u~ |
-| Fetch from a specific remote     | ~f~ → ~-t~ → ~e~ (elsewhere)                                |
-| Pull (reachable tags come along) | ~F~ → ~p~/~u~                                               |
-| Force an explicit =--tags=       | ~!~ then =git pull --tags=                                  |
-
-** 5.8.0 Remote: pushing tags
-
-| Goal                                    | How                                       |
-|-----------------------------------------+-------------------------------------------|
-| Push all tags                           | ~P~ → ~t~ (=magit-push-tags=)             |
-| Push with =--tags=                      | ~P~ → ~-T~ (toggle =--tags=) → ~p~        |
-| Push the branch plus its annotated tags | ~P~ → ~-t~ (toggle =--follow-tags=) → ~p~ |
-| Push a single tag                       | ~P~ → ~T~ (=magit-push-tag=)              |
-| Another remote                          | ~P~ → ~e~ (elsewhere)                     |
-
-** 5.9.0 Stash
-
-| Goal                     | How   |
-|--------------------------+-------|
-| Save current changes     | ~z z~ |
-| Pop                      | ~z p~ |
-| Apply, keeping the stash | ~z a~ |
-| List stashes             | ~z l~ |
-
-** 5.10.0 Conflict resolution
-
-| Goal            | How                                                    |
-|-----------------+--------------------------------------------------------|
-| Merge conflict  | edit the file → ~s~ to mark resolved → ~c c~ to finish |
-| Rebase conflict | edit the file → ~s~ → continue from the ~r~ menu       |
-
-* 6.0.0 Keybindings
-
-** 6.1.0 Refresh and browsing
-
-| Key   | Action         | Key   | Action                   |
-|-------+----------------+-------+--------------------------|
-| ~g~   | refresh status | ~q~   | bury the magit buffer    |
-| ~TAB~ | fold/unfold    | ~RET~ | visit the thing at point |
-
-** 6.2.0 Staging and committing
-
-| Key   | Action                          |
-|-------+---------------------------------|
-| ~s~   | stage the hunk or file at point |
-| ~u~   | unstage                         |
-| ~S~   | stage all modified files        |
-| ~U~   | unstage everything              |
-| ~c c~ | commit                          |
-| ~c a~ | amend the last commit           |
-| ~c e~ | extend the last commit          |
-| ~c f~ | fixup into a given commit       |
-| ~c s~ | squash into a given commit      |
-
-** 6.3.0 History and diffs
-
-| Key   | Action                                |
-|-------+---------------------------------------|
-| ~l l~ | log of the current branch             |
-| ~l L~ | log of a given branch/ref             |
-| ~d d~ | diff at point / of the whole worktree |
-| ~d s~ | staged-only diff                      |
-| ~d u~ | unstaged-only diff                    |
-
-** 6.4.0 Branches and remotes
-
-| Key   | Action                                                |
-|-------+-------------------------------------------------------|
-| ~b b~ | checkout a branch                                     |
-| ~b c~ | create a branch                                       |
-| ~b d~ | delete a branch                                       |
-| ~f~   | fetch                                                 |
-| ~F~   | pull                                                  |
-| ~P~   | push (~P p~ to a given remote, ~P u~ to set upstream) |
-
-** 6.5.0 Merge, rebase, stash
-
-| Key   | Action                       |
-|-------+------------------------------|
-| ~m~   | merge                        |
-| ~r~   | rebase (~r i~ interactive)   |
-| ~z z~ | stash current changes        |
-| ~z p~ | stash pop                    |
-| ~z a~ | stash apply (keep the stash) |
-| ~A~   | cherry-pick                  |
-| ~t~   | tag                          |
-
-** 6.6.0 Dangerous operations
-
-These keys rewrite history or lose data; read the bottom hint before pressing.
-
-| Key                 | Action                                         |
-|---------------------+------------------------------------------------|
-| ~x~                 | reset (=magit-reset-quickly=)                  |
-| ~k~                 | delete the thing at point (branch, stash, ...) |
-| ~M-x magit-discard~ | discard the change at point                    |
-
-* 7.0.0 Supplementary
-
-The commit message template and conventions live in their own document: [[file:../../docs/gcommit.org][docs/gcommit.org]].
-
-** 7.1.0 Notes
-
-- *Transients are two-stage*: the prefix key only opens the menu; the second key
-  executes.  Unsure?  ~C-g~ cancels.
-- In the *commit buffer*: ~C-c C-c~ commits, ~C-c C-k~ cancels.
-- *Auto-saving*: ='dontask= means repository buffers with changes are saved before git
-  runs, without asking one by one.
-- *Status is not auto-refreshed*: because of ~magit-refresh-status-buffer nil~, press
-  ~g~ after committing/staging to see the latest state.
-- *Credentials*: push/pull go over ssh keys or a credential helper; when they fail,
-  read the git output in ~*magit-process*~.
-- *Gravatars* appear on graphical frames only and need the network; opening logs
-  offline slows down -- set ~magit-revision-show-gravatars~ back to =nil= if that hurts.
-- *Large-repository performance*: auto-refresh of status is off and word-granularity
-  refinement is on.  Still slow?  Drop ~magit-diff-refine-hunk~ from ='all= to =t=, or
-  disable ~diff-hl-flydiff-mode~.
-- *forge*: not assembled in config.el, so no pull-request/issue sections in ~C-x g~.
-
-** 7.2.0 FAQ
-
-| Symptom                       | Cause / fix                                                                     |
-|-------------------------------+---------------------------------------------------------------------------------|
-| A key does nothing            | the transient is not finished, or point is outside the section; ~C-g~ and retry |
-| Status unchanged after commit | ~magit-refresh-status-buffer nil~; press ~g~                                    |
-| Push hangs or fails           | credentials or network; read ~*magit-process*~                                  |
-| The summary is highlighted    | it passed ~git-commit-summary-max-length~ (column 50)                           |
-| Garbled Chinese in messages   | rare; the repository must be UTF-8: check =git config i18n.commitEncoding=      |
-| Status is slow on a big repo  | refresh manually with ~g~; or lower ~magit-diff-refine-hunk~ to =t=             |
-| Hit ~x~ / ~k~ by accident     | the former resets, the latter deletes: read the bottom hint first               |
-| Want to discard a change      | ~M-x magit-discard~; do not press ~k~ wildly on a hunk                          |
-
-** 7.3.0 See also
+* 5.0.0 See also
 
 - The official site: [[https://magit.vc/]]; the manual: [[https://docs.magit.vc/magit]]
   (info edition: ~M-x info RET m magit~);
 - ~C-h v <option>~ for any docstring; every "factory default" above was measured from
   ~standard-value~;
+- The operations manual (usage, keybindings, notes, FAQ, cheat sheet):
+  [[file:../../docs/ops.org][docs/ops.org]] (Chinese only);
+- The commit message standard: [[file:../../docs/gcommit.org][docs/gcommit.org]];
 - The assembly module: ~modules/tools/magit/config.el~;
 - The Chinese edition of these notes: [[file:README.zh.org][README.zh.org]].
-
-* 8.0.0 One-page cheat sheet
-
-#+BEGIN_EXAMPLE
-C-x g status   C-x M-g dispatch
-s stage  u unstage  c c commit  c a amend  S/U stage/unstage all
-l l log  d d diff  b b checkout  b c create
-f fetch F pull P push  z z stash  z p pop
-g refresh  q quit  C-g cancel the menu
-#+END_EXAMPLE
