@@ -4,30 +4,13 @@ English version: [[file:README.org][README.org]].  备选: theme-doom-one / them
 
 装配模块: ~modules/config/theme-dracula/config.el~ —— 当前生效的主题.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-doom-dracula, 来自 doom-themes 包(MELPA). 无回退链: 包缺失则模块启动警告, 不加载主题.
+| 来源 | 怎么打开 |
+|---+---|
+| info 手册(doom-themes) | ~M-x info RET m doom-themes~ |
+| 选项面板(doom-themes) | ~M-x customize-group RET doom-themes~ |
+| 函数文档 | ~C-h f load-theme~ |
+| 变量文档 | ~C-h v custom-enabled-themes~ |
+| 源码(doom-themes) | ~M-x find-library RET doom-themes~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_SRC emacs-lisp
-(load-theme 'doom-dracula t)
-#+END_SRC
-
-| 主题         | 来源               |
-|--------------+--------------------|
-| doom-dracula | doom-themes(MELPA) |
-
-* 3.0.0 换主题
-
-改 init.el 清单 config 分类: 交换哪个 =theme-<名>= 行被注释.
-
-| 备选             | 主题                 | 来源               |
-|------------------+----------------------+--------------------|
-| ~theme-doom-one~ | doom-one(暗)         | doom-themes(MELPA) |
-| ~theme-modus~    | modus-vivendi-tinted | Emacs 29+ 内置     |
-| ~theme-tsdh~     | tsdh-dark            | 零依赖             |
-
-* 5.0.0 参见
-
-- 模块本体: ~modules/config/theme-dracula/config.el~.

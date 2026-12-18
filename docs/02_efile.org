@@ -1,0 +1,68 @@
+#+TITLE: Emacs 文件操作
+
+> 前置: [[file:00_ebuffer.org][00_ebuffer]](缓冲区)、[[file:01_ewindow.org][01_ewindow]](窗口).
+> 打开文件 = 把内容读进 buffer; 保存 = 把 buffer 写回文件.
+> 配置来源: ~modules/config/edit/config.el~(recentf/save-place/savehist)、~modules/config/view/config.el~(auto-revert).
+
+* 1.0.0 概念
+
+Emacs 的文件操作全部通过 **buffer** 中转:
+
+#+BEGIN_EXAMPLE
+打开文件 C-x C-f    →  文件 → buffer (可编辑)
+保存     C-x C-s    →  buffer → 文件
+另存为   C-x C-w    →  buffer → 新文件
+放弃     M-x revert →  文件 → buffer (丢弃改动)
+#+END_EXAMPLE
+
+buffer 和文件是**两个东西**: buffer 在内存里, 文件在磁盘上.
+mode line 上的 =**= 表示"buffer 有改动没写回文件".
+
+* 2.0.0 日常操作
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-x C-f~ | find-file | 打开文件(路径补全, vertico 弹窗) |
+| ~C-x C-s~ | save-buffer | 保存当前 buffer 到文件 |
+| ~C-x C-w~ | write-file | 另存为(弹 minibuffer 输新路径) |
+| ~C-x s~ | save-some-buffers | 保存全部有改动的(逐个问) |
+| ~M-x revert-buffer~ | revert-buffer | 放弃 buffer 改动, 重读文件 |
+| ~C-x C-q~ | read-only-mode | 切只读(防止误改) |
+
+* 3.0.0 自动化(你配置里已生效的)
+
+| 配置 | 效果 |
+|---+---+---|
+| ~make-backup-files nil~ | 不生成 =file~= 备份文件 |
+| ~require-final-newline t~ | 保存时保证末尾有换行(POSIX 友好) |
+| ~prefer-coding-system 'utf-8~ | 全部 UTF-8 |
+| ~delete-by-moving-to-trash t~ | =C-x C-f~ 删文件进回收站(不是真删) |
+| ~global-auto-revert-mode~ | 文件被外部(如 git)改了, buffer **自动重载** |
+| ~auto-revert-avoid-polling t~ | 不轮询文件, 用 inotify(faster) |
+| ~recentf-mode~ | 记住最近打开的文件(=~/.emacs.d/recentf=) |
+| ~save-place-mode~ | 每个文件记住上次光标在哪行 |
+| ~savehist-mode~ | minibuffer 历史(如 C-x C-f 输过的路径)跨会话保留 |
+
+* 4.0.0 dired(目录浏览)
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-x d~ | dired | 浏览目录(内置文件管理器) |
+| ~RET~ | dired-find-file | 打开光标处文件 |
+| ~d~ | dired-flag-file-deletion | 标记删除 |
+| ~x~ | dired-do-flagged-delete | 执行删除 |
+| ~R~ | dired-do-rename | 重命名 |
+| ~C~ | dired-do-copy | 复制 |
+| ~m~ | dired-mark | 标记 |
+| ~U~ | dired-unmark-all | 取消全部标记 |
+| ~g~ | revert-buffer | 刷新目录 |
+| ~q~ | quit-window | 退出 |
+
+你的配置开了 ~dired-dwim-target t~: 两个 dired 窗口时, 复制/移动**默认目标是另一个窗口的目录**, 不用问路径.
+
+* 5.0.0 参见
+
+- ~M-x info RET m emacs RET m Files~(Emacs 手册 Files 章)
+- ~M-x info RET m emacs RET m Dired~(dired 全章)
+- ~M-x find-library RET files~(文件操作源码)
+- ~M-x find-library RET dired~(dired 源码)

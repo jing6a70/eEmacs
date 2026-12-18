@@ -4,6 +4,15 @@ English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/config/edit/config.el~ —— 编辑行为与 C 风格.
 
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(electric-pair) | ~M-x customize-group RET electric-pair~ |
+| 函数文档 | ~C-h f electric-pair-mode~ |
+| 变量文档 | ~C-h v c-default-style~ |
+| 源码(electric-pair) | ~M-x find-library RET electric-pair~ |
+
 * 1.0.0 简介
 
 文件卫生(不备份、末尾换行、UTF-8、删除进回收站)、编辑便利(括号配对、选区即覆盖、

@@ -1,0 +1,75 @@
+#+TITLE: Emacs 版本控制(magit)
+
+> 前置: [[file:09_eproject.org][09_eproject]](工程概念).
+> magit 是 Git 的 Emacs 前端, 比 git 命令行快(所有操作一个键).
+> 配置来源: ~modules/tools/magit/config.el~.
+> 深入用法: [[file:ops.org][docs/ops.org]](操作手册)、[[file:../modules/tools/magit/README.zh.org][模块 README]].
+
+* 1.0.0 核心概念
+
+**status 页 = 你和 git 交互的主界面**. 按 ~C-x g~ 打开, 里面按区块显示:
+
+#+BEGIN_EXAMPLE
+Head:     main abc1234
+Merge:    origin/main def5678
+Untracked:    (1 file)
+  +  new_file.c
+Modified:     (2 files)
+  U  init.el
+  U  README.md
+Staged:       (1 file)
+  A  config.el
+#+END_EXAMPLE
+
+区块可以 ~TAB~ 折叠/展开. 光标在文件上按 ~s~ 暂存, ~u~ 取消暂存.
+
+* 2.0.0 日常流(一秒提交)
+
+#+BEGIN_EXAMPLE
+C-x g    → status 页
+s        → 暂存光标处文件
+c c      → 弹提交信息编辑器
+写信息后 C-c C-c → 提交完成
+P p      → push 到远端
+#+END_EXAMPLE
+
+从 status 到 push **5 个键**, 不用切终端.
+
+* 3.0.0 diff-hl(改动随时可见)
+
+你开了 =global-diff-hl-mode=: 每个文件的 fringe(左侧边栏)实时显示**未提交的增/删/改行**(颜色条).
+magit 操作后自动同步, 不用手动刷新.
+
+* 4.0.0 常用键位速查
+
+| 键 | 作用 |
+|---+---+---|
+| ~C-x g~ | 打开 status |
+| ~s~ / ~u~ | 暂存 / 取消暂存 |
+| ~S~ / ~U~ | 全部暂存 / 全部取消 |
+| ~c c~ | 提交 |
+| ~c a~ | 修补上一次(amend) |
+| ~l l~ | 提交历史 |
+| ~d d~ | 差异 |
+| ~b b~ | 切分支 |
+| ~f~ | fetch |
+| ~F~ | pull |
+| ~P~ | push |
+| ~m~ | merge |
+| ~r~ | rebase |
+| ~z z~ | stash |
+| ~z p~ | stash pop |
+| ~x~ | reset(危险) |
+| ~q~ | 退出 magit |
+
+* 5.0.0 提交规范
+
+你的提交规范独立成文: [[file:gcommit.org][docs/gcommit.org]].
+标题 50 列内、正文 72 列折行、=Signed-off-by:= 签名.
+
+* 6.0.0 参见
+
+- 官方手册: ~M-x info RET m magit~
+- ~M-x find-library RET magit~
+- 操作手册: [[file:ops.org][docs/ops.org]]
+- 提交规范: [[file:gcommit.org][docs/gcommit.org]]

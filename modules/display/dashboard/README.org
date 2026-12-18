@@ -6,74 +6,12 @@ Assembly module: ~modules/display/dashboard/config.el~ -- dashboard 20260809 (ME
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-*dashboard* is an extensible Emacs startup screen with sections for
-projects, recent files and bookmarks.  The project section reuses
-project.el's own history (~project-list-file=; named =projects.eld= from
-Emacs 31) -- one source of truth shared with ~C-x p p~ and the treemacs
-module.
+| Source | How to open |
+|---+---|
+| Customize (dashboard) | ~M-x customize-group RET dashboard~ |
+| Any function | ~C-h f dashboard-open~ |
+| Any variable | ~C-h v dashboard-items~ |
+| Source (dashboard) | ~M-x find-library RET dashboard~ |
 
-For the project section to show anything, projects must enter the history
-first: =M-x project-remember-project= inside a project, or
-=M-x project-remember-projects-under= to register a tree in bulk.
-
-* 2.0.0 Configuration reference
-
-#+BEGIN_QUOTE
-To drop one of these: comment out the matching entry in
-~modules/display/dashboard/config.el~ and restart Emacs.  Every "factory
-default" below was read from ~standard-value~; the table keeps only brief
-descriptions -- full semantics live in the docstrings, reachable with
-~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
-#+END_QUOTE
-
-** 2.1.0 dashboard
-
-From ~modules/display/dashboard/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package dashboard
-  :ensure t
-  :init
-  (setq dashboard-items '((projects . 10)
-                          (recents . 5)
-                          (bookmarks . 3))
-        dashboard-projects-backend 'project-el
-        dashboard-startup-banner 'logo
-        dashboard-center-content t)
-  :config
-  (dashboard-setup-startup-hook))
-#+END_SRC
-
-| Variable                       | Value                                 | Default                            | Brief                                                                      |
-|--------------------------------+---------------------------------------+------------------------------------+----------------------------------------------------------------------------|
-| ~dashboard-items~              | projects 10 / recents 5 / bookmarks 3 | recents 5 / bookmarks 5 / agenda 5 | which sections, how many entries                                           |
-| ~dashboard-projects-backend~   | ='project-el=                         | ='project-el=                      | projects come from project.el (same as default, written out for reference) |
-| ~dashboard-startup-banner~     | ='logo=                               | ='official=                        | the Emacs logo, no ascii art                                               |
-| ~dashboard-center-content~     | =t=                                   | =nil=                              | center the content                                                         |
-| ~dashboard-setup-startup-hook~ | hooked                                | not hooked                         | shows only when Emacs starts **without file arguments**                    |
-
-* 3.0.0 Frequently used commands
-
-| Command                      | Description                               |
-|------------------------------+-------------------------------------------|
-| ~dashboard-open~             | Open (or refresh) the *dashboard* buffer. |
-| ~dashboard-refresh-buffer~   | Open (or refresh) the *dashboard* buffer. |
-| ~dashboard-next-section~     | Navigate forward to next section.         |
-| ~dashboard-previous-section~ | Navigate backwards to previous section.   |
-
-* 4.0.0 Main features
-
-| Feature           | Notes                                                              |
-|-------------------+--------------------------------------------------------------------|
-| Startup screen    | shown when Emacs starts without file arguments                     |
-| Project shortcuts | ten recent projects one key away, same list as project.el/treemacs |
-| Recent files      | recentf history, click to open                                     |
-
-* 5.0.0 See also
-
-- dashboard: https://github.com/emacs-dashboard/emacs-dashboard;
-- ~C-h v <variable>~ for any docstring; every "factory default" above was
-  measured from ~standard-value~;
-- The assembly module: ~modules/display/dashboard/config.el~.

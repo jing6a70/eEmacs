@@ -7,6 +7,15 @@ marginalia 20261010 + consult 20261004 + embark 20260610 + embark-consult 202605
 Section 2.0.0, pinned up front, lists every option of this module: current
 value / factory default / brief description.
 
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (vertico) | ~M-x customize-group RET vertico~ |
+| Any function | ~C-h f vertico-mode~ |
+| Any variable | ~C-h v vertico-count~ |
+| Source (vertico) | ~M-x find-library RET vertico~ |
+
 * 1.0.0 Introduction
 
 - *vertico*: performant and minimalistic vertical completion UI based on the

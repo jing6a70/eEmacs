@@ -5,75 +5,12 @@ English version: [[file:README.org][README.org]].
 装配模块: ~modules/display/treemacs/config.el~ —— treemacs 20251226(MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*treemacs* 是左侧文件树. 本配置里它只做**展示**, 工程清单以 project.el 为唯一来源:
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(treemacs) | ~M-x customize-group RET treemacs~ |
+| 函数文档 | ~C-h f treemacs~ |
+| 变量文档 | ~C-h v treemacs-width~ |
+| 源码(treemacs) | ~M-x find-library RET treemacs~ |
 
-- 关掉 treemacs 自带的持久化, 免得多出第二份列表;
-- 打开侧栏时把 project.el 已知的工程补进 workspace;
-- 经本模块加进树的工程也登记进 project.el, dashboard 的工程区块跟着同步.
-
-~C-c t~ 开关侧栏(当前工程不在 workspace 时先登记再加), ~C-c T~ 把当前工程
-登记进 project.el 再显示到树里.
-
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/display/treemacs/config.el~ 里注释掉对应条目, 重启 Emacs.
-"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
-~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 treemacs
-
-摘自 ~modules/display/treemacs/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package treemacs
-  :ensure t
-  :init
-  (setq treemacs-persist-file nil)
-  :bind (("C-c t" . eeq/treemacs-toggle)
-         ("C-c T" . eeq/treemacs-add-current-project))
-  :config
-  (setq treemacs-width 32)
-  (treemacs-follow-mode t)
-  (treemacs-filewatch-mode t)
-  (treemacs-git-mode 'deferred)
-  (add-hook 'treemacs-post-buffer-init-hook #'eeq/treemacs-sync-project-el))
-#+END_SRC
-
-| 变量                      | 设定值                         | 默认                                 | 简述                                         |
-|---------------------------+--------------------------------+--------------------------------------+----------------------------------------------|
-| ~treemacs-persist-file~   | =nil=                          | =~/.emacs.d/.cache/treemacs-persist= | 关掉自带持久化; 工程清单交给 project.el      |
-| ~treemacs-width~          | =32=                           | =35=                                 | 侧栏 32 列宽                                 |
-| ~treemacs-follow-mode~    | 开                             | 关                                   | 光标移动时在树中定位当前文件                 |
-| ~treemacs-filewatch-mode~ | 开                             | 关                                   | 文件系统变动自动刷新                         |
-| ~treemacs-git-mode~       | ='deferred=                    | 关                                   | git 状态着色; deferred 变体需要 python3      |
-| 同步钩子                  | ~eeq/treemacs-sync-project-el~ | 未挂                                 | 打开侧栏时把 project.el 的工程补进 workspace |
-
-* 3.0.0 常用命令
-
-| 函数                               | 功能说明                                            |
-|------------------------------------+-----------------------------------------------------|
-| ~eeq/treemacs-toggle~              | 开关侧栏; 工程不在 workspace 时先登记再加(~C-c t~)  |
-| ~eeq/treemacs-add-current-project~ | 当前工程登记进 project.el 并显示(~C-c T~)           |
-| ~treemacs~                         | 直接打开/切换 treemacs(空 workspace 时才弹目录选择) |
-| ~treemacs-select-window~           | 光标跳到树窗口(若可见)                              |
-| ~treemacs-find-file~               | 在树中定位当前文件                                  |
-| ~treemacs-toggle-show-dotfiles~    | 开关隐藏文件显示                                    |
-
-* 4.0.0 主要功能
-
-| 功能     | 说明                                |
-|----------+-------------------------------------|
-| 工程树   | 多工程 workspace, 一棵树切换        |
-| 跟随定位 | 编辑哪个文件, 树里亮哪个            |
-| git 着色 | deferred 后台计算, 大仓库不卡       |
-| 单一来源 | project.el 一份清单, dashboard 同步 |
-
-* 5.0.0 参见
-
-- treemacs: https://github.com/Alexander-Miller/treemacs;
-- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
-- 模块本体: ~modules/display/treemacs/config.el~.

@@ -1,0 +1,138 @@
+#+TITLE: Emacs 调试(dape)
+
+> 前置: [[file:11_elsp.org][11_elsp]](LSP——调试的 buffer 通常已被 eglot 接管).
+> dape = DAP 调试器客户端, 对接 gdb; 支持 gdbserver 远程附加.
+> 配置来源: ~modules/tools/dape/config.el~.
+
+* 1.0.0 什么是 DAP
+
+**DAP(Debug Adapter Protocol)**: 编辑器发"设断点/单步", 调试器回"当前变量值/调用栈".
+你配的是 **dape**(DAP 客户端) 对接 **gdb**(DAP 后端).
+
+* 2.0.0 调试面板(~C-c d~ 前缀)
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-c d d~ | dape | 选择配置启动调试 |
+| ~C-c d a~ | eeq/dape-remote | 远程附加(gdbserver) |
+| ~C-c d c~ | dape-continue | 继续执行 |
+| ~C-c d n~ | dape-next | 单步跳过(不进函数) |
+| ~C-c d s~ | dape-step-in | 单步进入函数 |
+| ~C-c d f~ | dape-step-out | 跳出函数 |
+| ~C-c d u~ | dape-until | 运行到当前行之后 |
+| ~C-c d P~ | dape-pause | 暂停/中断运行 |
+| ~C-c d b~ | dape-breakpoint-toggle | 断点开关 |
+| ~C-c d e~ | dape-breakpoint-expression | 条件断点 |
+| ~C-c d l~ | dape-breakpoint-log | log 断点(不打断执行) |
+| ~C-c d p~ | dape-evaluate-expression | 求值表达式 |
+| ~C-c d w~ | dape-watch-dwim | 添加监视 |
+| ~C-c d x~ | dape-memory | 查看内存(hex) |
+| ~C-c d i~ | dape-info | 变量/调用栈信息页 |
+| ~C-c d R~ | dape-repl | dape REPL |
+| ~C-c d r~ | dape-restart | 重启会话 |
+| ~C-c d q~ | dape-quit | 退出调试 |
+| ~C-c d k~ | dape-kill | 杀掉进程+断开 |
+| ~C-c d <~ / ~>~ | dape-stack-select-up / down | 栈帧上移/下移 |
+
+调试面板显示在**右侧**(你配的 =dape-buffer-window-arrangement 'right=).
+
+**repeat-mode**: 执行过 dape 命令后会出现 =Repeat with d, p, c, n ...= 提示,
+直接按单键即可——注意它用的是 dape 原生 keymap(=p= 暂停, =x= 求值), 和 ~C-c d~ 表略有差异.
+
+* 3.0.0 本地调试
+
+#+BEGIN_EXAMPLE
+1. C-c d d       → 弹配置列表(选 gdb)
+2. 输入程序路径(相对路径按项目根解析)
+3. C-c d b       → 设断点(光标行)
+4. C-c d c       → 运行到断点停
+5. C-c d n       → 单步
+6. C-c d p       → 求值表达式
+7. C-c d q       → 退出
+#+END_EXAMPLE
+
+* 4.0.0 远程调试(gdbserver + ARM)
+
+目标机上跑 =gdbserver :1234 ./myprog=, 然后 Emacs 里 ~C-c d a~.
+
+#+BEGIN_EXAMPLE
+1. 目标机: gdbserver :1234 ./myprog
+2. Emacs:   C-c d a
+3. 选本地程序路径(必须选已存在的文件)
+4. 目标主机(默认 172.16.1.101)
+5. 端口(默认 1234)
+6. 连上后 *dape-repl* 显示 * Attached .../myprog *
+#+END_EXAMPLE
+
+**要点**:
+- 本地必须装 =gdb-multiarch=(普通 =gdb= 只支持 x86_64)
+- **本地二进制必须和设备上运行的那份一致**(比对 md5), 否则行号/栈会整体偏移
+- 一个 gdbserver 只能连一个客户端
+- 远程 attach 模式下 **=run= 无效**, 想从头跑只能设备上重起 gdbserver
+
+* 5.0.0 断点进阶
+
+**关键规则: 必须先停住才能下/改断点.**
+
+程序运行中下断点, GDB 的 DAP 会拒绝:
+#+BEGIN_EXAMPLE
+* Failed to set breakpoints in xxx.cpp; notStopped *
+#+END_EXAMPLE
+左边行首的 =B= 只是 dape 的标记, 实际没进 GDB. 正确顺序: ~C-c d P~ → ~C-c d b~ → ~C-c d c~.
+
+| 操作 | 方式 |
+|---+---+---|
+| 命中次数断点 | ~M-x dape-breakpoint-hits~ 输入次数 |
+| 查看/禁用/删除断点 | ~C-c d i~ → Breakpoints 面板(=y/n= 状态, Hits 计数) |
+
+* 6.0.0 查看数据
+
+| 想看 | 方式 |
+|---+---+---|
+| 变量/栈/断点/线程 | ~C-c d i~, 右侧面板, ~TAB~ 切换, ~RET~ 跳转 |
+| 求值表达式 | ~C-c d p~, 如 =cm[0].ccok=, =globalGunStateMan()->getChargeAB()= |
+| 监视表达式 | ~C-c d w~, Watch 面板每次停下刷新 |
+| 原始内存 | ~C-c d x~, 输入 =&cm[0]=; ~C-x ]~/~C-x [~ 翻页 |
+
+**hex 内存缓冲区可写**: ~C-x C-s~ 会把改动写回目标内存, 危险, 只读时别按.
+
+* 7.0.0 手动调用 C++ 成员函数(gdb 高级技巧)
+
+1. 先停住(~C-c d P~);
+2. 取对象地址: ~C-c d p~ 求值 =this= → =(对象名称 * const) 0xaae12210=
+3. 调用: ~C-c d p~ 求值 =((对象名称 *)0xaae12210)->onSelectedGunId(1)=
+
+**注意**:
+- 函数里**不能有会命中的断点**, 否则 gdb 会中止调用, 需先 disable 相关断点;
+- 真正在设备上执行, 会有副作用(改状态/切界面/动串口), 可能死锁;
+- 构造函数不能直接调用;
+- 地址是 ASLR 后的, 进程重启就变.
+
+* 8.0.0 结束调试
+
+| 操作 | 效果 |
+|---+---+---|
+| ~C-c d k~ | 杀远端进程 + 断开 |
+| ~C-c d q~ | 收尾并清 dape 缓冲区(同样走 terminate) |
+| ~M-x dape-disconnect-quit~ | **只断开, 程序继续在设备上跑** |
+
+日志 =Server exited with status 9= 是 jsonrpc 报告 gdb adapter 被 SIGKILL(dape 关闭会话时强杀), 正常现象.
+
+* 9.0.0 排错速查
+
+| 现象 | 原因 / 解决 |
+|---+---+---|
+| ~Failed to set breakpoints ...; notStopped~ | 运行中下断点; 先 ~C-c d P~ |
+| 断点形同虚设 | launch 模式 GDB bug 32090; 靠 =defer-launch-attach t= |
+| ~Cannot execute ... while running~ | 程序在跑; 要停下就 pause |
+| ~No source file named ...~ | 路径映射缺失, 或二进制与源码不匹配 |
+| ~Undefined command: ""~ | REPL 里按了空回车, 忽略 |
+| ~Evaluation ... will be abandoned~ | gdb 调函数期间命中断点; 先 disable |
+| ~Attached~ 后设备界面冻住 | attach 停住了程序, ~C-c d c~ 才继续 |
+| 连不上 / Address already in use | gdbserver 没起, 或已被别人连 |
+| 断点行号偏移 | 本地二进制和设备上的不是同一次构建(对比 md5) |
+
+* 10.0.0 参见
+
+- ~M-x find-library RET dape~
+- 模块 README: modules/tools/dape/README.zh.org

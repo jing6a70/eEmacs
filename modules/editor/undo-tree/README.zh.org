@@ -5,57 +5,12 @@ English version: [[file:README.org][README.org]].
 装配模块: ~modules/editor/undo-tree/config.el~ —— undo-tree 0.8.2(MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*undo-tree* 把线性的撤销历史组织成树: 撤销后继续编辑会长出新分支, 被撤销的分支不再丢失
-—— 这正是 Emacs 原生 undo"难用但强大"的症结: 原生系统允许恢复任意状态, 但 redo 会丢状态,
-undo-tree 保住这份数据再给出树状视图(~C-x u~), 在分支间可视化切换.
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(undo-tree) | ~M-x customize-group RET undo-tree~ |
+| 函数文档 | ~C-h f undo-tree-visualize~ |
+| 变量文档 | ~C-h v undo-tree-auto-save-history~ |
+| 源码(undo-tree) | ~M-x find-library RET undo-tree~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/editor/undo-tree/config.el~ 里注释掉对应条目, 重启 Emacs.
-"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
-~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 undo-tree
-
-摘自 ~modules/editor/undo-tree/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package undo-tree
-  :ensure t
-  :init (global-undo-tree-mode 1)
-  :custom
-  (undo-tree-auto-save-history nil))
-#+END_SRC
-
-| 变量                          | 设定值             | 默认 | 简述                                                                                          |
-|-------------------------------+--------------------+------+-----------------------------------------------------------------------------------------------|
-| ~global-undo-tree-mode~       | 开                 | 关   | 所有缓冲区启用撤销树                                                                          |
-| ~undo-tree-auto-save-history~ | =nil=              | =t=  | 默认会在每个编辑过的文件旁生成 =.文件名.~undo-tree~= 历史文件; 关闭后撤销历史只存当前会话     |
-| 容量 ~undo-tree-limit~ 等     | 默认 80M/120M/360M | 同左 | 开启后接管 buffer 的 =undo-limit=, modules/config/edit/config.el 因此不设容量(设了也不起作用) |
-
-* 3.0.0 常用命令
-
-| 函数                     | 功能说明                        |
-|--------------------------+---------------------------------|
-| ~undo-tree-undo~         | 撤销(~C-/~)                     |
-| ~undo-tree-redo~         | 重做(~M-_~, 数字参数为重复次数) |
-| ~undo-tree-visualize~    | 打开撤销树可视化缓冲区(~C-x u~) |
-| ~undo-tree-save-history~ | 把当前撤销历史存盘              |
-
-* 4.0.0 主要功能
-
-| 功能         | 说明                            |
-|--------------+---------------------------------|
-| 树状撤销     | 撤销后编辑长新分支, 老分支不丢  |
-| 可视化       | ~C-x u~ 里在时间线/分支间切换   |
-| 会话内大容量 | 默认 80M 撤销上限, 深历史不裁剪 |
-
-* 5.0.0 参见
-
-- undo-tree: https://melpa.org/#/undo-tree;
-- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
-- 模块本体: ~modules/editor/undo-tree/config.el~.

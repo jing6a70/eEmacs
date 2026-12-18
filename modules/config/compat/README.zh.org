@@ -4,6 +4,15 @@ English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/config/compat/config.el~ —— 跨版本补丁.
 
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(compat) | ~M-x customize-group RET compat~ |
+| 函数文档 | ~C-h f version<~ |
+| 变量文档 | ~C-h v Buffer-menu-show-internal~ |
+| 源码(compat) | ~M-x find-library RET compat~ |
+
 * 1.0.0 简介
 
 第三方包比内置库新时需要的补丁, 每条写清来由和失效条件.

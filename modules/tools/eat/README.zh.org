@@ -5,58 +5,13 @@ English version: [[file:README.org][README.org]].
 装配模块: ~modules/tools/eat/config.el~ —— eat 0.9.4(MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*eat*(Emulate A Terminal)是纯 Elisp 实现的终端模拟器, 比 Term 快三倍以上,
-能跑全屏 TUI 程序(opencode 等). 注意 =M-x shell= / eshell 是行模式 shell,
-不是终端, 跑 TUI 会出现控制序列乱码 —— 全屏程序请用 eat. TERM 由
-~eat-term-name~ 按显示能力自动选择(eat-truecolor / eat-256color ...), 别手动设 dumb.
+| 来源 | 怎么打开 |
+|---+---|
+| info 手册(eat) | ~M-x info RET m eat~ |
+| 选项面板(eat) | ~M-x customize-group RET eat~ |
+| 函数文档 | ~C-h f eat~ |
+| 变量文档 | ~C-h v eat-term-name~ |
+| 源码(eat) | ~M-x find-library RET eat~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/tools/eat/config.el~ 里注释掉对应条目, 重启 Emacs.
-表里只写简述, 详细语义按 ~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 eat
-
-摘自 ~modules/tools/eat/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package eat
-  :ensure t
-  :commands (eat eat-project eat-project-other-window))
-
-(with-eval-after-load 'project
-  (keymap-set project-prefix-map "t" #'eat-project))
-#+END_SRC
-
-| 变量            | 设定值        | 默认       | 简述                                    |
-|-----------------+---------------+------------+-----------------------------------------|
-| ~:commands~     | 三个入口命令  | 立即加载   | 首次调用才真正加载 eat                  |
-| ~C-x p t~       | ~eat-project~ | 未绑       | 工程根目录开终端(project-prefix-map 内) |
-| ~eat-term-name~ | 未改          | 按显示能力 | TERM 类型自动选择                       |
-
-* 3.0.0 常用命令
-
-| 函数                       | 功能说明                      |
-|----------------------------+-------------------------------|
-| ~eat~                      | 在当前窗口新开一个 eat 终端   |
-| ~eat-project~              | 在工程根目录开终端(~C-x p t~) |
-| ~eat-project-other-window~ | 同上, 另开窗口                |
-| ~eat-other-window~         | 另开窗口新终端                |
-
-* 4.0.0 主要功能
-
-| 功能     | 说明                                              |
-|----------+---------------------------------------------------|
-| 真·终端  | 光标定位/清屏等控制序列完整支持, TUI 程序正常渲染 |
-| 纯 Elisp | 无外部依赖, 比 Term 快三倍以上                    |
-| 工程入口 | ~C-x p t~ 在工程根开终端                          |
-
-* 5.0.0 参见
-
-- eat: https://codeberg.org/akib/emacs-eat;
-- ~C-h v <变量名>~ 查各选项语义;
-- 模块本体: ~modules/tools/eat/config.el~.

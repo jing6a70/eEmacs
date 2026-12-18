@@ -5,69 +5,12 @@ English version: [[file:README.org][README.org]].
 装配模块: ~modules/display/dashboard/config.el~ —— dashboard 20260809(MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*dashboard* 是可扩展的 Emacs 启动页: 最近工程 / 最近文件 / 书签分区显示.
-本配置让工程区块直接复用 project.el 的历史(~project-list-file~, Emacs 31 起
-叫 =projects.eld=, 内容是本机绝对路径, 已 gitignore, 按机器各自维护),
-与 ~C-x p p~ 、treemacs 的工程清单共用同一份.
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(dashboard) | ~M-x customize-group RET dashboard~ |
+| 函数文档 | ~C-h f dashboard-open~ |
+| 变量文档 | ~C-h v dashboard-items~ |
+| 源码(dashboard) | ~M-x find-library RET dashboard~ |
 
-工程区块要有内容, 先得让工程进历史: 在工程里 =M-x project-remember-project=,
-或 =M-x project-remember-projects-under RET ~/Desktop RET= 批量登记.
-
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/display/dashboard/config.el~ 里注释掉对应条目, 重启 Emacs.
-"出厂默认"均实测自 ~standard-value~; 表里只写简述, 详细语义按
-~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 dashboard
-
-摘自 ~modules/display/dashboard/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package dashboard
-  :ensure t
-  :init
-  (setq dashboard-items '((projects . 10)
-                          (recents . 5)
-                          (bookmarks . 3))
-        dashboard-projects-backend 'project-el
-        dashboard-startup-banner 'logo
-        dashboard-center-content t)
-  :config
-  (dashboard-setup-startup-hook))
-#+END_SRC
-
-| 变量                           | 设定值                 | 默认                  | 简述                                                |
-|--------------------------------+------------------------+-----------------------+-----------------------------------------------------|
-| ~dashboard-items~              | 工程10 / 最近5 / 书签3 | 最近5 / 书签5 / 日程5 | 显示哪些区块、各多少条                              |
-| ~dashboard-projects-backend~   | ='project-el=          | ='project-el=         | 工程来源 = project.el(与默认一致, 显式写出便于对照) |
-| ~dashboard-startup-banner~     | ='logo=                | ='official=           | 显示 Emacs logo, 不用 ascii art                     |
-| ~dashboard-center-content~     | =t=                    | =nil=                 | 内容居中                                            |
-| ~dashboard-setup-startup-hook~ | 已挂                   | 未挂                  | 只在**不带文件参数**启动时显示欢迎页                |
-
-* 3.0.0 常用命令
-
-| 函数                         | 功能说明                 |
-|------------------------------+--------------------------|
-| ~dashboard-open~             | 打开(或刷新)dashboard 页 |
-| ~dashboard-refresh-buffer~   | 同上, 刷新当前页         |
-| ~dashboard-next-section~     | 跳到下一区块             |
-| ~dashboard-previous-section~ | 跳到上一区块             |
-
-* 4.0.0 主要功能
-
-| 功能       | 说明                                                    |
-|------------+---------------------------------------------------------|
-| 启动欢迎页 | 无文件参数启动时显示                                    |
-| 工程速达   | 最近 10 个工程一键进入, 清单与 project.el/treemacs 同源 |
-| 最近文件   | recentf 历史, 点选即开                                  |
-
-* 5.0.0 参见
-
-- dashboard: https://github.com/emacs-dashboard/emacs-dashboard;
-- ~C-h v <变量名>~ —— 本文"出厂默认"均取自 ~standard-value~ 实测;
-- 模块本体: ~modules/display/dashboard/config.el~.

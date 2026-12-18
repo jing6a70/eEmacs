@@ -6,92 +6,12 @@ English version: [[file:README.org][README.org]].
 深入用法见 docs/eglot.md.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-- *clangd*: C/C++/ObjC 的 LSP server, 经 eglot 接管 buffer; Emacs 29 起内置已映射 clangd,
-  本模块显式注册并加 =--background-index=: 打开工程里任意一个文件, clangd 就按
-  =compile_commands.json= 建全工程后台索引(写到 =~/.cache/clangd/index=),
-  跳转/引用/F4 不需要先打开目标文件; ccls 保留为备选.
-- 工程根由 eglot/project.el 推断(=.git=、=compile_commands.json= 等);
-  clangd 自己的参数优先写在工程根的 =.clangd= 里.
-- clangd 不在 PATH 时只在 =*Warnings*= 里提示, 不阻断打开文件.
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(clangd) | ~M-x customize-group RET clangd~ |
+| 函数文档 | ~C-h f eeq/eglot-switch-header~ |
+| 变量文档 | ~C-h v eglot-server-programs~ |
+| 源码(clangd) | ~M-x find-library RET clangd~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/lang/cc/config.el~ 里注释掉对应条目, 重启 Emacs.
-表里只写简述, 详细语义按 ~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 启动装配
-
-摘自 ~modules/lang/cc/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(eeq/load-module 'lsp)
-
-(defun eeq/clangd-start ()
-  "Start Eglot with clangd for the current C/C++ buffer if it is installed."
-  (eeq/eglot-ensure-with-server "clangd" "安装: sudo apt install clangd"))
-
-(add-hook 'c-mode-hook #'eeq/clangd-start)
-(add-hook 'c++-mode-hook #'eeq/clangd-start)
-(add-hook 'objc-mode-hook #'eeq/clangd-start)
-
-(with-eval-after-load 'eglot
-  (add-to-list 'eglot-server-programs
-               (cons '(c-mode c-ts-mode c++-mode c++-ts-mode objc-mode)
-                     (eglot-alternatives '(("clangd" "--background-index")
-                                           "ccls")))))
-#+END_SRC
-
-| 变量                           | 设定值                         | 默认          | 简述                                                   |
-|--------------------------------+--------------------------------+---------------+--------------------------------------------------------|
-| mode hooks                     | c/c++/objc + ts 变体           | 无            | 打开 C 家族文件即确保 clangd                           |
-| ~eglot-server-programs~        | clangd 加 =--background-index= | clangd 裸命令 | 全工程后台索引; 用 ~eglot-alternatives~ 保留 ccls 备选 |
-| ~eeq/eglot-ensure-with-server~ | 复用 lsp 模块                  | 无            | server 不在 PATH 只警告, 不阻断                        |
-
-** 2.2.0 头文件与源文件切换
-
-#+BEGIN_SRC emacs-lisp
-(defconst eeq/cc-source-extensions '("c" "cc" "cpp" "cxx" "m" "mm"))
-(defconst eeq/cc-header-extensions '("h" "hh" "hpp" "hxx" "inl" "inc"))
-...
-(defun eeq/eglot-switch-header () ...)
-
-(with-eval-after-load 'cc-mode
-  (dolist (map '(c-mode-map c++-mode-map objc-mode-map))
-    (keymap-set (symbol-value map) "<f4>" #'eeq/eglot-switch-header)
-    (keymap-set (symbol-value map) "C-c ." #'xref-find-definitions)))
-
-(keymap-set eeq/eglot-view-keymap "." #'eeq/eglot-switch-header)
-#+END_SRC
-
-| 变量                | 设定值                    | 默认          | 简述                                                                                     |
-|---------------------+---------------------------+---------------+------------------------------------------------------------------------------------------|
-| ~F4~ / ~C-c l .~    | ~eeq/eglot-switch-header~ | 未绑          | 优先 clangd 的 =switchSourceHeader=(靠工程索引); 失败按同名换扩展名在当前目录/全工程搜索 |
-| ~C-c .~(C 家族 map) | ~xref-find-definitions~   | ~c-set-style~ | 跳定义, 让位 cc-mode 默认                                                                |
-
-* 3.0.0 常用命令
-
-| 函数                      | 功能说明                                                                 |
-|---------------------------+--------------------------------------------------------------------------|
-| ~eeq/eglot-switch-header~ | 头文件 <-> 源文件(~F4~ 或 ~C-c l .~, 仅 C 家族 buffer)                   |
-| ~eeq/clangd-start~        | hook 函数: clangd 存在才 =eglot-ensure=(非交互, 排错时可 ~M-x~ 手动评估) |
-
-其余命令(跳定义/引用/改名/诊断)由 lsp 模块提供, 见 [[file:../lsp/README.zh.org][lang/lsp 的 3.0.0]].
-
-* 4.0.0 主要功能
-
-| 功能        | 说明                                |
-|-------------+-------------------------------------|
-| 全工程索引  | 一个文件打开即可全仓跳转/引用       |
-| 头源互切    | F4 一键, clangd 索引优先            |
-| server 容错 | clangd 缺失只警告, 其他语言不受影响 |
-
-* 5.0.0 参见
-
-- clangd: https://clangd.llvm.org/;
-- 通用 LSP 层: [[file:../lsp/README.zh.org][lang/lsp]]; 深入用法: [[file:../../docs/eglot.md][docs/eglot.md]];
-- ~C-h v <变量名>~ 查各选项语义;
-- 模块本体: ~modules/lang/cc/config.el~.

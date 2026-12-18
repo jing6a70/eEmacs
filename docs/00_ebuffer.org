@@ -1,0 +1,133 @@
+#+TITLE: Emacs 缓冲区常用操作
+
+> 覆盖日常 buffer 操作、buffer-menu 的使用方法, 以及相关的内置库说明.
+> 模块装配见 ~modules/config/view/config.el~(display 相关)和 ~modules/config/edit/config.el~(编辑相关).
+
+* 1.0.0 缓冲区基础
+
+** 1.1.0 什么是缓冲区
+
+Emacs 里所有内容都住在 buffer 里: 文件、shell 输出、帮助页面、目录列表.
+打开文件 = 把文件内容读进一个 buffer; 保存 = 把 buffer 内容写回文件.
+
+一个 buffer 有三个状态位:
+
+| 状态      | mode line 显示 | 含义                  |
+|-----------+----------------+-----------------------|
+| modified  | =**=           | buffer 有未保存的改动 |
+| read-only | =%%= 或 =%=    | 只读, 输入不进去      |
+| normal    | =--=           | 正常可编辑            |
+|           |                |                       |
+
+** 1.2.0 日常操作(高频)
+
+| 键                  | 函数                | 作用                                               |
+|---------------------+---------------------+----------------------------------------------------|
+| ~C-x b~             | consult-buffer      | 切换/新建 buffer(你配了 consult, 含书签和最近文件) |
+| ~C-x k~             | kill-current-buffer | 关当前 buffer(Emacs 28+ 默认, 不再问哪个)          |
+| ~C-x C-s~           | save-buffer         | 保存当前 buffer                                    |
+| ~C-x s~             | save-some-buffers   | 保存全部有改动的 buffer(逐个问)                    |
+| ~C-x C-w~           | write-file          | 另存为(改名/换路径)                                |
+| ~C-x C-q~           | read-only-mode      | 切换只读(编辑正在看的东西时方便)                   |
+| ~M-x revert-buffer~ | revert-buffer       | 放弃 buffer 改动, 重读文件内容                     |
+
+** 1.3.0 批量操作(低频但有用)
+
+| 操作          | 命令                                                     |
+|---------------+----------------------------------------------------------|
+| 关所有 buffer | ~M-x kill-all-buffers~ 不存在, 用 ~C-x C-b~ 进列表后 ~x~ |
+| 关除了当前的  | ~M-x kill-other-buffers~ 不存在, 用列表标记              |
+| 按 mode 关    | 列表里 ~=% m~ 标记某种 mode, ~x~ 执行                    |
+
+* 2.0.0 buffer-menu(默认 ~C-x C-b~)
+
+** 2.1.0 打开
+
+~C-x C-b~ 运行 =list-buffers=(即 buffer-menu), 弹出一个只读列表显示当前所有 buffer.
+
+#+BEGIN_EXAMPLE
+CRM  Buffer                Size  Mode           File
+      *scratch*              123  Lisp Interaction
+ *    init.el               4567  Emacs-Lisp     ~/emacs.d/init.el
+ %    README.md             890  Markdown       ~/emacs.d/README.md
+#+END_EXAMPLE
+
+第一列三个字符:
+
+| 列 | 字符 | 含义                     |
+|----+------+--------------------------|
+| C  | =.=  | 光标所在的行             |
+| R  | =%=  | read-only                |
+| M  | =*=  | modified(有未保存改动)   |
+|    | =~=  | 关联了文件但文件不存在了 |
+
+** 2.2.0 buffer-menu 里的键位
+
+这是一个特制的 major mode(=Buffer-menu-mode=), 键位和 dired 类似:
+
+| 键    | 作用                              |
+|-------+-----------------------------------|
+| ~d~   | 标记当前行, 准备删除              |
+| ~s~   | 标记当前行, 准备保存              |
+| ~x~   | **执行所有标记操作**(删除/保存)   |
+| ~u~   | 取消当前行标记                    |
+| ~DEL~ | 取消上一行标记并上移              |
+| ~RET~ | 打开光标处 buffer(替换当前窗口)   |
+| ~o~   | 在另一个窗口打开                  |
+| ~q~   | 退出列表                          |
+| ~g~   | 刷新列表                          |
+| ~m~   | 标记"显示"(用 ~v~ 批量打开标记的) |
+| ~v~   | 打开所有标记"显示"的 buffer       |
+| ~1~   | 用整个 frame 打开                 |
+| ~2~   | 上下两个窗口打开                  |
+| ~t~   | 切换只读标记                      |
+| ~b~   | 标记 buffer(配合 ~x~ 使用)        |
+
+** 2.3.0 典型场景
+
+*** 关多个 buffer
+
+#+BEGIN_EXAMPLE
+1. C-x C-b          → 打开列表
+2. 光标移到要关的行, 按 d (标记删除)
+3. d d d ...        → 标记多个
+4. x                → 一起关掉
+5. q                → 退出列表
+#+END_EXAMPLE
+
+*** 保存多个 buffer
+
+#+BEGIN_EXAMPLE
+1. C-x C-b
+2. s s s ...        → 标记保存
+3. x                → 一起保存
+#+END_EXAMPLE
+
+* 3.0.0 自动化(你配置里已生效的)
+
+| 配置                      | 来源        | 效果                                                  |
+|---------------------------+-------------+-------------------------------------------------------|
+| ~global-auto-revert-mode~ | config/view | 文件被外部修改后 buffer 自动重载                      |
+| ~recentf-mode~            | config/edit | 最近打开的文件记录在 ~/.emacs.d/recentf               |
+| ~save-place-mode~         | config/edit | 每个 buffer 记住上次光标位置                          |
+| ~savehist-mode~           | config/edit | minibuffer 历史跨会话保留                             |
+| ~ uniquify ~              | 内置默认    | 同名文件 buffer 名自动带目录区分(如 =init.el<emacs>=) |
+
+* 4.0.0 ibuffer(可选替代, 你当前未启用)
+
+ibuffer 是增强版 buffer-menu, 支持分组/过滤/按 mode 批量操作.
+如果以后觉得默认列表不够用, 在任意模块里加:
+
+#+BEGIN_SRC emacs-lisp
+(global-set-key (kbd "C-x C-b") #'ibuffer)
+#+END_SRC
+
+你之前试过然后去掉了; 需要时随时加回来.
+
+* 5.0.0 参见
+
+- 内置库: =files.el=(buffer 基础操作)、=buff-menu.el=(buffer-menu)
+- ~C-h f list-buffers~: 该命令的 docstring
+- ~M-x find-library RET buff-menu~: 源码
+- Emacs 手册: ~M-x info RET m emacs RET m Buffers~(整章讲 buffer)
+- ~M-x info RET m emacs RET m Several Buffers~(讲 =C-x C-b= 列表操作)

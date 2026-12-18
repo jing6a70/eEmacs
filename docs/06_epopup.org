@@ -1,0 +1,79 @@
+#+TITLE: Emacs 行内补全(corfu 弹窗)
+
+> 前置: [[file:05_ecomplete.org][05_ecomplete]](minibuffer 补全).
+> minibuffer 管"选一个东西", corfu 管"在 buffer 里写代码时的候选弹窗".
+> 配置来源: ~modules/completion/corfu/config.el~.
+
+* 1.0.0 两层补全的分工
+
+| 层 | 场景 | 你配的 |
+|---+---+---|
+| minibuffer | ~M-x~ / ~C-x b~ / ~C-x C-f~ | vertico + orderless |
+| **行内** | 写代码时弹出候选 | **corfu** + cape |
+
+两层完全独立, 各管各的.
+
+* 2.0.0 怎么触发
+
+你配了 =corfu-auto t=: **停手 0.25 秒自动弹**, 不用按任何键.
+
+| 条件 | 值 | 说明 |
+|---+---+---|
+| 最少字符数 | 2 | 输到第 2 个字符才弹(不是每个字母都弹) |
+| 延迟 | 0.25 秒 | 停下来才弹(不是边打边弹) |
+| TAB | 缩进 | TAB **不是**补全! 弹窗靠自动触发 |
+
+* 3.0.0 弹窗里的键
+
+| 键 | 作用 |
+|---+---+---|
+| ~TAB~ | 补全公共前缀(所有候选共有的部分) |
+| ~RET~ | 插入当前选中候选 |
+| ~↓~ / ~↑~ | 上下移 |
+| ~M-n~ / ~M-p~ | 同上(键盘友好) |
+| ~C-g~ | 关弹窗 |
+| ~M-h~ | 看当前候选的文档(popupinfo) |
+| ~M-g~ | 跳到候选定义处 |
+
+* 4.0.0 候选从哪来(四层优先级)
+
+按深度排, 小的先命中:
+
+| 深度 | 来源 | 什么时候有 |
+|---+---+---|
+| 0 | LSP(clangd) | eglot 接管 buffer 时 |
+| 50 | yasnippet 片段 | 有匹配的片段时 |
+| 80 | cape-file(路径) | 输路径时(如 ~#include "~ 后面) |
+| 90 | cape-dabbrev(本 buffer 词) | buffer 里出现过的词 |
+
+只挂在 ~prog-mode~ / ~text-mode~ / ~org-mode~ 里.
+
+**preselect 语义**(别乱改):
+=corfu-preselect= 默认 ='valid=, =corfu-preview-current= 默认 ='insert=——
+第一候选预选, 继续输入时把当前候选插入预览, ~RET~/~TAB~ 才有"补全到候选"的手感.
+改成 ='prompt= + =nil= 会让 ~RET~ 只接受你打的字, 看起来像"补全失效".
+
+**两个隐藏键**:
+
+| 键 | 作用 |
+|---+---+---|
+| ~M-SPC~ | 插入分隔符(如路径里的 =/=) |
+| ~C-M-i~ | 手动展开(=corfu-expand=) |
+
+不想自动弹: ~(setq corfu-auto nil)~, 改用 ~M-x completion-at-point~ 或 ~C-M-i~ 手动触发.
+
+* 5.0.0 排错速查
+
+| 现象 | 原因 / 解决 |
+|---+---+---|
+| 完全不弹窗 | 只打了 1 个字符(prefix 2); 或 =global-corfu-mode= 没开; 或无 CAPF 来源 |
+| C/C++ 里没候选 | clangd 没启动(LSP 未接管), 只剩 cape 的路径/dabbrev |
+| 弹窗卡顿 | =auto-prefix= 提到 3, =auto-delay= 提到 0.5, 或关 =corfu-auto= |
+| 文件路径候选太吵 | 从 =eeq/corfu-add-backends= 里去掉 =cape-file= |
+| 和 vertico 冲突吗 | 不冲突: vertico 管 minibuffer, corfu 管 buffer 内 |
+
+* 6.0.0 参见
+
+- ~M-x find-library RET corfu~
+- ~M-x find-library RET cape~
+- 模块 README: modules/completion/corfu/README.zh.org

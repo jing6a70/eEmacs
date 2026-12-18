@@ -1,0 +1,68 @@
+#+TITLE: Emacs 窗口操作
+
+> 前置: [[file:00_ebuffer.org][00_ebuffer]](缓冲区基础).
+> 窗口 = frame 里的一个"视口", 用来显示 buffer. 多个窗口可以显示同一个 buffer, 也可以各显示各的.
+> 配置来源: ~modules/config/view/config.el~(winner-mode / windmove).
+
+* 1.0.0 概念
+
+frame 是屏幕上的一个 Emacs 窗口(操作系统意义上的); **window** 是 frame 内的一个分割区域.
+每个 window 显示一个 buffer.
+
+#+BEGIN_EXAMPLE
+┌─────────────────────────┐
+│  Frame (操作系统窗口)      │
+│  ┌──────────┬──────────┐ │
+│  │ Window A │ Window B │ │
+│  │ (init.el)│ (foo.c)   │ │
+│  └──────────┴──────────┘ │
+│  ┌──────────────────────┐ │
+│  │ Window C (*scratch*) │ │
+│  └──────────────────────┘ │
+└─────────────────────────┘
+#+END_EXAMPLE
+
+* 2.0.0 日常操作
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-x 2~ | split-window-below | 上下分 |
+| ~C-x 3~ | split-window-right | 左右分 |
+| ~C-x 1~ | delete-other-windows | 只留当前 |
+| ~C-x 0~ | delete-window | 关当前窗口(buffer 还活着) |
+| ~C-x o~ | other-window | 光标跳下一个窗口 |
+| ~Shift+→~ | windmove-right | 光标跳右窗口 |
+| ~Shift+←~ | windmove-left | 光标跳左窗口 |
+| ~Shift+↑~ | windmove-up | 光标跳上窗口 |
+| ~Shift+↓~ | windmove-down | 光标跳下窗口 |
+| ~C-c ←~ | winner-undo | **撤销**刚才的窗口布局变化 |
+| ~C-c →~ | winner-redo | **重做**窗口布局 |
+
+**推荐肌肉记忆**: 用 ~Shift+方向键~ 代替 ~C-x o~——快得多,不用记"下一个是哪个方向".
+
+* 3.0.0 布局撤销(winner-mode)
+
+你配了 =winner-mode=, 它记住每一步窗口布局:
+
+#+BEGIN_EXAMPLE
+1. C-x 2 C-x 3      → 分了一堆
+2. C-x 1            → 全关了, 只剩一个
+3. C-c ←            → 恢复到分了一堆的样子!
+4. C-c →            → 再回到只剩一个
+#+END_EXAMPLE
+
+没有 winner 你就只能重新分; 有了它, 窗口布局随便试, 随时后悔.
+
+* 4.0.0 与 buffer 的关系
+
+| 操作 | 效果 |
+|---+---+---|
+| ~C-x 0~ | 关**窗口**, buffer 还在 ~C-x b~ 里 |
+| ~C-x k~ | 关**buffer**, 显示它的窗口自动显示别的 buffer |
+| 两个窗口显示同一 buffer | 改一处, 两处同步变(buffer 是共享内容) |
+
+* 5.0.0 参见
+
+- ~M-x info RET m emacs RET m Windows~(Emacs 手册 Windows 章)
+- ~C-h f winner-mode~(布局撤销的原理)
+- ~M-x find-library RET windmove~(源码)

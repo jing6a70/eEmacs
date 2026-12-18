@@ -5,62 +5,12 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 Assembly module: ~modules/config/view/config.el~.  Pure display behavior;
 the minibuffer completion UI belongs to modules/completion/vertico.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-Frame-level display: no splash screen, no bell, bar cursor, near-edge
-scrolling, line numbers, column and current-function in the mode line,
-window undo (winner) and Shift-arrow switching, dialog boxes off, and
-auto-reverting of externally changed files.
+| Source | How to open |
+|---+---|
+| Customize (winner) | ~M-x customize-group RET winner~ |
+| Any function | ~C-h f winner-undo~ |
+| Any variable | ~C-h v scroll-conservatively~ |
+| Source (winner) | ~M-x find-library RET winner~ |
 
-* 2.0.0 Configuration reference
-
-#+BEGIN_SRC emacs-lisp
-(setq inhibit-splash-screen t)
-(setq initial-scratch-message nil)
-(setq ring-bell-function 'ignore)
-(setq-default cursor-type 'bar)
-(setq cursor-in-non-selected-windows nil)
-(blink-cursor-mode -1)
-(setq scroll-conservatively 101)
-(setq scroll-margin 2)
-(column-number-mode 1)
-(which-function-mode 1)
-(winner-mode 1)
-(windmove-default-keybindings)
-(setq use-dialog-box nil)
-(global-auto-revert-mode 1)
-(setq auto-revert-avoid-polling t)
-(setq auto-revert-verbose t)
-(when (version<= "26.1" emacs-version)
-  (global-display-line-numbers-mode t))
-(when (version<= "28.1" emacs-version)
-  (setq read-extended-command-predicate
-        #'command-completion-default-include-p))
-(when (version<= "29.1" emacs-version)
-  (pixel-scroll-precision-mode 1))
-#+END_SRC
-
-| Variable                           | Value      | Default | Brief                                        |
-|------------------------------------+------------+---------+----------------------------------------------|
-| ~inhibit-splash-screen~            | =t=        | =nil=   | skip the startup screen                      |
-| ~ring-bell-function~               | ='ignore=  | =ding=  | silent Emacs                                 |
-| ~cursor-type~                      | ='bar=     | ='box=  | bar cursor                                   |
-| ~scroll-conservatively~            | =101=      | =0=     | jump minimally when scrolling                |
-| ~scroll-margin~                    | =2=        | =0=     | keep 2 lines above/below point               |
-| ~winner-mode~                      | on         | off     | ~C-c <left>/<right>~ undo/redo window layout |
-| ~use-dialog-box~                   | =nil=      | =t=     | dialogs go to the minibuffer                 |
-| ~global-auto-revert-mode~          | on         | off     | reload externally changed files              |
-| ~global-display-line-numbers-mode~ | on         | off     | line numbers everywhere                      |
-| ~pixel-scroll-precision-mode~      | on (29.1+) | off     | pixel-level smooth scrolling                 |
-
-* 3.0.0 Frequently used commands
-
-| Command       | Description                        |
-|---------------+------------------------------------|
-| ~winner-undo~ | Undo window layout (~C-c <left>~)  |
-| ~winner-redo~ | Redo window layout (~C-c <right>~) |
-
-* 5.0.0 See also
-
-- The module: ~modules/config/view/config.el~.
-- Architecture: [[file:../../../docs/config.md][docs/config.md]].

@@ -6,6 +6,15 @@ English version: [[file:README.org][README.org]].
 片段候选由 corfu 模块里的 yasnippet-capf 呈现到弹窗.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(yasnippet) | ~M-x customize-group RET yasnippet~ |
+| 函数文档 | ~C-h f yas-expand~ |
+| 变量文档 | ~C-h v yas-snippet-dirs~ |
+| 源码(yasnippet) | ~M-x find-library RET yasnippet~ |
+
 * 1.0.0 简介
 
 - *yasnippet*: 模板系统: 输入缩写, 展开成带跳转字段的代码骨架; TAB 仍留给缩进, 展开走 =C-c y=.

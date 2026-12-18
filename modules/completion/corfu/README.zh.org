@@ -6,6 +6,15 @@ English version: [[file:README.org][README.org]].
 匹配引擎与排序在 vertico 模块, 本模块只管缓冲区内弹窗与后备候选.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(corfu) | ~M-x customize-group RET corfu~ |
+| 函数文档 | ~C-h f corfu-mode~ |
+| 变量文档 | ~C-h v corfu-auto~ |
+| 源码(corfu) | ~M-x find-library RET corfu~ |
+
 * 1.0.0 简介
 
 - *corfu*: 缓冲区内的小型补全弹窗, 光标上/下方列出候选, 是 Vertico(minibuffer 侧)的对应物.

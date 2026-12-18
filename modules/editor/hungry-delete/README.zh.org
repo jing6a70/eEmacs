@@ -5,54 +5,12 @@ English version: [[file:README.org][README.org]].
 装配模块: ~modules/editor/hungry-delete/config.el~ —— hungry-delete 20210409(MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*hungry-delete* 把 cc-mode 的"连删空白"抽成全局 minor mode: 光标前/后有连续空白
-(空格、TAB、换行等)时, 一次 =DEL= 删掉整段, 否则退化为删一个字符. 有选区时优先删选区,
-矩形标记走原生删除, 模式行显示 =h=.
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(hungry-delete) | ~M-x customize-group RET hungry-delete~ |
+| 函数文档 | ~C-h f hungry-delete-backward~ |
+| 变量文档 | ~C-h v hungry-delete-join-reluctantly~ |
+| 源码(hungry-delete) | ~M-x find-library RET hungry-delete~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/editor/hungry-delete/config.el~ 里注释掉对应条目, 重启 Emacs.
-表里只写简述, 详细语义按 ~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 hungry-delete
-
-摘自 ~modules/editor/hungry-delete/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package hungry-delete
-  :ensure t
-  :config
-  (global-hungry-delete-mode 1))
-#+END_SRC
-
-| 变量                        | 设定值                            | 默认 | 简述                                                            |
-|-----------------------------+-----------------------------------+------+-----------------------------------------------------------------|
-| ~global-hungry-delete-mode~ | 开                                | 关   | 所有缓冲区连删空白                                              |
-| 键位接管                    | =[remap delete-backward-char]= 等 | 无   | =DEL= / =C-d= 走连删; =c-mode= 的 =c-electric-backspace= 也在内 |
-| 跳过的 mode                 | help / calc / minibuffer          | 同左 | 这些 mode 不启用连删                                            |
-
-* 3.0.0 常用命令
-
-| 函数                        | 功能说明                           |
-|-----------------------------+------------------------------------|
-| ~hungry-delete-backward~    | 向前连删空白, 没有空白则删一个字符 |
-| ~hungry-delete-forward~     | 向后连删空白                       |
-| ~global-hungry-delete-mode~ | 全局开关                           |
-
-* 4.0.0 主要功能
-
-| 功能     | 说明                                                           |
-|----------+----------------------------------------------------------------|
-| 一次删净 | 连续空格/换行一个键清掉                                        |
-| 选区优先 | 有选区时先删选区, 与 delete-selection-mode 兼容                |
-| 词间留白 | ~hungry-delete-join-reluctantly~ 设 =t= 可在两词间保留一个空格 |
-
-* 5.0.0 参见
-
-- hungry-delete: https://github.com/nflath/hungry-delete;
-- ~C-h v <变量名>~ 查各选项语义;
-- 模块本体: ~modules/editor/hungry-delete/config.el~.

@@ -4,6 +4,15 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/config/compat/config.el~.  Cross-version patches.
 
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (compat) | ~M-x customize-group RET compat~ |
+| Any function | ~C-h f version<~ |
+| Any variable | ~C-h v Buffer-menu-show-internal~ |
+| Source (compat) | ~M-x find-library RET compat~ |
+
 * 1.0.0 Introduction
 
 Patches for when a third-party package is newer than the built-in

@@ -6,33 +6,13 @@ Switch by swapping the comment in init.el's manifest.
 Assembly module: ~modules/config/theme-dracula/config.el~.  The active theme.
 All alternatives are listed in the manifest with the unused ones commented out.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-doom-dracula, from the doom-themes package (MELPA).  No fallback chain:
-if doom-themes is missing, the module fails with a startup warning and
-no theme is applied.
+| Source | How to open |
+|---+---|
+| Info manual (doom-themes) | ~M-x info RET m doom-themes~ |
+| Customize (doom-themes) | ~M-x customize-group RET doom-themes~ |
+| Any function | ~C-h f load-theme~ |
+| Any variable | ~C-h v custom-enabled-themes~ |
+| Source (doom-themes) | ~M-x find-library RET doom-themes~ |
 
-* 2.0.0 Configuration reference
-
-#+BEGIN_SRC emacs-lisp
-(load-theme 'doom-dracula t)
-#+END_SRC
-
-| Theme        | Source              |
-|--------------+---------------------|
-| doom-dracula | doom-themes (MELPA) |
-
-* 3.0.0 Switching themes
-
-Edit init.el's =eeq/module-manifest= config category:
-swap which =theme-<name>= line is commented.
-
-| Alternative      | Theme                | Source              |
-|------------------+----------------------+---------------------|
-| ~theme-doom-one~ | doom-one (dark)      | doom-themes (MELPA) |
-| ~theme-modus~    | modus-vivendi-tinted | Emacs 29+ built-in  |
-| ~theme-tsdh~     | tsdh-dark            | zero dependency     |
-
-* 5.0.0 See also
-
-- The module: ~modules/config/theme-dracula/config.el~.

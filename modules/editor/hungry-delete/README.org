@@ -7,58 +7,12 @@ Assembly module: ~modules/editor/hungry-delete/config.el~ -- hungry-delete
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-*hungry-delete* borrows cc-mode's hungry deletion into a global minor mode:
-with whitespace (spaces, TABs, newlines) before or after the point, one =DEL=
-removes the whole run; otherwise it deletes a single character.  An active
-region wins over the run; rectangles fall back to native deletion; the
-mode line shows =h=.
+| Source | How to open |
+|---+---|
+| Customize (hungry-delete) | ~M-x customize-group RET hungry-delete~ |
+| Any function | ~C-h f hungry-delete-backward~ |
+| Any variable | ~C-h v hungry-delete-join-reluctantly~ |
+| Source (hungry-delete) | ~M-x find-library RET hungry-delete~ |
 
-* 2.0.0 Configuration reference
-
-#+BEGIN_QUOTE
-To drop one of these: comment out the matching entry in
-~modules/editor/hungry-delete/config.el~ and restart Emacs.  The table keeps
-only brief descriptions -- full semantics live in the docstrings, reachable
-with ~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
-#+END_QUOTE
-
-** 2.1.0 hungry-delete
-
-From ~modules/editor/hungry-delete/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package hungry-delete
-  :ensure t
-  :config
-  (global-hungry-delete-mode 1))
-#+END_SRC
-
-| Variable                    | Value                               | Default | Brief                                                               |
-|-----------------------------+-------------------------------------+---------+---------------------------------------------------------------------|
-| ~global-hungry-delete-mode~ | on                                  | off     | hungry deletion in every buffer                                     |
-| key takeover                | =[remap delete-backward-char]= etc. | none    | =DEL= / =C-d= go hungry; =c-mode='s =c-electric-backspace= included |
-| excluded modes              | help / calc / minibuffer            | same    | no hungry deletion there                                            |
-
-* 3.0.0 Frequently used commands
-
-| Command                     | Description                                                         |
-|-----------------------------+---------------------------------------------------------------------|
-| ~hungry-delete-backward~    | Delete the preceding character or all preceding whitespace.         |
-| ~hungry-delete-forward~     | Delete the following character, or all of the following whitespace. |
-| ~global-hungry-delete-mode~ | Toggle Hungry-Delete mode in many buffers.                          |
-
-* 4.0.0 Main features
-
-| Feature          | Notes                                                              |
-|------------------+--------------------------------------------------------------------|
-| One-shot cleanup | a whole run of whitespace in one keystroke                         |
-| Region first     | an active region wins; compatible with delete-selection-mode       |
-| Reluctant join   | ~hungry-delete-join-reluctantly~ =t= keeps one space between words |
-
-* 5.0.0 See also
-
-- hungry-delete: https://github.com/nflath/hungry-delete;
-- ~C-h v <variable>~ for any option;
-- The assembly module: ~modules/editor/hungry-delete/config.el~.

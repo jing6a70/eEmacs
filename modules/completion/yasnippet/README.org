@@ -8,6 +8,15 @@ yasnippet-capf (see the corfu module).
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (yasnippet) | ~M-x customize-group RET yasnippet~ |
+| Any function | ~C-h f yas-expand~ |
+| Any variable | ~C-h v yas-snippet-dirs~ |
+| Source (yasnippet) | ~M-x find-library RET yasnippet~ |
+
 * 1.0.0 Introduction
 
 - *yasnippet*: a template system: type an abbreviation, expand it into code

@@ -4,64 +4,12 @@ English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/config/view/config.el~ —— 纯显示行为, minibuffer 补全归 vertico 模块管.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-frame 级显示: 关启动页、关响铃、竖线光标、近边缘滚动、行号、mode-line 显示行列号和当前函数名、
-窗口布局撤销(winner)、Shift+方向键切窗口、弹窗走 minibuffer、文件外部修改自动重载.
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(winner) | ~M-x customize-group RET winner~ |
+| 函数文档 | ~C-h f winner-undo~ |
+| 变量文档 | ~C-h v scroll-conservatively~ |
+| 源码(winner) | ~M-x find-library RET winner~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/config/view/config.el~ 里注释掉对应条目, 重启 Emacs.
-#+END_QUOTE
-
-#+BEGIN_SRC emacs-lisp
-(setq inhibit-splash-screen t)
-(setq initial-scratch-message nil)
-(setq ring-bell-function 'ignore)
-(setq-default cursor-type 'bar)
-(setq cursor-in-non-selected-windows nil)
-(blink-cursor-mode -1)
-(setq scroll-conservatively 101)
-(setq scroll-margin 2)
-(column-number-mode 1)
-(which-function-mode 1)
-(winner-mode 1)
-(windmove-default-keybindings)
-(setq use-dialog-box nil)
-(global-auto-revert-mode 1)
-(setq auto-revert-avoid-polling t)
-(setq auto-revert-verbose t)
-(when (version<= "26.1" emacs-version)
-  (global-display-line-numbers-mode t))
-(when (version<= "28.1" emacs-version)
-  (setq read-extended-command-predicate
-        #'command-completion-default-include-p))
-(when (version<= "29.1" emacs-version)
-  (pixel-scroll-precision-mode 1))
-#+END_SRC
-
-| 变量                               | 设定值    | 默认   | 简述                                   |
-|------------------------------------+-----------+--------+----------------------------------------|
-| ~inhibit-splash-screen~            | =t=       | =nil=  | 跳过启动画面                           |
-| ~ring-bell-function~               | ='ignore= | =ding= | 静音                                   |
-| ~cursor-type~                      | ='bar=    | ='box= | 竖线光标                               |
-| ~scroll-conservatively~            | =101=     | =0=    | 光标近边缘时最小滚动                   |
-| ~scroll-margin~                    | =2=       | =0=    | 上下各留 2 行                          |
-| ~winner-mode~                      | 开        | 关     | ~C-c <left>/<right>~ 撤销/重做窗口布局 |
-| ~use-dialog-box~                   | =nil=     | =t=    | 弹窗走 minibuffer                      |
-| ~global-auto-revert-mode~          | 开        | 关     | 外部修改自动重载                       |
-| ~global-display-line-numbers-mode~ | 开        | 关     | 全局行号                               |
-| ~pixel-scroll-precision-mode~      | 开(29.1+) | 关     | 像素级平滑滚动                         |
-
-* 3.0.0 常用命令
-
-| 函数          | 功能说明                    |
-|---------------+-----------------------------|
-| ~winner-undo~ | 撤销窗口布局(~C-c <left>~)  |
-| ~winner-redo~ | 重做窗口布局(~C-c <right>~) |
-
-* 5.0.0 参见
-
-- 模块本体: ~modules/config/view/config.el~.
-- 架构: [[file:../../../docs/config.md][docs/config.md]].

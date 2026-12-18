@@ -8,99 +8,12 @@ header/source switcher.  In-depth usage lives in docs/eglot.md.
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-- *clangd*: the LSP server for c-mode / c++-mode / objc-mode (and the
-  tree-sitter variants), managed through eglot.  Emacs 29 already maps the
-  C family to clangd; this module registers it explicitly with
-  =--background-index=: opening any one file indexes the whole project
-  through =compile_commands.json= (cached under =~/.cache/clangd/index=), so
-  jumps, references and F4 need no pre-opened target.  ccls stays as fallback.
-- The project root is inferred by eglot/project.el (=.git=,
-  =compile_commands.json=, ...); clangd's own arguments belong in a
-  =.clangd= file at the project root.
-- A missing clangd only warns in =*Warnings*=; opening files is never blocked.
+| Source | How to open |
+|---+---|
+| Customize (clangd) | ~M-x customize-group RET clangd~ |
+| Any function | ~C-h f eeq/eglot-switch-header~ |
+| Any variable | ~C-h v eglot-server-programs~ |
+| Source (clangd) | ~M-x find-library RET clangd~ |
 
-* 2.0.0 Configuration reference
-
-#+BEGIN_QUOTE
-To drop one of these: comment out the matching entry in
-~modules/lang/cc/config.el~ and restart Emacs.  The table keeps only brief
-descriptions -- full semantics live in the docstrings, reachable with
-~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
-#+END_QUOTE
-
-** 2.1.0 Startup wiring
-
-From ~modules/lang/cc/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(eeq/load-module 'lsp)
-
-(defun eeq/clangd-start ()
-  "Start Eglot with clangd for the current C/C++ buffer if it is installed."
-  (eeq/eglot-ensure-with-server "clangd" "安装: sudo apt install clangd"))
-
-(add-hook 'c-mode-hook #'eeq/clangd-start)
-(add-hook 'c++-mode-hook #'eeq/clangd-start)
-(add-hook 'objc-mode-hook #'eeq/clangd-start)
-
-(with-eval-after-load 'eglot
-  (add-to-list 'eglot-server-programs
-               (cons '(c-mode c-ts-mode c++-mode c++-ts-mode objc-mode)
-                     (eglot-alternatives '(("clangd" "--background-index")
-                                           "ccls")))))
-#+END_SRC
-
-| Variable                       | Value                            | Default     | Brief                                                                          |
-|--------------------------------+----------------------------------+-------------+--------------------------------------------------------------------------------|
-| mode hooks                     | c/c++/objc + ts variants         | none        | opening a C-family file ensures clangd                                         |
-| ~eglot-server-programs~        | clangd with =--background-index= | bare clangd | whole-project background indexing; ~eglot-alternatives~ keeps ccls as fallback |
-| ~eeq/eglot-ensure-with-server~ | reused from lsp                  | none        | a server missing from PATH warns, never blocks                                 |
-
-** 2.2.0 Header and source switching
-
-#+BEGIN_SRC emacs-lisp
-(defconst eeq/cc-source-extensions '("c" "cc" "cpp" "cxx" "m" "mm"))
-(defconst eeq/cc-header-extensions '("h" "hh" "hpp" "hxx" "inl" "inc"))
-...
-(defun eeq/eglot-switch-header () ...)
-
-(with-eval-after-load 'cc-mode
-  (dolist (map '(c-mode-map c++-mode-map objc-mode-map))
-    (keymap-set (symbol-value map) "<f4>" #'eeq/eglot-switch-header)
-    (keymap-set (symbol-value map) "C-c ." #'xref-find-definitions)))
-
-(keymap-set eeq/eglot-view-keymap "." #'eeq/eglot-switch-header)
-#+END_SRC
-
-| Variable                | Value                     | Default       | Brief                                                                                                                             |
-|-------------------------+---------------------------+---------------+-----------------------------------------------------------------------------------------------------------------------------------|
-| ~F4~ / ~C-c l .~        | ~eeq/eglot-switch-header~ | unbound       | clangd's =switchSourceHeader= first (project index); on failure a same-name extension search over the directory, then the project |
-| ~C-c .~ (C-family maps) | ~xref-find-definitions~   | ~c-set-style~ | jump to definition, shadowing the cc-mode default                                                                                 |
-
-* 3.0.0 Frequently used commands
-
-| Command                   | Description                                                                                                   |
-|---------------------------+---------------------------------------------------------------------------------------------------------------|
-| ~eeq/eglot-switch-header~ | Switch between header and source. (~F4~ or ~C-c l .~, C-family buffers only)                                  |
-| ~eeq/clangd-start~        | Hook function: =eglot-ensure= when clangd exists (not interactive; useful to evaluate by hand when debugging) |
-
-Everything else (definitions, references, rename, diagnostics) comes from
-the lsp module; see [[file:../lsp/README.org][lang/lsp, section 3.0.0]].
-
-* 4.0.0 Main features
-
-| Feature                | Notes                                            |
-|------------------------+--------------------------------------------------|
-| Whole-project indexing | one file open unlocks repo-wide jumps            |
-| Header <-> source      | one key; clangd's index first                    |
-| Server tolerance       | missing clangd warns; other languages unaffected |
-
-* 5.0.0 See also
-
-- clangd: https://clangd.llvm.org/;
-- The generic LSP layer: [[file:../lsp/README.org][lang/lsp]]; in-depth usage:
-  [[file:../../docs/eglot.md][docs/eglot.md]];
-- ~C-h v <variable>~ for any option;
-- The assembly module: ~modules/lang/cc/config.el~.

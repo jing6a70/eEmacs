@@ -4,6 +4,15 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/config/edit/config.el~.  Editing behavior and C style.
 
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (electric-pair) | ~M-x customize-group RET electric-pair~ |
+| Any function | ~C-h f electric-pair-mode~ |
+| Any variable | ~C-h v c-default-style~ |
+| Source (electric-pair) | ~M-x find-library RET electric-pair~ |
+
 * 1.0.0 Introduction
 
 File hygiene (no backups, final newline, UTF-8, trash-can deletes),

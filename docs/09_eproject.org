@@ -1,0 +1,120 @@
+#+TITLE: Emacs 工程(project.el + treemacs + dashboard)
+
+> 前置: [[file:02_efile.org][02_efile]](文件操作).
+> 从"改一个文件"升级到"管一个仓库". project.el 是内置的工程识别引擎.
+> 配置来源: ~modules/display/treemacs/config.el~、~modules/display/dashboard/config.el~.
+
+* 1.0.0 什么是工程
+
+project.el 靠**根标记**识别工程: 目录下有 =.git= 或 =compile_commands.json= 等, 就算一个工程.
+工程根是所有操作(搜索/编译/切换)的默认范围.
+
+* 2.0.0 工程清单(唯一来源)
+
+工程列表存在 =~/.emacs.d/projects.eld=, 由 project.el 自动生成(gitignore, 按机器各自维护).
+**dashboard、treemacs、C-x p p 共用同一份**——不会出现两份列表不同步.
+
+| 操作 | 命令 |
+|---+---+---|
+| 手动登记当前工程 | ~M-x project-remember-project~ |
+| 批量登记目录下全部 | ~M-x project-remember-projects-under RET ~/src RET~ |
+| 移除误加的工程 | ~M-x project-forget-project~(补全选择) |
+| 清理目录已不存在的 | ~M-x project-forget-zombie-projects~ |
+| 查看全部已知工程 | ~M-x project-known-project-roots~ |
+
+* 3.0.0 C-x p 前缀(内置工程命令)
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-x p p~ | project-switch-project | 切换工程(选完弹菜单) |
+| ~C-x p f~ | project-find-file | 工程内找文件(只用文件名, 不用路径) |
+| ~C-x p b~ | project-switch-to-buffer | 工程内切换 buffer |
+| ~C-x p D~ | project-dired | 工程根目录 dired |
+| ~C-x p c~ | project-compile | 工程编译 |
+| ~C-x p g~ | project-find-regexp | 工程内文本搜索(grep) |
+| ~C-x p r~ | project-query-replace-regexp | 工程内批量正则替换 |
+| ~C-x p k~ | project-kill-buffers | 关掉工程的所有 buffer |
+| ~C-x p e~ | project-eshell | 工程根开 eshell |
+| ~C-x p t~ | eat-project | 工程根开终端(你加的) |
+
+* 4.0.0 treemacs(左侧文件树)
+
+| 键 | 作用 |
+|---+---+---|
+| ~C-c t~ | 开关侧栏(工程不在时自动登记再加) |
+| ~C-c T~ | 当前工程登记进 project.el 并显示到树 |
+
+**设计原则**: treemacs 的工程清单**以 project.el 为唯一来源**(自带的持久化已关闭).
+打开侧栏时自动把 project.el 已知的工程补进树, 不会出现两份列表.
+
+* 4.0.0 treemacs 完整键位
+
+** 4.1.0 文件与节点
+
+| 键 | 作用 |
+|---+---|
+| ~TAB~ | 展开 / 折叠节点 |
+| ~RET~ / ~l~ | 打开文件或目录 |
+| ~o~ | 打开方式子菜单: =ov= 垂直分屏, =oh= 水平, =oo= 不分屏, =oc= 打开后关侧栏 |
+| ~n~ / ~p~ | 下一行 / 上一行 |
+| ~M-n~ / ~M-p~ | 下一个 / 上一个同级节点 |
+| ~u~ | 跳到父节点 |
+| ~g~ / ~r~ | 刷新 |
+| ~q~ | 关闭侧栏窗口 |
+| ~Q~ | 关闭 treemacs buffer |
+| ~w~ / ~<~ / ~>~ | 设置 / 减小 / 增大宽度 |
+| ~=~ | 侧栏宽度适配窗口 |
+| ~?~ | 键位帮助(hydra) |
+| ~y~ | 复制路径子菜单: =ya= 绝对, =yr= 相对, =yn= 文件名, =yf= 复制文件 |
+| ~d~ / ~R~ | 删除 / 重命名(危险) |
+| ~cf~ / ~cd~ | 新建文件 / 新建目录 |
+| ~m~ | 移动文件 |
+| ~M-!~ | 在工程根执行 shell 命令 |
+| ~C-j~ / ~C-k~ | 下一个 / 上一个工程 |
+| ~M-up~ / ~M-down~ | 上移 / 下移工程 |
+
+** 4.2.0 工程与 workspace(~C-c C-p~ / ~C-c C-w~)
+
+| 键 | 作用 |
+|---+---+---|
+| ~C-c C-p a~ | 添加工程 |
+| ~C-c C-p d~ | 移除光标处工程(光标放在工程根节点上) |
+| ~C-c C-p r~ | 重命名工程 |
+| ~C-c C-p cc~ | 折叠当前工程 |
+| ~C-c C-p co~ | 折叠其他工程 |
+| ~C-c C-p ca~ | 折叠所有工程 |
+| ~C-c C-w a~ | 新建 workspace |
+| ~C-c C-w d~ | 删除 workspace |
+| ~C-c C-w r~ | 重命名 workspace |
+| ~C-c C-w s~ | 切换 workspace |
+| ~C-c C-w n~ | 下一个 workspace |
+| ~C-c C-w e~ | 编辑 workspace(修改根目录) |
+
+** 4.3.0 显示开关(~t~ 前缀)
+
+| 键 | 作用 |
+|---+---+---|
+| ~t f~ | 跟随当前文件(follow-mode) |
+| ~t a~ | 文件变动自动刷新(filewatch-mode) |
+| ~t g~ | git 状态着色开关(git-mode) |
+| ~t i~ | 隐藏 .gitignore 忽略的文件 |
+| ~t h~ | 显示 / 隐藏点文件 |
+| ~t w~ | 固定宽度开关 |
+| ~t v~ | fringe 指示器 |
+| ~t d~ | 显示提交级别的 diff |
+
+本配置默认已开 ~t f~ ~t a~, 并以 =deferred= 模式开 ~t g~(需要 =python3=).
+
+* 5.0.0 dashboard(启动欢迎页)
+
+无文件参数启动时显示: 最近 10 个工程 + 最近 5 个文件 + 3 个书签.
+工程区块直接读 project.el 的历史, 和 ~C-x p p~ 一致.
+
+按 ~p~ 跳到工程区块, ~r~ 跳到最近文件区块.
+
+* 6.0.0 参见
+
+- ~M-x info RET m emacs RET m Projects~(Emacs 手册 Projects 章)
+- ~M-x info RET m emacs RET m VC-Aware Project Backend~(识别后端的选项)
+- ~M-x find-library RET project~(源码)
+- 模块 README: modules/display/treemacs/README.zh.org

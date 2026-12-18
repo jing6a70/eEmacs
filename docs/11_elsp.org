@@ -1,0 +1,80 @@
+#+TITLE: Emacs 语言智能(eglot + clangd)
+
+> 前置: [[file:09_eproject.org][09_eproject]](工程)、[[file:10_egit.org][10_egit]](git).
+> eglot 接管 buffer 后自动获得: 补全/诊断/悬停/跳转/重命名.
+> 配置来源: ~modules/lang/lsp/config.el~(通用)、~modules/lang/cc/config.el~(C/C++).
+> 深入用法: 模块 README.
+
+* 1.0.0 什么是 LSP
+
+**LSP(Language Server Protocol)**: 编辑器发"光标在哪、打了什么", server 回"这里补什么、哪里有错".
+你配的是:
+- **eglot**(内置 LSP 客户端, GNU ELPA 1.26)
+- **clangd**(C/C++ 的 LSP server, 系统安装)
+
+打开 ~.c~ / ~.cpp~ 文件时**自动启动**, 不用任何操作.
+
+* 2.0.0 打开 .c 文件后你自动获得了什么
+
+| 能力 | 表现 | 键 |
+|---+---+---|
+| 补全 | 输入时 corfu 弹窗自动出候选 | (自动) |
+| 诊断 | 有错时 fringe 标红, 底部显示 | ~M-9~ 工程级列表 |
+| 悬停 | 光标在函数上, echo area 显示签名 | (自动) |
+| 跳定义 | 跳到光标处函数/变量的定义 | ~M-.~ 或 ~C-c .~ |
+| 跳回 | 回到跳转前的位置 | ~M-,~ 或 ~C-c ,~ |
+| 找引用 | 列出所有调用了这个函数的地方 | ~M-?~ 或 ~C-c f~ |
+| 重命名 | 改一处, 整个工程同步改 | ~C-c L r~ |
+| 头源切换 | ~.h~ ↔ ~.c~ 一键互跳 | ~F4~ |
+
+* 3.0.0 clangd 全工程索引
+
+你的 cc 模块加了 =--background-index=: 打开工程里**任意一个文件**, clangd 就按 =compile_commands.json= 建**全工程后台索引**(写到 =~/.cache/clangd/index=).
+跳转/引用/F4 **不需要先打开目标文件**.
+
+* 4.0.0 两套前缀键
+
+| 前缀 | 含义 | 常用键 |
+|---+---+---|
+| ~C-c L~ | **对代码做操作** | ~r~ 重命名、~a~ code action、~f~ 格式化、~R~ 重连 |
+| ~C-c l~ | **看东西** | ~s~ 文件内符号、~d~ 诊断列表、~i~ inlay hints、~.~ 头源切换 |
+
+按下去之后 which-key 会列出全部后续键, 不用背.
+
+* 5.0.0 诊断(flymake)
+
+| 键 | 作用 |
+|---+---+---|
+| ~M-9~ | 工程级错误列表(按文件分组) |
+| ~C-c l d~ | 当前文件诊断(带预览, consult) |
+| fringe 红标 | 光标行有错(写代码时自动出现) |
+
+* 6.0.0 接入新语言
+
+C/C++ 已由 =modules/lang/cc/config.el= 接好. 其它语言照同样的模式,
+在各自的语言文件里写:
+
+#+BEGIN_SRC emacs-lisp
+(defun my/pyright-start ()
+  "Start Eglot with pyright for the current Python buffer."
+  (eeq/eglot-ensure-with-server "pyright-langserver" "安装: pip install pyright"))
+
+(add-hook 'python-mode-hook #'my/pyright-start)
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '(python-mode . ("pyright-langserver" "--stdio"))))
+#+END_SRC
+
+创建 =modules/lang/python/= 模块 + manifest 登记 =python= 即可.
+
+**server 主动改文件的确认**由 =refactor-confirmation= 控制(默认 ='((t . maybe-summary))=),
+=eglot-confirm-server-*= 在 1.26 里都是它的 obsolete 别名, **不要单独 setq**(会多一条 defvaralias 告警).
+
+* 7.0.0 参见
+
+- ~M-x info RET m eglot~(eglot 手册)
+- ~M-x find-library RET eglot~
+- clangd: https://clangd.llvm.org/
+- 模块 README: modules/lang/lsp/, modules/lang/cc/
+- 模块 README: modules/lang/lsp/README.zh.org、modules/lang/cc/README.zh.org

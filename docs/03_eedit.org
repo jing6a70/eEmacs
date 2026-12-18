@@ -1,0 +1,108 @@
+#+TITLE: Emacs 编辑行为
+
+> 前置: [[file:00_ebuffer.org][00_ebuffer]]、[[file:02_efile.org][02_efile]].
+> 编辑 = 在 buffer 里改字. 覆盖选区/括号配对/连删空白/撤销树/repeat-mode.
+> 配置来源: ~modules/config/edit/config.el~、~modules/editor/~ 三模块.
+
+* 1.0.0 选区即覆盖(delete-selection-mode)
+
+你开了 =delete-selection-mode=: **选中一段文字, 直接打字就覆盖掉**.
+
+#+BEGIN_EXAMPLE
+1. C-SPC 标记起点, 移动光标选一段
+2. 直接输入新内容 → 旧的整段被替换
+3. 不想要了 C-/ 撤销
+#+END_EXAMPLE
+
+* 2.0.0 括号自动配对(electric-pair-mode)
+
+输入 =(= 自动补 =)=; 光标放在括号上, 配对的另一半高亮(show-paren-mode).
+
+#+BEGIN_EXAMPLE
+输入: foo(bar
+得到: foo(bar|)
+           ^ 光标在这里, | 表示 ) 已自动补上
+#+END_EXAMPLE
+
+* 3.0.0 连删空白(hungry-delete)
+
+你开了 =global-hungry-delete-mode=: =DEL= **一次删掉连续空白**, 不再一格一格抠.
+
+#+BEGIN_EXAMPLE
+光标: int x;|    // 四个空格后面
+按 DEL:  int x;|  // 四个空格全部消失, 只删一次
+#+END_EXAMPLE
+
+没有空白时退化为正常删一个字符. 有选区时优先删选区.
+
+* 4.0.0 撤销树(undo-tree)
+
+Emacs 原生撤销是"一条线": 撤销几步再输入新内容, 被撤销的分支**永久丢了**.
+你开了 =global-undo-tree-mode=: 历史存成**树**, 什么也不丢.
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~C-/~ | undo-tree-undo | 撤销 |
+| ~M-~ | undo-tree-redo | 重做 |
+| ~C-x u~ | undo-tree-visualize | 可视化树视图, 方向键在分支间切换 |
+
+**容量**: =undo-tree-mode= 接管 buffer 的 =undo-limit=(默认 80M), 你在 config/edit 里设的 =undo-limit= 不起作用.
+历史**不落盘**(=undo-tree-auto-save-history nil=), 重启 Emacs 就没了.
+
+* 4.0.0 可视化界面完整键位(~C-x u~)
+
+弹出独立 buffer(名字带前导空格,不占 buffer 列表头部),画出整棵历史树.
+节点标记: =x= 当前所在, =s= 已保存, =o= 其余. 当前节点另有高亮.
+导航**实时生效**: 在树里按方向键, 父 buffer 内容当场就变.
+
+| 键 | 作用 |
+|---+---+---|
+| ~p~ / ~↑~ | 撤销(往回走) |
+| ~n~ / ~↓~ | 重做(往前走) |
+| ~f~ / ~→~ | 切到右边的分支 |
+| ~b~ / ~←~ | 切到左边的分支 |
+| ~M-{~ / ~M-}~ | 跳到上一个/下一个"有意义"的节点 |
+| ~d~ | 开/关 diff 预览(会多一个窗口) |
+| ~t~ | 显示/隐藏节点时间戳 |
+| ~s~ | 选择模式(从多个节点里挑状态) |
+| ~,~ ~.~ ~<~ ~>~ | 树太宽时横向滚动 |
+| ~q~ | **退出, 保留你停在的那个状态** |
+| ~C-q~ | **退出, 并恢复到打开可视化之前** |
+
+**容易困惑的两点**:
+- ~C-g~ **不会退出**, 它只是中断当前命令; 退出用 ~q~;
+- 注意力回到父 buffer 后, 一输入内容就自动关掉可视化界面, 不用手动收拾.
+
+**容量**: =undo-tree-mode= 接管 buffer 的 =undo-limit=:
+
+| 变量 | 默认值 |
+|---+---+---|
+| ~undo-tree-limit~ | 80M |
+| ~undo-tree-strong-limit~ | 120M |
+| ~undo-tree-outer-limit~ | 360M |
+
+想跨会话保留: 把 =undo-tree-auto-save-history= 设回 =t=, 并给 =.gitignore= 补 =~*.~undo-tree~=.
+
+* 5.0.0 重复命令免前缀(repeat-mode)
+
+你开了 =repeat-mode=: 某些命令执行后, **直接按尾键就重复**, 不用再按前缀.
+
+#+BEGIN_EXAMPLE
+C-x u       → 撤销一步
+u u u u     → 不用再按 C-x, 直接按 u 连续撤销
+#+END_EXAMPLE
+
+* 6.0.0 C 风格
+
+你配了:
+- ~c-default-style "linux"~ — C/C++ 用 Linux 内核风格
+- ~indent-tabs-mode nil~ — 缩进用空格不用 tab
+- ~tab-width 4~ / ~c-basic-offset 4~ — 缩进 4 列
+
+* 7.0.0 参见
+
+- ~M-x info RET m emacs RET m Killing~ / ~m Yanking~
+- ~M-x info RET m emacs RET m Undo~
+- ~M-x find-library RET electric~(括号配对源码)
+- ~M-x find-library RET hungry-delete~
+- 模块 README: modules/editor/undo-tree/README.zh.org

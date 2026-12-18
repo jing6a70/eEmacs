@@ -8,119 +8,12 @@ Debugging workflows (gdbserver, breakpoints, memory) live in docs/debug.md.
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
-* 1.0.0 Introduction
+* 0.0.0 Documentation access
 
-*dape* is a debug adapter client for Emacs -- DAP is to debuggers what the
-language server protocol is to language servers.  This configuration puts
-the panel on the right, defers the gdb launch/attach until actually needed,
-and ships a =gdb-remote= attach config (default target =172.16.1.101:1234=)
-that prefers gdb-multiarch and falls back to plain gdb (Debian/Ubuntu:
-install gdb-multiarch; Arch/Gentoo gdb is built with =--enable-targets=all=).
+| Source | How to open |
+|---+---|
+| Customize (dape) | ~M-x customize-group RET dape~ |
+| Any function | ~C-h f dape~ |
+| Any variable | ~C-h v dape-buffer-window-arrangement~ |
+| Source (dape) | ~M-x find-library RET dape~ |
 
-* 2.0.0 Configuration reference
-
-#+BEGIN_QUOTE
-To drop one of these: comment out the matching entry in
-~modules/tools/dape/config.el~ and restart Emacs.  The table keeps only
-brief descriptions -- full semantics live in the docstrings, reachable
-with ~C-h v <variable>~ (options) and ~C-h f <command>~ (commands).
-#+END_QUOTE
-
-** 2.1.0 dape
-
-From ~modules/tools/dape/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package dape
-  :ensure t
-  :config
-  (when-let* ((cfg (assq 'gdb dape-configs)))
-    (setcdr cfg (plist-put (cdr cfg) 'defer-launch-attach t)))
-  (setq dape-buffer-window-arrangement 'right)
-  (setq dape-configs (assq-delete-all 'gdb-remote dape-configs))
-  (add-to-list 'dape-configs
-               '(gdb-remote
-                 modes (c-mode c-ts-mode c++-mode c++-ts-mode)
-                 command (or (executable-find "gdb-multiarch") "gdb")
-                 ensure dape-ensure-command
-                 command-args ("--interpreter=dap")
-                 :request "attach")))
-#+END_SRC
-
-| Variable                         | Value     | Default | Brief                                                                            |
-|----------------------------------+-----------+---------+----------------------------------------------------------------------------------|
-| ~dape-buffer-window-arrangement~ | ='right=  | ='left= | the debug panel opens on the right                                               |
-| gdb =defer-launch-attach=        | =t=       | unset   | launch/attach deferred until actually needed                                     |
-| ~dape-configs~ =gdb-remote=      | redefined | absent  | =gdb-multiarch --interpreter=dap=, =:request "attach"=; wired to the C/C++ modes |
-
-** 2.2.0 eeq/dape-remote
-
-#+BEGIN_SRC emacs-lisp
-(defun eeq/dape-remote (program host port)
-  "Attach PROGRAM on HOST:PORT through the gdb-remote dape config."
-  (interactive
-   (list (read-file-name "Local program: " default-directory nil t)
-         (read-string "Target host: " "172.16.1.101")
-         (read-string "Port: " "1234")))
-  (let ((dape-command (cons 'gdb-remote
-                               (list :program program
-                                     :target (format "%s:%s" host port)))))
-    (call-interactively #'dape)))
-#+END_SRC
-
-| Variable  | Value             | Default | Brief                                                                        |
-|-----------+-------------------+---------+------------------------------------------------------------------------------|
-| ~C-c d a~ | ~eeq/dape-remote~ | unbound | assembles the =gdb-remote= config interactively; the program file must exist |
-
-* 3.0.0 Frequently used commands
-
-** 3.1.0 Session
-
-| Command           | Description                                                      |
-|-------------------+------------------------------------------------------------------|
-| ~dape~            | Start debugging session with selected configuration. (~C-c d d~) |
-| ~eeq/dape-remote~ | Remote attach. (~C-c d a~)                                       |
-| ~dape-restart~    | Restart debugging session. (~C-c d r~)                           |
-| ~dape-quit~       | Terminate all sessions and kill all Dape buffers. (~C-c d q~)    |
-| ~dape-kill~       | Kill debug session. (~C-c d k~)                                  |
-| ~dape-repl~       | Create and display Dape REPL buffer. (~C-c d R~)                 |
-
-** 3.2.0 Execution
-
-| Command         | Description                                 |
-|-----------------+---------------------------------------------|
-| ~dape-continue~ | Resumes execution. (~C-c d c~)              |
-| ~dape-next~     | Step one line (skip functions). (~C-c d n~) |
-| ~dape-step-in~  | Step into function/method. (~C-c d s~)      |
-| ~dape-step-out~ | Step out of function/method. (~C-c d f~)    |
-| ~dape-until~    | Run until point. (~C-c d u~)                |
-| ~dape-pause~    | Pause execution. (~C-c d P~)                |
-
-** 3.3.0 Breakpoints and inspection
-
-| Command                                           | Description                                           |
-|---------------------------------------------------+-------------------------------------------------------|
-| ~dape-breakpoint-toggle~                          | Add or remove breakpoint at current line. (~C-c d b~) |
-| ~dape-breakpoint-expression~                      | Add expression breakpoint. (~C-c d e~)                |
-| ~dape-breakpoint-log~                             | Add log breakpoint. (~C-c d l~)                       |
-| ~dape-evaluate-expression~                        | Evaluate expression in current session. (~C-c d p~)   |
-| ~dape-watch-dwim~                                 | Toggle watch for EXPRESSION. (~C-c d w~)              |
-| ~dape-info~                                       | Display debug info buffers. (~C-c d i~)               |
-| ~dape-memory~                                     | View and edit memory in hex dump format. (~C-c d x~)  |
-| ~dape-stack-select-up~ / ~dape-stack-select-down~ | Move up/down the stack. (~C-c d <~ / ~>~)             |
-
-* 4.0.0 Main features
-
-| Feature       | Notes                                              |
-|---------------+----------------------------------------------------|
-| DAP debugging | one protocol across gdb and other debuggers        |
-| Remote attach | one key to attach a gdbserver target               |
-| Right panel   | stack, breakpoints and REPL in one layout          |
-| Memory/watch  | expression evaluation, watches, hex memory editing |
-
-* 5.0.0 See also
-
-- dape: https://github.com/yyoncho/dape;
-- Debugging workflows: [[file:../../docs/debug.md][docs/debug.md]];
-- ~C-h v <variable>~ for any option;
-- The assembly module: ~modules/tools/dape/config.el~.

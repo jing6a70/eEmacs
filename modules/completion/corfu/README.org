@@ -8,6 +8,15 @@ module; this module owns the in-buffer popup and the fallback backends.
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (corfu) | ~M-x customize-group RET corfu~ |
+| Any function | ~C-h f corfu-mode~ |
+| Any variable | ~C-h v corfu-auto~ |
+| Source (corfu) | ~M-x find-library RET corfu~ |
+
 * 1.0.0 Introduction
 
 - *corfu*: a small in-buffer completion popup listing candidates below or above

@@ -53,5 +53,13 @@
 (when (version<= "29.1" emacs-version)
   (pixel-scroll-precision-mode 1))
 
+;; F2 打开 init.el(个人便利键; 各模块的键位就近写在各自 config.el 里)
+(defun eeq/open-init-file ()
+  "Open the init file."
+  (interactive)
+  (find-file (expand-file-name "init.el" user-emacs-directory)))
+
+(global-set-key (kbd "<f2>") #'eeq/open-init-file)
+
 (provide 'config-view)
 ;;; config.el ends here

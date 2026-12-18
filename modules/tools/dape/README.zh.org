@@ -6,115 +6,12 @@ English version: [[file:README.org][README.org]].
 调试操作流程(gdbserver、断点、内存查看)见 docs/debug.md.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
-* 1.0.0 简介
+* 0.0.0 文档查阅
 
-*dape* 是 Emacs 的调试适配器客户端 —— DAP 之于调试器, 如 LSP 之于语言服务.
-本配置: 面板排在右侧; gdb 配置的启动/附加推迟到真正需要时; 内建 =gdb-remote=
-附加配置(目标机默认 =172.16.1.101:1234=), gdb-multiarch 存在用之, 否则回退 =gdb=
-(Debian/Ubuntu 装 gdb-multiarch; Arch/Gentoo 的 gdb 已 =--enable-targets=all=).
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(dape) | ~M-x customize-group RET dape~ |
+| 函数文档 | ~C-h f dape~ |
+| 变量文档 | ~C-h v dape-buffer-window-arrangement~ |
+| 源码(dape) | ~M-x find-library RET dape~ |
 
-* 2.0.0 配置详解
-
-#+BEGIN_QUOTE
-不想要某项: 在 ~modules/tools/dape/config.el~ 里注释掉对应条目, 重启 Emacs.
-表里只写简述, 详细语义按 ~C-h v <变量名>~ 查 docstring, 命令用 ~C-h f <函数名>~.
-#+END_QUOTE
-
-** 2.1.0 dape
-
-摘自 ~modules/tools/dape/config.el~:
-
-#+BEGIN_SRC emacs-lisp
-(use-package dape
-  :ensure t
-  :config
-  (when-let* ((cfg (assq 'gdb dape-configs)))
-    (setcdr cfg (plist-put (cdr cfg) 'defer-launch-attach t)))
-  (setq dape-buffer-window-arrangement 'right)
-  (setq dape-configs (assq-delete-all 'gdb-remote dape-configs))
-  (add-to-list 'dape-configs
-               '(gdb-remote
-                 modes (c-mode c-ts-mode c++-mode c++-ts-mode)
-                 command (or (executable-find "gdb-multiarch") "gdb")
-                 ensure dape-ensure-command
-                 command-args ("--interpreter=dap")
-                 :request "attach")))
-#+END_SRC
-
-| 变量                             | 设定值   | 默认    | 简述                                                                    |
-|----------------------------------+----------+---------+-------------------------------------------------------------------------|
-| ~dape-buffer-window-arrangement~ | ='right= | ='left= | 调试面板显示在右侧                                                      |
-| gdb 的 =defer-launch-attach=     | =t=      | 未设    | 启动/附加延后到真正需要时                                               |
-| ~dape-configs~ 的 =gdb-remote=   | 重定义   | 无此条  | =gdb-multiarch --interpreter=dap=, =:request "attach"=; 挂到 C/C++ mode |
-
-** 2.2.0 eeq/dape-remote
-
-#+BEGIN_SRC emacs-lisp
-(defun eeq/dape-remote (program host port)
-  "Attach PROGRAM on HOST:PORT through the gdb-remote dape config."
-  (interactive
-   (list (read-file-name "Local program: " default-directory nil t)
-         (read-string "Target host: " "172.16.1.101")
-         (read-string "Port: " "1234")))
-  (let ((dape-command (cons 'gdb-remote
-                               (list :program program
-                                     :target (format "%s:%s" host port)))))
-    (call-interactively #'dape)))
-#+END_SRC
-
-| 变量      | 设定值            | 默认 | 简述                                                           |
-|-----------+-------------------+------+----------------------------------------------------------------|
-| ~C-c d a~ | ~eeq/dape-remote~ | 未绑 | 交互式组装 =gdb-remote= 配置后启动; 程序路径必须选已存在的文件 |
-
-* 3.0.0 常用命令
-
-** 3.1.0 会话
-
-| 函数              | 功能说明                                  |
-|-------------------+-------------------------------------------|
-| ~dape~            | 选择配置启动调试(~C-c d d~)               |
-| ~eeq/dape-remote~ | 远程附加(~C-c d a~)                       |
-| ~dape-restart~    | 重启会话(~C-c d r~)                       |
-| ~dape-quit~       | 结束全部会话并关闭 dape 缓冲区(~C-c d q~) |
-| ~dape-kill~       | 杀掉当前会话(~C-c d k~)                   |
-| ~dape-repl~       | 打开 REPL(~C-c d R~)                      |
-
-** 3.2.0 执行
-
-| 函数            | 功能说明                |
-|-----------------+-------------------------|
-| ~dape-continue~ | 继续执行(~C-c d c~)     |
-| ~dape-next~     | 单步跳过函数(~C-c d n~) |
-| ~dape-step-in~  | 单步进入函数(~C-c d s~) |
-| ~dape-step-out~ | 跳出函数(~C-c d f~)     |
-| ~dape-until~    | 运行到光标(~C-c d u~)   |
-| ~dape-pause~    | 暂停执行(~C-c d P~)     |
-
-** 3.3.0 断点与查看
-
-| 函数                                              | 功能说明                         |
-|---------------------------------------------------+----------------------------------|
-| ~dape-breakpoint-toggle~                          | 断点开关(~C-c d b~)              |
-| ~dape-breakpoint-expression~                      | 条件断点(~C-c d e~)              |
-| ~dape-breakpoint-log~                             | log 断点(~C-c d l~)              |
-| ~dape-evaluate-expression~                        | 求值表达式(~C-c d p~)            |
-| ~dape-watch-dwim~                                 | 智能添加监视(~C-c d w~)          |
-| ~dape-info~                                       | 变量/栈等调试信息页(~C-c d i~)   |
-| ~dape-memory~                                     | 十六进制查看/编辑内存(~C-c d x~) |
-| ~dape-stack-select-up~ / ~dape-stack-select-down~ | 栈帧上移/下移(~C-c d <~ / ~>~)   |
-
-* 4.0.0 主要功能
-
-| 功能      | 说明                            |
-|-----------+---------------------------------|
-| DAP 调试  | 统一协议对接 gdb 等调试器       |
-| 远程附加  | gdbserver 目标机一键附加        |
-| 面板右侧  | 栈/断点/REPL 统一布局           |
-| 内存/监视 | 表达式求值、watch、hex 内存编辑 |
-
-* 5.0.0 参见
-
-- dape: https://github.com/yyoncho/dape;
-- 调试实操流程: [[file:../../docs/debug.md][docs/debug.md]];
-- ~C-h v <变量名>~ 查各选项语义;
-- 模块本体: ~modules/tools/dape/config.el~.

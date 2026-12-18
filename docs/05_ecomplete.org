@@ -1,0 +1,69 @@
+#+TITLE: Emacs minibuffer 补全
+
+> 前置: [[file:00_ebuffer.org][00_ebuffer]]、[[file:04_esearch.org][04_esearch]].
+> minibuffer = 底部那一行, 一切交互(=M-x= / =C-x b= / =C-x C-f=)都在这里发生.
+> 配置来源: ~modules/completion/vertico/config.el~.
+
+* 1.0.0 你看到的是什么
+
+没有补全框架时, minibuffer 是一个"盲打"的地方.
+你配了 **vertico** 竖直候选列表: 输入的同时, 底部列出所有匹配项, 上下选, RET 确认.
+
+#+BEGIN_EXAMPLE
+┌─────────────────────────────┐
+│ Buffer: ini                 │ ← 你输入的部分
+├─────────────────────────────┤
+│ init.el                     │ ← vertico 候选列表
+│ initmint.sh                 │
+│ .config-auto.el              │
+└─────────────────────────────┘
+#+END_EXAMPLE
+
+* 2.0.0 匹配引擎(orderless)
+
+你配了 =orderless=: **空格分隔、任意顺序匹配**.
+
+#+BEGIN_EXAMPLE
+输入: conf init
+能匹配: init-config.el  (因为同时含 "conf" 和 "init", 顺序无关)
+不能匹配: config-only.el (含 "conf" 但不含 "init")
+#+END_EXAMPLE
+
+**文件路径例外**: 文件类补全用 =basic/partial-completion=, 因为路径上用 orderless 会乱(="/u/s/ta"= 会被拆词).
+
+* 3.0.0 候选旁注(marginalia)
+
+你配了 =marginalia=: 候选右侧多一行说明.
+
+| 场景 | 显示什么 |
+|---+---+---|
+| ~M-x~ 命令列表 | 一句话简介 |
+| 文件路径 | 大小、属主、权限 |
+| buffer 列表 | 主 mode、修改状态 |
+| 函数名 | 签名(参数列表) |
+
+* 4.0.0 常用操作
+
+| 键 | 命令 | 作用 |
+|---+---+---|
+| ~C-x b~ | consult-buffer | 切 buffer(含书签/最近文件) |
+| ~M-x~ | execute-extended-command | 执行命令(不列内部命令) |
+| ~C-x C-f~ | find-file | 打开文件(路径补全) |
+| ~M-r~ | consult-history | 从 minibuffer 历史里取回(在 minibuffer 里按时) |
+
+* 5.0.0 候选上执行动作(embark)
+
+| 键 | 命令 | 作用 |
+|---+---+---|
+| ~C-.~ | embark-act | 对当前候选拉出动作菜单(复制/删除/重命名/导出) |
+| ~C-;~ | embark-dwim | 执行"最自然的那个动作"(等于 RET 但更快) |
+
+#+BEGIN_EXAMPLE
+C-x b → 光标选中某个 buffer → C-. → 弹出: 打开/删除/重命名/在别的窗口打开...
+#+END_EXAMPLE
+
+* 6.0.0 参见
+
+- ~M-x find-library RET vertico~
+- ~M-x find-library RET orderless~
+- 模块 README: modules/completion/vertico/README.zh.org

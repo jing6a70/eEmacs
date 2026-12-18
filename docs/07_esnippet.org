@@ -1,0 +1,99 @@
+#+TITLE: Emacs 代码片段(yasnippet)
+
+> 前置: [[file:06_epopup.org][06_epopup]](行内补全——片段候选也在 corfu 弹窗里).
+> 片段 = 缩写展开成代码骨架, 字段间 TAB 跳转.
+> 配置来源: ~modules/completion/yasnippet/config.el~.
+
+* 1.0.0 两个入口
+
+| 入口 | 键 | 场景 |
+|---+---+---|
+| 按名字挑 | ~C-c y~ | 弹 vertico 列表, 输片段名筛, RET 展开 |
+| 弹窗里选 | (自动) | 输入缩写时, 片段作为候选出现在 corfu 弹窗里(标 snippet) |
+
+两条路都能展开, ~C-c y~ 是"我知道有这个片段"时的主动入口.
+
+* 2.0.0 展开
+
+#+BEGIN_EXAMPLE
+输入: for
+按 TAB(或从 corfu 弹窗里选)
+得到:
+for (int ${1:i} = 0; $1 < ${2:n}; $1++) {
+    $0
+}
+光标自动落在 ${1:i} 上, 高亮等待输入
+#+END_EXAMPLE
+
+**字段跳转**:
+
+| 键 | 作用 |
+|---+---+---|
+| ~TAB~ | 跳到下一个字段 |
+| ~S-TAB~ | 回到上一个字段 |
+| ~DEL~ | 清空当前字段 |
+| ~C-d~ | 跳过并清空当前字段 |
+| ~C-g~ | 放弃整个片段(恢复原样) |
+
+=$1= 和 =$2= 是**镜像字段**: 改一处, 所有出现 =$1= 的地方同步改.
+=$0= 是最终停留位置.
+
+* 3.0.0 片段放在哪
+
+| 目录 | 用途 |
+|---+---+---|
+| =~/.emacs.d/snippets/= | 你自己写的 |
+| =elpa/yasnippet-snippets-*/snippets/= | 现成片段库(C/C++/Python/JS 等, 随包更新) |
+
+目录结构按 major-mode 分:
+
+#+BEGIN_EXAMPLE
+~/.emacs.d/snippets/
+├── c++-mode/
+│   └── for           ← C++ 里输入 for 展开
+├── c-mode/
+│   └── main          ← C 里输入 main 展开
+└── text-mode/
+    └── date          ← 文本里输入 date 展开当前日期
+#+END_EXAMPLE
+
+* 4.0.0 写自己的片段
+
+#+BEGIN_SRC emacs-lisp
+# -*- mode: snippet -*-
+# name: my-header        ← 片段显示名
+# key: myh               ← 触发缩写(输入 myh 后 TAB 或弹窗选)
+# --
+#ifndef ${1:MY_HEADER}_H
+#define $1
+#include <${2:stdio.h}>
+$0
+#endif  // $1
+#+END_SRC
+
+存到 =~/.emacs.d/snippets/c-mode/myh=, 然后 =M-x yas-reload-all= 生效.
+
+想按触发词**自动展开**(输入 =for= 后按 TAB 直接展开, 不用从弹窗选):
+需要手工绑 =yas-expand=, 并且只在 =yas-minor-mode= 的 keymap 里绑, 别动全局 TAB.
+
+**片段缩进控制**: 在片段文件头部加:
+#+BEGIN_SRC emacs-lisp
+# expand-env: ((yas-indent-line 'fixed))
+#+END_SRC
+或者设 ~(setq yas-indent-line nil)~ 让片段完全不管缩进.
+
+* 5.0.0 排错速查
+
+| 现象 | 原因 / 解决 |
+|---+---+---|
+| ~C-c y~ 列表是空的 | =yasnippet-snippets= 没加载, 或 =~/.emacs.d/snippets/= 里确实没有 |
+| 改了 =snippets/= 没生效 | ~M-x yas-reload-all~ |
+| 展开后 TAB 不跳字段 | 光标不在片段内(看有无 =yas--= overlay) |
+| 片段里缩进乱 | 加 =# expand-env: ((yas-indent-line 'fixed))= |
+| =yas-global-mode= 是 nil | 忘了 =:demand t=, 或启动报错中断了加载 |
+
+* 6.0.0 参见
+
+- ~M-x info RET m yasnippet~(如果有 yasnippet info)
+- ~M-x find-library RET yasnippet~
+- 模块 README: modules/completion/yasnippet/README.zh.org

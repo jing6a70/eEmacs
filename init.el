@@ -40,11 +40,10 @@
 ;;   新增主题 = 复制一个 modules/config/theme-<名>/ 模块 + 在此登记一行.
 (defconst eeq/module-manifest
   '((config      . (elpa view edit suppress compat
-                    theme-dracula            ; ← 当前生效
-                    ;; theme-doom-one
-                    ;; theme-modus           ; 需 Emacs 29+
-                    ;; theme-tsdh            ; 零依赖兜底
-                    keybindings))            ; 个人键位, config 末位收尾
+                    theme-dracula))          ; ← 当前生效
+    ;; theme-doom-one
+    ;; theme-modus
+    ;; theme-tsdh
     (completion  . (vertico corfu yasnippet))
     (editor      . (undo-tree hungry-delete multi-edit))
     (display     . (dashboard treemacs))

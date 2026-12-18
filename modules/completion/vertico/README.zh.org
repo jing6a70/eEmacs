@@ -6,6 +6,15 @@ English version: [[file:README.org][README.org]].
 marginalia 20261010 + consult 20261004 + embark 20260610 + embark-consult 20260503(均 MELPA).
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(vertico) | ~M-x customize-group RET vertico~ |
+| 函数文档 | ~C-h f vertico-mode~ |
+| 变量文档 | ~C-h v vertico-count~ |
+| 源码(vertico) | ~M-x find-library RET vertico~ |
+
 * 1.0.0 简介
 
 - *vertico*: 基于内置补全系统的极简竖直候选列表 UI, 完全兼容内置补全命令与补全表.

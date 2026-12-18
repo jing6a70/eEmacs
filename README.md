@@ -50,14 +50,7 @@ emacs
 ## 文档
 
 - 功能概览：[ops.md](ops.md)
-- 配置说明：[docs/config.md](docs/config.md)
 - 提交信息规范：[docs/gcommit.org](docs/gcommit.org)
 - magit 配置与命令：[modules/tools/magit/README.zh.org](modules/tools/magit/README.zh.org)
 - magit 操作手册：[docs/ops.org](docs/ops.org)
-- 工程与侧栏：[docs/project.md](docs/project.md)
-- dape 调试：[docs/debug.md](docs/debug.md)
-- 批量编辑：[docs/multi-edit.md](docs/multi-edit.md)
-- 撤销树：[docs/undo-tree.md](docs/undo-tree.md)
-- 行内补全：[docs/corfu.md](docs/corfu.md)
-- 代码片段：[docs/yasnippet.md](docs/yasnippet.md)
-- LSP（Eglot）：[docs/eglot.md](docs/eglot.md)
+- 缓冲区操作：[docs/00_ebuffer.org](docs/00_ebuffer.org)

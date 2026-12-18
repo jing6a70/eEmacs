@@ -1,0 +1,63 @@
+#+TITLE: Emacs 搜索与导航
+
+> 前置: [[file:00_ebuffer.org][00_ebuffer]]、[[file:03_eedit.org][03_eedit]].
+> 在当前 buffer 里找内容, 或在工程里全局搜.
+> 配置来源: ~modules/completion/vertico/config.el~(consult 系列).
+
+* 1.0.0 行内搜索(C-s)
+
+你绑了 =C-s= → =consult-line=: **光标一停, 实时预览跳转**, 比原生 isearch 快.
+
+#+BEGIN_EXAMPLE
+C-s         → 弹出 minibuffer
+输入 keyword → 光标实时跳到第一个匹配行
+RET         → 确认跳转
+C-g         → 取消, 回到原位
+#+END_EXAMPLE
+
+原生 isearch 仍然可用(正则搜索时用): ~C-M-s~ 正则向前, ~C-r~ 反向.
+
+* 2.0.0 工程文本搜索(M-s r)
+
+你绑了 =M-s r= → =consult-ripgrep=: 在**当前工程**里用 ripgrep 全文搜索.
+需要系统安装 =rg=(ripgrep).
+
+#+BEGIN_EXAMPLE
+M-s r         → 弹 minibuffer
+输入 pattern  → 实时列出所有匹配的文件和行
+上下移动      → 预览窗口同步显示上下文
+RET           → 跳到选中的位置
+#+END_EXAMPLE
+
+* 3.0.0 跳转到行/符号(M-g 系列)
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~M-g g~ | consult-goto-line | 按行号跳 |
+| ~M-g i~ | consult-imenu | 按函数/变量名跳(当前文件) |
+| ~M-g m~ | consult-mark | 跳到本 buffer 的历史光标位置 |
+
+=consult-imenu= 是你写代码最常用的: 输入函数名片段, 实时预览跳到定义处.
+
+* 4.0.0 kill-ring 浏览(M-y)
+
+你绑了 =M-y= → =consult-yank-pop=: 不再是一步步翻, 而是弹出候选列表**实时预览**选哪条历史粘贴.
+
+* 5.0.0 与 iedit 的配合
+
+搜到之后直接批量改名:
+
+#+BEGIN_EXAMPLE
+1. C-M-s old_name     → isearch 正则搜索
+2. C-c s              → 以搜索串进入 iedit, 所有出现处高亮
+3. 输入新名字           → 处处同步改
+4. C-c s              → 退出
+#+END_EXAMPLE
+
+详见 [[file:08_emulti.org][08_emulti]](批量编辑).
+
+* 6.0.0 参见
+
+- ~M-x info RET m emacs RET m Search~
+- ~M-x find-library RET consult~
+- 模块 README: modules/completion/vertico/README.zh.org
