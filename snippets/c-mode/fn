@@ -1,0 +1,8 @@
+# -*- mode: snippet -*-
+# name: function definition (dropdown return type)
+# key: fn
+# --
+${1:$$(yas-completing-read "Return type: " '("static int" "int" "static void" "void" "static inline int"))} ${2:name}(${3:void})
+{
+    $0
+}

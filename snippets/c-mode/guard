@@ -1,0 +1,10 @@
+# -*- mode: snippet -*-
+# name: include guard (auto-named)
+# key: guard
+# --
+#ifndef ${1:`(upcase (concat (file-name-base (buffer-file-name)) "_H"))`}
+#define $1
+
+$0
+
+#endif /* $1 */

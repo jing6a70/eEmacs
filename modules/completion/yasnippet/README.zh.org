@@ -2,7 +2,9 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/completion/yasnippet/config.el~ —— yasnippet 20250602 + yasnippet-snippets(MELPA);
+装配模块: ~modules/completion/yasnippet/config.el~ —— yasnippet 20250602;
+片段库**完全自有**: ~yas-snippet-dirs~ 只认 =~/.emacs.d/snippets/=(随仓库版本化),
+不再挂 yasnippet-snippets 现成库(包仍装着, 恢复见 config.el 注释).
 片段候选由 corfu 模块里的 yasnippet-capf 呈现到弹窗.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
@@ -18,9 +20,10 @@ English version: [[file:README.org][README.org]].
 * 1.0.0 简介
 
 - *yasnippet*: 模板系统: 输入缩写, 展开成带跳转字段的代码骨架; TAB 仍留给缩进, 展开走 =C-c y=.
-- *yasnippet-snippets*: 按 major-mode 整理好的现成片段库(C/C++/Python/JS 等), 加载时自动并入查找目录.
+- 片段**只来自本仓库**: =~/.emacs.d/snippets/<mode>/=(当前装了 c-mode 一套 19 个),
+  key 完全归你所有, 不会有第三方库同 key 抢弹窗.
 
-个人片段放 =~/.emacs.d/snippets/= (=yas-snippet-dirs= 默认值, 本模块只负责把目录建出来).
+个人片段放 =~/.emacs.d/snippets/= (=yas-snippet-dirs= 唯一成员, 本模块保证目录存在).
 
 * 2.0.0 配置详解
 
@@ -41,19 +44,18 @@ English version: [[file:README.org][README.org]].
   :bind ("C-c y" . yas-insert-snippet)
   :config
   (make-directory (expand-file-name "snippets" user-emacs-directory) t)
+  ;; This repo's snippets/ is the ONE snippet source: keys are ours,
+  ;; nothing collides.  Want the ready-made collection back?  Restore
+  ;; the yasnippet-snippets package (still installed in elpa/).
+  (setq yas-snippet-dirs
+        (list (expand-file-name "snippets" user-emacs-directory)))
   (yas-global-mode 1))
-
-(use-package yasnippet-snippets
-  :ensure t
-  :after yasnippet
-  :demand t)
 #+END_SRC
 
-| 变量                 | 设定值 | 默认                  | 简述                             |
-|----------------------+--------+-----------------------+----------------------------------|
-| ~yas-global-mode~    | 开     | 关                    | 所有 major-mode 启用片段系统     |
-| ~yas-snippet-dirs~   | 未改   | =~/.emacs.d/snippets= | 片段查找目录; 模块只保证目录存在 |
-| ~yasnippet-snippets~ | 已并入 | 未挂                  | 现成片段库自动加进查找目录       |
+| 变量                 | 设定值 | 默认                          | 简述                                 |
+|----------------------+--------+-------------------------------+--------------------------------------|
+| ~yas-global-mode~    | 开     | 关                            | 所有 major-mode 启用片段系统         |
+| ~yas-snippet-dirs~   | 仅个人目录 | 个人目录 + 库目录        | 片段查找路径(唯一来源, 完全自有)     |
 
 :demand t 是必须的: 只写 :bind 会推迟到首次按键, =yas-global-mode= 就永远不执行.
 
@@ -74,7 +76,7 @@ English version: [[file:README.org][README.org]].
 |----------+--------------------------------------|
 | 缩写展开 | 输入缩写, 展开成代码骨架             |
 | 字段跳转 | 片段内 TAB 跳字段, 镜像字段同步改    |
-| 现成库   | C/C++/Python/JS 等常用片段开箱即用   |
+| 自有库   | c-mode 19 个片段, 随仓库版本化     |
 | 弹窗集成 | 片段作为候选进 corfu(yasnippet-capf) |
 
 * 5.0.0 参见

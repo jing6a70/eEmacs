@@ -1,0 +1,9 @@
+# -*- mode: snippet -*-
+# name: typedef enum (value names follow the enum name)
+# key: enum
+# --
+typedef enum
+{
+    ${1:$(upcase yas-text)}_A,
+    ${1:$(upcase yas-text)}_B
+} ${1:color};

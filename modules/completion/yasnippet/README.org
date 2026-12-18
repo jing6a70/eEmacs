@@ -2,9 +2,13 @@
 
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/completion/yasnippet/config.el~ -- yasnippet 20250602 +
-yasnippet-snippets (MELPA).  Snippet candidates reach the corfu popup through
-yasnippet-capf (see the corfu module).
+Assembly module: ~modules/completion/yasnippet/config.el~ -- yasnippet 20250602.
+The snippet library is **fully self-owned**: ~yas-snippet-dirs~ contains only
+=~/.emacs.d/snippets/= (versioned with this repo); the yasnippet-snippets
+collection is no longer attached (the package stays installed -- see the
+comment in config.el for restoring it).
+Snippet candidates reach the corfu popup through yasnippet-capf (see the
+corfu module).
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
@@ -21,11 +25,12 @@ factory default / brief description.
 
 - *yasnippet*: a template system: type an abbreviation, expand it into code
   with jumpable fields.  TAB stays reserved for indentation; insertion is =C-c y=.
-- *yasnippet-snippets*: a ready-made snippet library per major mode
-  (C/C++/Python/JS and more), merged into the search path on load.
+- Snippets come from **this repository only**:
+  =~/.emacs.d/snippets/<mode>/= (a 19-snippet c-mode set at the moment) --
+  keys are yours, no third-party library duels over them.
 
-Personal snippets live in =~/.emacs.d/snippets/= (the default of
-=yas-snippet-dirs=; this module only makes sure the directory exists).
+Personal snippets live in =~/.emacs.d/snippets/= (the single member of
+=yas-snippet-dirs=; this module makes sure the directory exists).
 
 * 2.0.0 Configuration reference
 
@@ -48,19 +53,18 @@ From ~modules/completion/yasnippet/config.el~:
   :bind ("C-c y" . yas-insert-snippet)
   :config
   (make-directory (expand-file-name "snippets" user-emacs-directory) t)
+  ;; This repo's snippets/ is the ONE snippet source: keys are ours,
+  ;; nothing collides.  Want the ready-made collection back?  Restore
+  ;; the yasnippet-snippets package (still installed in elpa/).
+  (setq yas-snippet-dirs
+        (list (expand-file-name "snippets" user-emacs-directory)))
   (yas-global-mode 1))
-
-(use-package yasnippet-snippets
-  :ensure t
-  :after yasnippet
-  :demand t)
 #+END_SRC
 
-| Variable             | Value     | Default               | Brief                                                  |
-|----------------------+-----------+-----------------------+--------------------------------------------------------|
-| ~yas-global-mode~    | on        | off                   | snippet system in every major-mode                     |
-| ~yas-snippet-dirs~   | untouched | =~/.emacs.d/snippets= | snippet search path; the module only ensures it exists |
-| ~yasnippet-snippets~ | merged    | not attached          | the ready-made library joins the search path           |
+| Variable             | Value            | Default                    | Brief                                            |
+|----------------------+------------------+----------------------------+--------------------------------------------------|
+| ~yas-global-mode~    | on               | off                        | snippet system in every major-mode               |
+| ~yas-snippet-dirs~   | personal only    | personal dir + library dir | snippet search path (one source, fully owned)    |
 
 :demand t is required: with :bind alone the package would defer to the first
 keypress and =yas-global-mode= would never run.
@@ -82,7 +86,7 @@ keypress and =yas-global-mode= would never run.
 |------------------------+------------------------------------------------------|
 | Abbreviation expansion | type an abbrev, get a code skeleton                  |
 | Field jumping          | TAB moves between fields; mirrors stay in sync       |
-| Ready-made library     | common snippets per language, out of the box         |
+| Owned library          | the 19-snippet c-mode set, versioned with the repo   |
 | Popup integration      | snippets appear as corfu candidates (yasnippet-capf) |
 
 * 5.0.0 See also

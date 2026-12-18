@@ -1,0 +1,11 @@
+# -*- mode: snippet -*-
+# name: malloc with NULL check
+# key: malloc
+# --
+${1:type} *${2:ptr} = malloc(sizeof(*$2));
+if ($2 == NULL)
+{
+    ${3:perror("malloc");}
+    return ${4:-1};
+}
+$0

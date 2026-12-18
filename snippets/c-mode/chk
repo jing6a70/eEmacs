@@ -1,0 +1,9 @@
+# -*- mode: snippet -*-
+# name: return-code check (embedded idiom)
+# key: chk
+# --
+if (${1:ret} < 0)
+{
+    ${2:perror("failed");}
+    return $1;
+}
