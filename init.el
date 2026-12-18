@@ -102,8 +102,7 @@ and continues (one broken module must not abort the rest)."
 ;; 启动完成: 恢复 GC 与文件名处理器, 并报告耗时(优化要可观测).
 ;; 恢复 file-name-handler-alist 用"合并"而非覆盖: 模块加载期间若有包
 ;; (tramp 等)往表里注册了新 handler, 覆盖会把它们清掉; 合并则两全.
-;; 注意: emacs-startup-hook 只在交互式启动时运行(batch 不跑),
-;; 批量冒烟里 GC 维持启动值, 对短命进程无害.
+;; 注意: emacs-startup-hook 只在交互式启动时运行(batch 不跑)
 (add-hook 'emacs-startup-hook
           (lambda ()
             (setq gc-cons-threshold (* 16 1024 1024)
