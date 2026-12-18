@@ -6,8 +6,8 @@
 
 ;;; Code:
 
-(declare-function view-open-init-file "view-init")
+(declare-function eeq/view-open-init-file "view-init")
 
-(keymap-set global-map "<f2>" #'view-open-init-file)
+(keymap-set global-map "<f2>" #'eeq/view-open-init-file)
 
 ;;; ekeybind.el ends here

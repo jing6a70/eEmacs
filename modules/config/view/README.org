@@ -12,7 +12,7 @@ The only custom code is the F2 helper; file layout below.
 modules/config/view/
 ├── config.el      ← display-behaviour assembly
 ├── estart.el      ← loads view-init.el, then ekeybind.el
-├── view-init.el   ← view-open-init-file
+├── view-init.el   ← eeq/view-open-init-file
 └── ekeybind.el    ← F2 binding
 #+END_EXAMPLE
 
@@ -20,7 +20,7 @@ modules/config/view/
 
 | Key | Function | Note |
 |---+---+---|
-| ~F2~ | ~view-open-init-file~ | open init.el |
+| ~F2~ | ~eeq/view-open-init-file~ | open init.el |
 
 * 0.0.0 Documentation access
 

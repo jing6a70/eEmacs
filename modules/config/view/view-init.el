@@ -4,7 +4,7 @@
 
 ;;; Code:
 
-(defun view-open-init-file ()
+(defun eeq/view-open-init-file ()
   "Open the init file."
   (interactive)
   (find-file (expand-file-name "init.el" user-emacs-directory)))

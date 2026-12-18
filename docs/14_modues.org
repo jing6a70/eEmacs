@@ -197,7 +197,7 @@ modules/completion/corfu/
 modules/config/view/
 ├── config.el     ← 显示行为装配
 ├── estart.el     ← 加载 view-init.el, 再 ekeybind.el
-├── view-init.el  ← view-open-init-file
+├── view-init.el  ← eeq/view-open-init-file
 └── ekeybind.el   ← F2 键位
 #+END_EXAMPLE
 

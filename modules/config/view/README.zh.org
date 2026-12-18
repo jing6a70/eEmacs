@@ -11,7 +11,7 @@ English version: [[file:README.org][README.org]].
 modules/config/view/
 ├── config.el      ← 显示行为装配
 ├── estart.el      ← 加载 view-init.el, 再 ekeybind.el
-├── view-init.el   ← view-open-init-file
+├── view-init.el   ← eeq/view-open-init-file
 └── ekeybind.el    ← F2 键位
 #+END_EXAMPLE
 
@@ -19,7 +19,7 @@ modules/config/view/
 
 | 键 | 函数 | 说明 |
 |---+---+---|
-| ~F2~ | ~view-open-init-file~ | 打开 init.el |
+| ~F2~ | ~eeq/view-open-init-file~ | 打开 init.el |
 
 * 0.0.0 文档查阅
 
