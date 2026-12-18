@@ -104,7 +104,7 @@ init.el
 ** 4.1 clangd 启动
 
 ~cc-clangd-start~ 由 c/c++/objc(含 tree-sitter 变体)的 mode hook 触发, hook 挂载在 cc-eglot.el 底部.
-它只转调 eglot-lsp 的 ~eglot-lsp-ensure-with-server~: clangd 在 PATH 里就 ~eglot-ensure~, 否则每个会话警告一次; 连接本身是延迟建立的.
+它只转调 eglot-lsp 的 ~eeq/eglot-lsp-ensure-with-server~: clangd 在 PATH 里就 ~eglot-ensure~, 否则每个会话警告一次; 连接本身是延迟建立的.
 
 ** 4.2 头/源切换
 
@@ -131,7 +131,7 @@ find-file
   └─ normal-mode → c-mode
        └─ run-hooks c-mode-hook
             └─ cc-clangd-start
-                 └─ eglot-lsp-ensure-with-server
+                 └─ eeq/eglot-lsp-ensure-with-server
                       ├─ executable-find "clangd" = nil
                       │    └─ 每会话警告一次; 不启动 LSP
                       └─ 找到 → eglot-ensure
@@ -218,7 +218,7 @@ treemacs 右键
 
 * 6.0.0 依赖与注意
 
-- ~eglot-lsp~: config.el 先 ~(eeq/load-module 'eglot-lsp)~; 启动入口 ~eglot-lsp-ensure-with-server~ 住在那里.
+- ~eglot-lsp~: config.el 先 ~(eeq/load-module 'eglot-lsp)~; 启动入口 ~eeq/eglot-lsp-ensure-with-server~ 住在那里.
 - ~yasnippet~ + snippets 子模块: ~cc-insert-snippet~ 调用 yasnippet 私有 API; 若 snippets 未初始化, guard/incw/class/cppdefs 都找不到, 会静默不展开. 新 clone 需 ~git submodule update --init~.
 - ~treemacs~: 用内部变量 ~treemacs--mouse-project-list-functions~ 作为扩展点, 注册发生在 cc-treemacs.el 底部; 升级 treemacs 时留意这个内部 API.
 - clangd: 没装时只警告一次, LSP 不启用; F4 仍可走 ff 回退.

@@ -90,7 +90,7 @@ C/C++ 已由 =modules/lang/cc= 接好. cc 现在按插件拆分(~cc-eglot.el~ �
 ;; modules/lang/go/go-eglot.el —— 启动函数; mode hook 在文件底部
 (defun go-gopls-start ()
   "Start Eglot with gopls for the current Go buffer."
-  (eglot-lsp-ensure-with-server
+  (eeq/eglot-lsp-ensure-with-server
    "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
 
 (add-hook 'go-mode-hook #'go-gopls-start)

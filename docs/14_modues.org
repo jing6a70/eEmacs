@@ -148,7 +148,7 @@ eglot-lsp 的自定义代码只包含共享启动入口, 所以拆分较小:
 modules/lang/eglot-lsp/
 ├── config.el          ← eglot / which-key 装配 + 共享 keymap / 全局键位
 ├── estart.el          ← 加载 eglot-lsp-start.el, 再 ekeybind.el
-├── eglot-lsp-start.el ← eglot-lsp-ensure-with-server + eglot-lsp--warned-servers
+├── eglot-lsp-start.el ← eeq/eglot-lsp-ensure-with-server + eglot-lsp--warned-servers
 └── ekeybind.el        ← 自定义函数键位(目前为空; 共享键位在 config.el)
 #+END_EXAMPLE
 
@@ -276,7 +276,7 @@ modules/tools/dape/
 
 ** 4.1.0 跨模块依赖
 
-cc 模块依赖 eglot-lsp 模块(用到 =eglot-lsp-ensure-with-server=), 在 config.el 里显式调用:
+cc 模块依赖 eglot-lsp 模块(用到 =eeq/eglot-lsp-ensure-with-server=), 在 config.el 里显式调用:
 
 #+BEGIN_SRC emacs-lisp
 ;; modules/lang/cc/config.el 第一行

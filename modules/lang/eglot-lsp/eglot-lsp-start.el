@@ -15,7 +15,7 @@
 Opening twenty files in a project whose server is not installed must
 warn once, not twenty times.")
 
-(defun eglot-lsp-ensure-with-server (server install-hint)
+(defun eeq/eglot-lsp-ensure-with-server (server install-hint)
   "Start Eglot for the current buffer when SERVER is in PATH.
 Otherwise warn once per session with INSTALL-HINT: a missing server
 for one language never blocks the others."

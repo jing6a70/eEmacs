@@ -37,7 +37,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 
 * 2.0.0 eglot-lsp: 基座(1 个函数)
 
-** 2.1.0 eglot-lsp-ensure-with-server (server install-hint)   ← eglot-lsp-start.el
+** 2.1.0 eeq/eglot-lsp-ensure-with-server (server install-hint)   ← eglot-lsp-start.el
 
 - 职责: 语言模块启动 LSP 的**唯一入口**. server 在 PATH 里就 ~(eglot-ensure)~;
   不在就警告一次, 绝不阻断其它语言.
