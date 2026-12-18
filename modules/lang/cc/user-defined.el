@@ -56,8 +56,10 @@ better idea than the built-in heuristic."
 (defun eeq/eglot-switch-header ()
   "Switch between the C/C++ header and its source file.
 Prefer clangd's own switchSourceHeader (it knows the build layout);
-otherwise fall back to the built-in `ff-get-other-file' (the file's
-directory, plus ../include and ../src via `cc-search-directories')."
+otherwise fall back to the built-in `ff-get-other-file', which -- with
+ff-always-try-to-create on (config.el) -- CREATES the missing
+counterpart and lets auto-insert fill in its skeleton; the error
+message only fires when even that has nowhere to go."
   (interactive)
   (if-let* ((path (eeq/clangd-switch-source-header)))
       (find-file path)
@@ -67,5 +69,35 @@ directory, plus ../include and ../src via `cc-search-directories')."
       (ignore-errors (ff-get-other-file))
       (when (eq (current-buffer) buffer)
         (user-error "No matching header/source for %s" (buffer-file-name))))))
+
+;;; New-file skeletons (auto-insert)
+
+;; The dispatcher for the define-auto-insert wiring in config.el.
+;; Template CONTENT lives in plain snippet files (snippets/c-mode/);
+;; this only finds one by key and expands it.
+(declare-function yas--all-templates "yasnippet" (tables))
+(declare-function yas--get-snippet-tables "yasnippet" (&optional mode))
+(declare-function yas--template-key "yasnippet" (template))
+(declare-function yas--template-content "yasnippet" (template))
+(declare-function yas-expand-snippet "yasnippet" (snippet &optional expand-env))
+
+(defun eeq/cc-insert-snippet (key)
+  "Expand the current major mode's snippet named KEY, no-op if none.
+Used as the `define-auto-insert' action: the file's skeleton comes
+from a plain template file under snippets/, never from lisp strings."
+  (catch 'done
+    (dolist (template (yas--all-templates
+                       (yas--get-snippet-tables major-mode)))
+      (when (equal key (yas--template-key template))
+        (yas-expand-snippet (yas--template-content template))
+        (throw 'done t)))))
+
+(defun eeq/cc-insert-guard ()
+  "auto-insert action for a fresh .h: the auto-named guard snippet."
+  (eeq/cc-insert-snippet "guard"))
+
+(defun eeq/cc-insert-wired-include ()
+  "auto-insert action for a fresh .c/.cpp: include of the own header."
+  (eeq/cc-insert-snippet "incw"))
 
 ;;; user-defined.el ends here

@@ -46,9 +46,19 @@ for (int ${1:i} = 0; $1 < ${2:n}; $1++) {
 
 #+BEGIN_EXAMPLE
 ~/.emacs.d/snippets/
-└── c-mode/          ← 19 个: main inc inch guard if ife for while do
-    switch struct enum fn dbg chk countof sassert printf malloc
+├── c-mode/          ← 22 个: main inc inch incw guard if ife for while
+│                      do switch struct enum fn class cppdefs dbg chk
+│                      countof sassert printf malloc
+├── c++-mode/
+│   └── .yas-parents ← 一行 "c-mode": c++ buffer 继承全部 c 片段
+└── objc-mode/
+    └── .yas-parents
 #+END_EXAMPLE
+
+**新文件自动注入骨架**(装配在 cc 模块 config.el): 新建 =.h= 打开即得自动命名的
+保护宏, 新建 =.c/.cpp= 打开即得接好线的 =#include=; 全部内容住在上面的纯文本
+片段里(=guard= / =incw=), lisp 只有一行调度. F4 遇到不存在的配对会**创建它**
+(弹一次"Find or create ... in:", 回车用默认), 新 buffer 再被 auto-insert 填骨架.
 
 加一门语言 = 建 =~/.emacs.d/snippets/<mode>/= 目录往里放文件, 无需任何配置.
 

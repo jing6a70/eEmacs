@@ -1,0 +1,5 @@
+# -*- mode: snippet -*-
+# name: #include wired to this file's own header
+# key: incw
+# --
+#include "${1:`(concat (file-name-base (buffer-file-name)) ".h")`}"

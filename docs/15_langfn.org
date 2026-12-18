@@ -2,7 +2,7 @@
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
 > 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 23 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(user-keybind.el).
-> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 3 个; 与 docs/14 的模块表一致.
+> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 6 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 四件套与加载链(estart.el)
 
@@ -211,7 +211,7 @@ estart.el 只做两件事, **顺序是契约**:
 - 职责: 跑 ctest; 没配置过则 configure + build + test 一条龙.
 - 实现解析: 与 build 完全同构, 唯一差异是命令串换成 3.3.3.
 
-* 4.0.0 cc: 3 个函数
+* 4.0.0 cc: 6 个函数
 
 ** 4.1.0 eeq/clangd-start ()                               ← c/c++/objc(+ts) hook 体
 
@@ -239,6 +239,26 @@ estart.el 只做两件事, **顺序是契约**:
 - 配套调优(cc/config.el 两行 setq, 不在本函数内):
   ~cc-search-directories '("." "../include" "../src")~ 覆盖同目录与经典 src/include 布局;
   ~ff-always-try-to-create nil~ 防止 ff 帮你开一个空的 main.h buffer.
+
+** 4.4.0 eeq/cc-insert-snippet (key)
+
+- 职责: 按当前 major mode 的片段 key 展开, 没有 key 则空操作.
+- 实现解析: config.el 里 =define-auto-insert= 的通用调度器 —— 新文件骨架的
+  **内容全部住在 snippets/ 纯文本片段里**(guard / incw), 本函数只做查找 +
+  =yas-expand-snippet=; 修改模板 = 改普通文本文件, lisp 永不承载 C/C++ 代码.
+
+** 4.5.0 eeq/cc-insert-guard / eeq/cc-insert-wired-include
+
+- 职责: 两个 auto-insert 动作: 新 .h → =guard=(保护宏, 片段内 elisp 由文件名
+  自动计算并消毒); 新 .c/.cpp → =incw=(include 本文件同名头).
+- 实现解析: 各一行, 转调 4.4.0.
+
+** 4.6.0 F4 创建缺失配对(机制注记, 无新函数)
+
+- 触发链: =ff-always-try-to-create t= 后, ff 在配对不存在时弹一次
+  "Find or create xxx.h in:"(回车用默认), 创建新 buffer → 触发内置
+  auto-insert → 4.5.0 注入骨架. 批量测试需打桩 =read-directory-name=
+  才能走通这一交互.
 
 * 5.0.0 hook 与键位总表(user-keybind.el)
 

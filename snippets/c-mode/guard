@@ -2,7 +2,7 @@
 # name: include guard (auto-named)
 # key: guard
 # --
-#ifndef ${1:`(upcase (concat (file-name-base (buffer-file-name)) "_H"))`}
+#ifndef ${1:`(upcase (concat (replace-regexp-in-string "[^a-zA-Z0-9]" "_" (file-name-base (buffer-file-name))) "_H"))`}
 #define $1
 
 $0

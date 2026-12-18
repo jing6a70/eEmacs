@@ -17,6 +17,11 @@
 
 ;;; Code:
 
+;; Same-module functions defined by user-defined.el; estart.el loads
+;; it after this file, declares keep the byte-compiler quiet.
+(declare-function eeq/cc-insert-guard "user-defined")
+(declare-function eeq/cc-insert-wired-include "user-defined")
+
 (eeq/load-module 'eglot-lsp)
 
 ;; Fallback half of the header/source switcher (F4): tune the built-in
@@ -26,9 +31,22 @@
 (defvar cc-search-directories)          ; cc-vars.el, loaded with cc-mode
 (defvar ff-always-try-to-create)        ; find-file.el, autoloaded
 (setq cc-search-directories '("." "../include" "../src"))
-;; ...and when no counterpart exists, ff would quietly create an empty
-;; buffer; eeq/eglot-switch-header wants an error message instead.
-(setq ff-always-try-to-create nil)
+;; ...and when no counterpart exists, F4 CREATES it: the new empty
+;; buffer triggers auto-insert (below), which injects the guard /
+;; include template.  One key press gives the file pair its wiring.
+(setq ff-always-try-to-create t)
+
+;; New-file skeletons, with ALL template content in plain snippet
+;; files (snippets/c-mode/: guard / incw / class / cppdefs) -- never
+;; embedded in lisp strings.  auto-insert (built-in) just picks which
+;; template a freshly created .h / .c / .cpp opens with; the generic
+;; dispatcher lives in user-defined.el (eeq/cc-insert-snippet).
+(defvar auto-insert-query)              ; autoinsert.el defcustom
+(setq auto-insert-query nil)           ; no y-or-n on every new file
+(auto-insert-mode 1)
+(define-auto-insert "\\.h\\'" #'eeq/cc-insert-guard)
+(define-auto-insert "\\.c\\'" #'eeq/cc-insert-wired-include)
+(define-auto-insert "\\.cpp\\'" #'eeq/cc-insert-wired-include)
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
