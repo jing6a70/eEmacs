@@ -8,8 +8,8 @@
 ;;   File hygiene (no backups, final newline, UTF-8, trash-can deletes),
 ;;   editing conveniences (paired parens, overwrite-on-type, dired
 ;;   two-pane moves, repeat-mode) and persistence (recentf, savehist,
-;;   save-place).  C-family code uses the linux style with 4-column
-;;   space indentation.
+;;   save-place).  C-family code uses the Stroustrup style with
+;;   4-column space indentation.
 ;;
 ;; NOTES
 ;;   Undo capacity is governed by undo-tree, not here:
@@ -46,7 +46,7 @@
 (when (version<= "28.1" emacs-version)
   (repeat-mode 1))
 
-(setq c-default-style "linux")
+(setq c-default-style "stroustrup")
 (setq-default indent-tabs-mode nil)
 
 (setq-default tab-width 4)
