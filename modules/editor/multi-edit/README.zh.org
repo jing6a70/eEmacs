@@ -3,7 +3,8 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/editor/multi-edit/config.el~ —— iedit 20251017(MELPA) + 内置 occur-edit.
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+自定义函数在 multi-edit-occur.el, 键位在 ekeybind.el.
+第 2.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
@@ -14,3 +15,25 @@ English version: [[file:README.org][README.org]].
 | 变量文档 | ~C-h v iedit-toggle-key-default~ |
 | 源码(iedit) | ~M-x find-library RET iedit~ |
 
+* 1.0.0 文件布局
+
+#+BEGIN_EXAMPLE
+modules/editor/multi-edit/
+├── config.el           ← iedit use-package / 插件命令键位
+├── estart.el           ← 加载 multi-edit-occur.el, 再 ekeybind.el
+├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+└── ekeybind.el         ← C-c e
+#+END_EXAMPLE
+
+* 2.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~iedit-toggle-key-default~ | nil | ~C-;~ | 关闭 iedit 默认的单键切换, 避免误触 |
+
+* 3.0.0 自定义函数与键位
+
+| 键 | 函数 | 说明 |
+|---+---+---|
+| ~C-c s~ | ~iedit-mode~ | 插件命令, 键位在 config.el |
+| ~C-c e~ | ~multi-edit-occur-edit-symbol~ | 当前符号的所有出现进 Occur, 再切到 occur-edit 批量改 |

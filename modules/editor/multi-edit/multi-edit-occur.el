@@ -1,10 +1,10 @@
-;;; user-defined.el --- multi-edit custom functions -*- lexical-binding: t; -*-
-;; /modules/editor/multi-edit/user-defined.el
+;;; multi-edit-occur.el --- multi-edit: edit all occurrences of a symbol -*- lexical-binding: t; -*-
+;; /modules/editor/multi-edit/multi-edit-occur.el
 ;; Loaded by estart.el.
 
 ;;; Code:
 
-(defun eeq/occur-edit-symbol ()
+(defun multi-edit-occur-edit-symbol ()
   "List all occurrences of the symbol at point and edit them in place."
   (interactive)
   (let ((symbol (thing-at-point 'symbol t)))
@@ -17,4 +17,4 @@
           (occur-edit-mode)))
       (pop-to-buffer buf))))
 
-;;; user-defined.el ends here
+;;; multi-edit-occur.el ends here

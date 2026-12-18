@@ -3,8 +3,8 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (editor . (multi-edit ...)).
-;;   use-package and options here; custom functions in user-defined.el,
-;;   key bindings in user-keybind.el, both loaded via estart.el.
+;;   use-package and options here; custom function in multi-edit-occur.el,
+;;   key bindings in ekeybind.el, both loaded via estart.el.
 
 ;;; Code:
 

@@ -1,11 +1,13 @@
 #+TITLE: multi-edit
 
-English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+Chinese notes: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/editor/multi-edit/config.el~ -- iedit 20251017 (MELPA)
 plus the built-in occur-edit.
-Section 2.0.0, pinned up front, lists every option: current value /
-factory default / brief description.
+The custom function lives in multi-edit-occur.el; key bindings are in
+ekeybind.el.
+Section 2.0.0 lists every option: current value / factory default / brief
+description.
 
 * 0.0.0 Documentation access
 
@@ -16,3 +18,25 @@ factory default / brief description.
 | Any variable | ~C-h v iedit-toggle-key-default~ |
 | Source (iedit) | ~M-x find-library RET iedit~ |
 
+* 1.0.0 File layout
+
+#+BEGIN_EXAMPLE
+modules/editor/multi-edit/
+├── config.el           ← iedit use-package / plugin-command keys
+├── estart.el           ← loads multi-edit-occur.el, then ekeybind.el
+├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+└── ekeybind.el         ← C-c e
+#+END_EXAMPLE
+
+* 2.0.0 Options
+
+| Option | Value | Default | Note |
+|---+---+---+---|
+| ~iedit-toggle-key-default~ | nil | ~C-;~ | disable iedit's default single-key toggle to avoid accidental triggers |
+
+* 3.0.0 Custom function and keys
+
+| Key | Function | Note |
+|---+---+---|
+| ~C-c s~ | ~iedit-mode~ | plugin command, binding in config.el |
+| ~C-c e~ | ~multi-edit-occur-edit-symbol~ | list all occurrences of the symbol in Occur, then switch to occur-edit |
