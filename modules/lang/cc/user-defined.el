@@ -19,14 +19,14 @@
 ;;     empty buffer, depending on ff-always-try-to-create).
 ;;
 ;; eeq/eglot-ensure-with-server is defined by the time this file loads
-;; (cc/config.el calls (eeq/load-module 'lsp) before estart.el); the
+;; (cc/config.el calls (eeq/load-module 'eglot-lsp) before estart.el); the
 ;; declare-function below only serves the byte-compiler.
 
 ;;; Code:
 
 ;;; Starting clangd
 
-(declare-function eeq/eglot-ensure-with-server "config-lsp"
+(declare-function eeq/eglot-ensure-with-server "config-eglot-lsp"
                   (server install-hint))
 
 (defun eeq/clangd-start ()

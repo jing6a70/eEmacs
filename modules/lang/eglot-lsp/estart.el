@@ -1,5 +1,5 @@
 ;;; estart.el --- lsp module entry point -*- lexical-binding: t; -*-
-;; /modules/lang/lsp/estart.el
+;; /modules/lang/eglot-lsp/estart.el
 ;; Loads user-defined.el then user-keybind.el.
 
 ;;; Code:

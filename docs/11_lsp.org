@@ -2,7 +2,7 @@
 
 > 前置: [[file:09_eproject.org][09_eproject]](工程)、[[file:10_egit.org][10_egit]](git).
 > eglot 接管 buffer 后自动获得: 补全/诊断/悬停/跳转/重命名.
-> 配置来源: ~modules/lang/lsp/config.el~(通用)、~modules/lang/cc/config.el~(C/C++)、~modules/lang/cmake/config.el~(构建粘合).
+> 配置来源: ~modules/lang/eglot-lsp/config.el~(通用)、~modules/lang/cc/config.el~(C/C++)、~modules/lang/cmake/config.el~(构建粘合).
 > 深入用法: 模块 README.
 
 * 1.0.0 什么是 LSP
@@ -74,11 +74,11 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 * 6.0.0 接入新语言
 
 C/C++ 已由 =modules/lang/cc= 接好. 新语言照抄 cc 的四件套即可(权威配方在
-modules/lang/lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
+modules/lang/eglot-lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
 
 #+BEGIN_SRC emacs-lisp
 ;; modules/lang/go/config.el —— 登记 server
-(eeq/load-module 'lsp)
+(eeq/load-module 'eglot-lsp)
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
                '((go-mode go-ts-mode) . ("gopls"))))
@@ -99,7 +99,7 @@ modules/lang/lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
   (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
 #+END_SRC
 
-最后 init.el 的 ~eeq/module-manifest~ 登记 ~(lang . (lsp cc go))~.
+最后 init.el 的 ~eeq/module-manifest~ 登记 ~(lang . (eglot-lsp cc go))~.
 构建系统的粘合(compile_commands.json、compile-command 默认值)属于 =lang/cmake=,
 它自己挂 C 家族 mode 的 hook, 新语言模块**不需要也不应该**知道它.
 
@@ -111,5 +111,5 @@ modules/lang/lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
 - ~M-x info RET m eglot~(eglot 手册)
 - ~M-x find-library RET eglot~
 - clangd: https://clangd.llvm.org/
-- 模块 README: modules/lang/lsp/, modules/lang/cc/
-- 模块 README: modules/lang/lsp/README.zh.org、modules/lang/cc/README.zh.org
+- 模块 README: modules/lang/eglot-lsp/, modules/lang/cc/
+- 模块 README: modules/lang/eglot-lsp/README.zh.org、modules/lang/cc/README.zh.org

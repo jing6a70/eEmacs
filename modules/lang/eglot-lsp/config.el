@@ -1,15 +1,15 @@
-;;; config.el --- eglot: Emacs PolyGlot LSP client -*- lexical-binding: t; -*-
-;; /modules/lang/lsp/config.el
+;;; config.el --- eglot-lsp: the LSP layer, built on eglot -*- lexical-binding: t; -*-
+;; /modules/lang/eglot-lsp/config.el
 ;;
 ;; SYNOPSIS
-;;   Registered in eeq/module-manifest under (lang . (lsp ...)).
+;;   Registered in eeq/module-manifest under (lang . (eglot-lsp ...)).
 ;;   use-package and keymaps here; custom functions in user-defined.el,
 ;;   both loaded via estart.el.
 ;;
 ;; LAYER CONTRACT
 ;;   This is the language-agnostic LSP base layer.  A language module
 ;;   (cc today; go, rust, ... later) is a sibling modules/lang/<lang>/ and:
-;;   1. calls (eeq/load-module 'lsp) first in its config.el, then
+;;   1. calls (eeq/load-module 'eglot-lsp) first in its config.el, then
 ;;      registers its server in `eglot-server-programs' there;
 ;;   2. defines eeq/<server>-start in user-defined.el, which calls
 ;;      `eeq/eglot-ensure-with-server' (warns once when the server is
@@ -86,5 +86,5 @@
 (load (expand-file-name "estart.el"
                         (file-name-directory load-file-name)))
 
-(provide 'config-lsp)
+(provide 'config-eglot-lsp)
 ;;; config.el ends here

@@ -31,8 +31,8 @@
         (keymap-set (symbol-value map) "<f4>" #'eeq/eglot-switch-header)))))
 
 ;; C-c l .: same switch command, mounted into the lsp module's view keymap.
-;; eeq/eglot-view-keymap is defined in modules/lang/lsp/config.el; it
-;; exists because config.el called (eeq/load-module 'lsp) before estart.el.
+;; eeq/eglot-view-keymap is defined in modules/lang/eglot-lsp/config.el; it
+;; exists because config.el called (eeq/load-module 'eglot-lsp) before estart.el.
 ;; (defvar, not declare-function: this is a variable, not a function.)
 (defvar eeq/eglot-view-keymap)
 (keymap-set eeq/eglot-view-keymap "." #'eeq/eglot-switch-header)

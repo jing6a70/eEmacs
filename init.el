@@ -48,7 +48,7 @@
     (editor      . (undo-tree hungry-delete multi-edit))
     (display     . (dashboard treemacs))
     (tools       . (magit dape eat))
-    (lang        . (lsp cmake cc)))
+    (lang        . (eglot-lsp cmake cc)))
   "Module manifest: (category . (module ...)), maps to
 modules/<category>/<module>/.  Loaded in order; config must precede
 lang (key and capf wiring depends on it).")
@@ -63,7 +63,7 @@ lang (key and capf wiring depends on it).")
 
 (defun eeq/load-module (module)
   "Idempotently load MODULE, resolving its category via the manifest.
-Also the cross-module dependency helper: e.g. (eeq/load-module \\='lsp)
+Also the cross-module dependency helper: e.g. (eeq/load-module \\='eglot-lsp)
 from the cc module is a no-op once lsp has loaded.
 
 The module file is modules/<category>/<module>/config.el, feature

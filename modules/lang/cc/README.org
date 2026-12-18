@@ -2,7 +2,7 @@
 
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/lang/cc/config.el~ -- depends on lang/lsp (the
+Assembly module: ~modules/lang/cc/config.el~ -- depends on lang/eglot-lsp (the
 eglot base layer); this module wires clangd for the C family and owns
 the header/source switcher.  The switcher is two ready-made mechanisms
 with a thin dispatcher: clangd's switchSourceHeader via eglot, and the

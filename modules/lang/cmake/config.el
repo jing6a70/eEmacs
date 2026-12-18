@@ -2,7 +2,8 @@
 ;; /modules/lang/cmake/config.el
 ;;
 ;; SYNOPSIS
-;;   Registered in eeq/module-manifest under (lang . (lsp cmake cc)).  use-package here; custom functions in user-defined.el,
+;;   Registered in eeq/module-manifest under (lang . (eglot-lsp cmake cc)).
+;;   use-package here; custom functions in user-defined.el,
 ;;   hooks and key bindings in user-keybind.el, both loaded via
 ;;   estart.el.
 ;;

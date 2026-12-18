@@ -1,8 +1,8 @@
-#+TITLE: lsp
+#+TITLE: eglot-lsp
 
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/lang/lsp/config.el~ -- eglot 1.26 (GNU ELPA; see the
+Assembly module: ~modules/lang/eglot-lsp/config.el~ -- eglot 1.26 (GNU ELPA; see the
 version note in 2.1.0) + which-key (MELPA).  Per-language server wiring lives
 in sibling language modules (lang/cc, and future lang/go, lang/rust, ...)
 calling ~eeq/eglot-ensure-with-server~.
@@ -34,7 +34,7 @@ factory default / brief description.
 1. Create ~modules/lang/<lang>/~ with the standard four files
    (~config.el~, ~estart.el~, ~user-defined.el~, ~user-keybind.el~;
    copy them from ~modules/lang/cc/~).
-2. ~config.el~: first line ~(eeq/load-module 'lsp)~, then register the
+2. ~config.el~: first line ~(eeq/load-module 'eglot-lsp)~, then register the
    server:
 
    #+BEGIN_SRC emacs-lisp
@@ -59,7 +59,7 @@ factory default / brief description.
      (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
    #+END_SRC
 5. Register the module in ~eeq/module-manifest~ (init.el):
-   ~(lang . (lsp cc go))~.
+   ~(lang . (eglot-lsp cc go))~.
 
 Build-system glue (compile_commands.json for clangd, default
 ~compile-command~) does *not* belong in a language module: it lives in

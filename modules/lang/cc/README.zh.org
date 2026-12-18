@@ -2,7 +2,7 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/lsp(eglot 通用层), 本模块只管 C 家族的 clangd 与头/源切换.
+装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/eglot-lsp(eglot 通用层), 本模块只管 C 家族的 clangd 与头/源切换.
 切换是"两个现成机制 + 一个薄调度器": eglot 走 clangd 的 switchSourceHeader, 回退用内置 ~ff-get-other-file~(通过 ~cc-search-directories~ 在本模块调优).
 它是未来语言模块(lang/go、lang/rust ...)的**参考实现**: 复制四件套换 server 即可.
 git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.

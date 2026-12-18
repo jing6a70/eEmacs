@@ -3,7 +3,7 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (lang . (cc ...)).
-;;   Depends on the lsp module (see its LAYER CONTRACT).  Server
+;;   Depends on the eglot-lsp module (see its LAYER CONTRACT).  Server
 ;;   registration here; custom functions in user-defined.el,
 ;;   hooks and key bindings in user-keybind.el, both loaded via
 ;;   estart.el.
@@ -17,7 +17,7 @@
 
 ;;; Code:
 
-(eeq/load-module 'lsp)
+(eeq/load-module 'eglot-lsp)
 
 ;; Fallback half of the header/source switcher (F4): tune the built-in
 ;; ff-get-other-file instead of reimplementing a search.  With these,

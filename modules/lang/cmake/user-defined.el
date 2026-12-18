@@ -11,8 +11,8 @@
 ;;
 ;; Everything here is CMake-aware and self-limiting: outside a CMake
 ;; project these functions do nothing.  eglot is used opportunistically
-;; and guarded with fboundp, so this module also works when the lsp /
-;; cc modules are not loaded.
+;; and guarded with fboundp, so this module also works when the
+;; eglot-lsp / cc modules are not loaded.
 
 ;;; Code:
 
@@ -195,7 +195,7 @@ clangd keeps guessing flags."))))))
 (defun eeq/cmake--reconnect-eglot (root)
   "Reconnect eglot sessions in buffers under ROOT.
 No-op when eglot is not loaded (fboundp-guarded, so this module never
-requires lsp / cc).  clangd reads the compilation DB once at startup,
+requires eglot-lsp / cc).  clangd reads the compilation DB once at startup,
 so a fresh DB only takes effect after a reconnect."
   (when (fboundp 'eglot-managed-p)
     (dolist (buf (buffer-list))

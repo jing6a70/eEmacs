@@ -1,5 +1,5 @@
 ;;; user-defined.el --- lsp custom functions -*- lexical-binding: t; -*-
-;; /modules/lang/lsp/user-defined.el
+;; /modules/lang/eglot-lsp/user-defined.el
 ;; Loaded by estart.el.
 ;;
 ;; The single shared entry point of the LSP base layer: every language

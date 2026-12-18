@@ -1,36 +1,36 @@
-#+TITLE: lsp(eglot) 使用笔记
+#+TITLE: eglot-lsp 使用笔记
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/lang/lsp/config.el~ —— eglot 1.26(GNU ELPA, 见 2.1.0 的版本说明)+ which-key(MELPA);
+装配模块: ~modules/lang/eglot-lsp/config.el~ —— eglot 1.26(GNU ELPA, 见 2.1.0 的版本说明)+ which-key(MELPA);
 具体语言的 server 装配在同级的语言模块里(如 lang/cc, 未来的 lang/go、lang/rust), 通过 ~eeq/eglot-ensure-with-server~ 调用.
 深入用法见 docs/eglot.md.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
-| 来源 | 怎么打开 |
-|---+---|
-| info 手册(eglot) | ~M-x info RET m eglot~ |
-| 选项面板(eglot) | ~M-x customize-group RET eglot~ |
-| 函数文档 | ~C-h f eglot~ |
-| 变量文档 | ~C-h v eglot-autoshutdown~ |
-| 源码(eglot) | ~M-x find-library RET eglot~ |
+| 来源             | 怎么打开                        |
+|------------------+---------------------------------|
+| info 手册(eglot) | ~M-x info RET m eglot~          |
+| 选项面板(eglot)  | ~M-x customize-group RET eglot~ |
+| 函数文档         | ~C-h f eglot~                   |
+| 变量文档         | ~C-h v eglot-autoshutdown~      |
+| 源码(eglot)      | ~M-x find-library RET eglot~    |
 
 * 1.0.0 本模块向语言模块导出的东西
 
-| 导出 | 用途 |
-|---+---|
-| ~eeq/eglot-ensure-with-server~ | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
-| ~eeq/eglot-keymap~(~C-c L~) | 共享的"对代码做操作"前缀, 语言模块可往里挂自己的键 |
-| ~eeq/eglot-view-keymap~(~C-c l~) | 共享的"看东西"前缀, cc 把 ~.~(头/源切换)挂在这里 |
-| ~C-c L~ / ~C-c l~ / ~M-9~ | 全部住在 config.el, 语言模块不重绑, 只往里加 |
+| 导出                             | 用途                                                          |
+|----------------------------------+---------------------------------------------------------------|
+| ~eeq/eglot-ensure-with-server~   | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
+| ~eeq/eglot-keymap~(~C-c L~)      | 共享的"对代码做操作"前缀, 语言模块可往里挂自己的键            |
+| ~eeq/eglot-view-keymap~(~C-c l~) | 共享的"看东西"前缀, cc 把 ~.~(头/源切换)挂在这里              |
+| ~C-c L~ / ~C-c l~ / ~M-9~        | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
 
 * 2.0.0 新增一个语言模块(cc 是参考实现)
 
 1. 建 ~modules/lang/<lang>/~ 四件套(~config.el~、~estart.el~、~user-defined.el~、
    ~user-keybind.el~), 直接从 ~modules/lang/cc/~ 复制改.
-2. ~config.el~: 第一行 ~(eeq/load-module 'lsp)~, 然后登记 server:
+2. ~config.el~: 第一行 ~(eeq/load-module 'eglot-lsp)~, 然后登记 server:
 
    #+BEGIN_SRC emacs-lisp
    (with-eval-after-load 'eglot
@@ -52,7 +52,7 @@ English version: [[file:README.org][README.org]].
    (when (fboundp 'go-ts-mode)
      (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
    #+END_SRC
-5. init.el 的 ~eeq/module-manifest~ 登记一项: ~(lang . (lsp cc go))~.
+5. init.el 的 ~eeq/module-manifest~ 登记一项: ~(lang . (eglot-lsp cc go))~.
 
 构建系统粘合(给 clangd 的 compile_commands.json、~compile-command~ 默认值)
 **不属于**语言模块: 它住在 ~modules/lang/cmake~, 自己挂 C 家族 mode 的
