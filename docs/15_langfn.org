@@ -28,6 +28,8 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 - 命名约定: 自定义函数统一 =eeq/<模块>- 前缀, 内部辅助用 =eeq/<模块>--=;
   自定义变量保留 =<模块>- 前缀; lang 三模块分别为 =eeq/cc-= / =eeq/cmake-= /
   =eeq/eglot-lsp-=, loader 内部变量仍为 =eeq/=.
+- 单文件内顺序: 依赖声明 → 本文件全局变量 → 内部函数(--) → 对外接口函数(-) →
+  hook / 扩展点绑定.
 - cc: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
   ~cc-treemacs.el~, 统一 =eeq/cc-= 前缀; hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
 - eglot-lsp: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eeq/eglot-lsp-=;

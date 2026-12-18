@@ -74,11 +74,14 @@ modules/<分类>/<模块>/
 自定义函数集中在这里, 统一用 =eeq/<模块>- 前缀;
 内部辅助函数用 =eeq/<模块>--=; 自定义变量保留 =<模块>- 前缀.
 
-写法约定:
-- 依赖声明(~declare-function~ / ~defvar~ / ~require~)写在文件顶部;
-- 函数定义在中间;
-- 调用自定义函数的 hook 写在文件底部;
-- 不再使用 user-defined.el / user-keybind.el.
+文件内顺序(某类为空就省略):
+1. 依赖声明: ~declare-function~ / 外部变量 ~defvar~ / ~require~, 写在文件顶部;
+2. 本文件全局变量: ~defvar~ / ~defconst~ / ~defcustom~ / ~defvar-local~;
+3. 内部函数: =eeq/<模块>--= 开头的辅助函数;
+4. 对外接口函数: =eeq/<模块>-= 开头的公开函数;
+5. hook / 扩展点绑定: ~add-hook~ / ~with-eval-after-load~, 写在文件底部.
+
+不再使用 user-defined.el / user-keybind.el.
 
 #+BEGIN_SRC emacs-lisp
 ;; 示例: modules/editor/multi-edit/multi-edit-occur.el
