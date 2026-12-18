@@ -2,13 +2,12 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/eglot-lsp(eglot 通用层), 本模块只管 C 家族的 clangd 与头/源切换.
-切换是"两个现成机制 + 一个薄调度器": eglot 走 clangd 的 switchSourceHeader, 回退用内置 ~ff-get-other-file~(通过 ~cc-search-directories~ 在本模块调优).
-自定义代码按插件拆分: cc-eglot.el(clangd 启动 + 头/源切换)、cc-yasnippet.el(片段分发)、cc-auto-insert.el(新建文件骨架动作)、cc-treemacs.el(CProject 菜单 + 文件对创建); mode hooks 写在各实现文件底部, ekeybind.el 只放快捷键. 所有自定义函数统一 cc- 前缀.
-它是未来语言模块(lang/go、lang/rust ...)的**参考实现**: 复制 LSP 相关部分换 server 即可.
-git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
-深入用法见 docs/eglot.md.
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/eglot-lsp(eglot 通用层), 本模块负责 C 家族的 clangd 启动、头/源切换、新文件骨架和 treemacs CProject 菜单.
+头/源切换是"两个现成机制 + 一个薄调度器": 优先 clangd 的 ~switchSourceHeader~, 失败回退到内置 ~ff-get-other-file~ (通过 ~cc-search-directories~ 在本模块调优).
+构建粘合(compile_commands.json、compile-command 默认值、~C-c m~)在 lang/cmake; git 在 tools/magit.
+它是未来语言模块(lang/go、lang/rust ...)的参考实现: 复制 LSP 相关部分换 server 即可.
+深入用法见 docs/11_lsp.org、docs/15_langfn.org.
+第 2.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
@@ -21,11 +20,216 @@ git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 
 * 1.0.0 本模块的职责边界
 
-| 内容                                                    | 住在哪                            |
-|---------------------------------------------------------+-----------------------------------|
-| clangd 登记, ~--background-index~                       | config.el                         |
-| ~cc-clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | cc-eglot.el                       |
-| 头/源切换: ~F4~、~C-c l .~                              | cc-eglot.el / ekeybind.el        |
-| 新文件骨架 + F4 创建缺失配对 + treemacs 右键 CProject(工程为 C/C++ 时给 New C Module / New C++ Class) | config.el + cc-yasnippet.el + cc-auto-insert.el + cc-treemacs.el |
-| compile_commands.json、compile-command 默认值、~C-c m~  | lang/cmake(不在本模块)            |
-| 状态/暂存/提交                                          | tools/magit(不在本模块)           |
+- clangd 登记在 ~config.el~; 启动与头/源切换在 ~cc-eglot.el~, 键位在 ~ekeybind.el~.
+- 新文件骨架: ~config.el~ + ~cc-yasnippet.el~ + ~cc-auto-insert.el~.
+- treemacs CProject 菜单与创建: ~cc-treemacs.el~.
+- 构建/测试在 lang/cmake, git 在 tools/magit(均不在本模块).
+
+* 2.0.0 配置项
+
+| 配置项                           | 现值                                          | 出厂默认                                                                                  | 说明                                                       |
+|----------------------------------+-----------------------------------------------+-------------------------------------------------------------------------------------------+------------------------------------------------------------|
+| ~cc-search-directories~          | ~("." "../include" "../src")~                 | cc-mode 的 include 搜索路径(本机 Emacs 31: ~("." "/usr/include" "/usr/local/include/*")~) | ~ff-get-other-file~ 回退时搜索的目录; 只保留工程内相对路径 |
+| ~ff-always-try-to-create~        | ~t~                                           | ~t~ (Emacs 31; 旧版可能 nil)                                                              | 配对不存在时允许创建, 再由 auto-insert 填骨架              |
+| ~auto-insert~                    | ~t~                                           | ~not-modified~                                                                            | 注入模板后保持 buffer 已修改, 避免预建文件静默丢内容       |
+| ~auto-insert-query~              | ~nil~                                         | ~function~                                                                                | 不逐个询问                                                 |
+| ~auto-insert-mode~               | 开                                            | 关                                                                                        | 启用新建文件自动骨架                                       |
+| ~eglot-server-programs~ (C 家族) | ~("clangd" "--background-index")~             | 无 C 家族项                                                                               | config.el 用 ~with-eval-after-load~ 注册                   |
+| ~auto-insert-alist~ (.h/.c/.cpp) | ~cc-insert-guard~ / ~cc-insert-wired-include~ | 内置 C/C++ 模板                                                                           | 本模块条目排在前面                                         |
+
+注: ~auto-insert-mode~ / ~auto-insert~ 是全局设置, 会影响所有自带 auto-insert 条目的文件类型(不只 C).
+
+* 3.0.0 文件组织与加载链
+
+#+BEGIN_EXAMPLE
+modules/lang/cc/
+├── config.el          ← 装配: eglot server / ff 设置 / auto-insert 规则
+├── estart.el          ← 加载链入口
+├── cc-eglot.el        ← clangd 启动 + 头/源切换; 底部挂 mode hooks
+├── cc-yasnippet.el    ← cc-insert-snippet: 片段查找与展开
+├── cc-auto-insert.el ← cc-insert-guard / cc-insert-wired-include
+├── cc-treemacs.el     ← CProject 菜单 + 文件对创建; 底部注册扩展点
+├── ekeybind.el        ← 自定义函数快捷键(只放键位)
+├── README.org
+└── README.zh.org
+#+END_EXAMPLE
+
+所有自定义函数统一 ~cc-~ 前缀. 加载顺序是契约:
+~cc-eglot.el → cc-yasnippet.el → cc-auto-insert.el → cc-treemacs.el → ekeybind.el~.
+~cc-yasnippet~ 必须先于后两者, 因为 ~cc-auto-insert~ 和 ~cc-treemacs~ 都调用 ~cc-insert-snippet~.
+声明统一放在文件顶部; ~cc-eglot.el~ 的 mode hook 在文件底部, ~cc-treemacs.el~ 的 treemacs 注册在文件底部, ~ekeybind.el~ 只放键位.
+
+** 3.1.0 加载期: 绑定与 hook 挂载图
+
+#+BEGIN_EXAMPLE
+init.el
+  └─ (eeq/load-module 'cc)
+       └─ require config-cc → modules/lang/cc/config.el
+            ├─ (eeq/load-module 'eglot-lsp)        ; 先加载 LSP 基座
+            ├─ setq cc-search-directories          ; ff 回退搜索目录
+            ├─ setq ff-always-try-to-create
+            ├─ auto-insert: t / query nil / mode 1
+            ├─ define-auto-insert .h/.c/.cpp       ; auto-insert 规则
+            │     ├─ .h      → cc-insert-guard
+            │     └─ .c/.cpp → cc-insert-wired-include
+            ├─ with-eval-after-load 'eglot        ; 延迟到 eglot 加载
+            │     └─ eglot-server-programs ← ("clangd" "--background-index")
+            └─ load estart.el
+                 ├─ cc-eglot.el
+                 │    ├─ define cc-clangd-start / cc-clangd-switch-source-header /
+                 │    │         cc-eglot-switch-header
+                 │    └─ (加载时) add-hook:
+                 │         c-mode-hook / c++-mode-hook / objc-mode-hook (+ ts)
+                 │           → cc-clangd-start
+                 ├─ cc-yasnippet.el    → define cc-insert-snippet
+                 ├─ cc-auto-insert.el → define cc-insert-guard / cc-insert-wired-include
+                 ├─ cc-treemacs.el
+                 │    ├─ define cc--c-project-p / cc--treemacs-* / cc--new-pair /
+                 │    │         cc-treemacs-new-module / cc-treemacs-new-class
+                 │    └─ (延迟) with-eval-after-load 'treemacs-mouse-interface
+                 │         └─ add-to-list treemacs--mouse-project-list-functions
+                 │              ("CProject" . cc--treemacs-cproject-menu)
+                 └─ ekeybind.el
+                      ├─ (延迟) F4 in C family mode maps
+                      │          → cc-eglot-switch-header
+                      └─ (立即) C-c l . in eeq/eglot-view-keymap
+                                 → cc-eglot-switch-header
+#+END_EXAMPLE
+
+图中 ~with-eval-after-load~ 表示"等对应 feature 加载时再执行"(feature 已加载则立即执行).
+加载阶段只安装绑定, 不启动 clangd, 也不打开右键菜单; 真正的运行期调用见 4.5.0.
+
+* 4.0.0 功能与入口
+
+** 4.1 clangd 启动
+
+~cc-clangd-start~ 由 c/c++/objc(含 tree-sitter 变体)的 mode hook 触发, hook 挂载在 cc-eglot.el 底部.
+它只转调 eglot-lsp 的 ~eeq/eglot-ensure-with-server~: clangd 在 PATH 里就 ~eglot-ensure~, 否则每个会话警告一次; 连接本身是延迟建立的.
+
+** 4.2 头/源切换
+
+~F4~ 和 ~C-c l .~ 都调用 ~cc-eglot-switch-header~.
+该函数先问 clangd 的 ~switchSourceHeader~, 失败再调用内置 ~ff-get-other-file~; ff 找不到时会按 ~cc-search-directories~ 尝试创建缺失配对, 创建出的空文件由 auto-insert 填骨架. 最后仍无结果才报错.
+
+** 4.3 新文件骨架
+
+config.el 用 ~define-auto-insert~ 把 .h/.c/.cpp 接到 ~cc-insert-guard~ / ~cc-insert-wired-include~; 这两个动作只选择 snippet key, 真正的模板展开由 ~cc-insert-snippet~ 完成.
+模板内容在 snippets 子模块: ~guard~ (include guard)、~incw~ (include 本文件对应头)、~class~、~cppdefs~.
+F4 创建缺失配对、treemacs 新建文件、普通新建空文件三条路径共用这套机制.
+
+** 4.4 treemacs CProject
+
+右键节点时, treemacs 会调用已注册的 ~cc--treemacs-cproject-menu~; 满足"工程是 C/C++ / 被点目录是 C/C++ / 目录为空"之一时返回两个菜单项, 否则返回一条不可用说明.
+点击后执行 ~cc-treemacs-new-module~ 或 ~cc-treemacs-new-class~, 再调用 ~cc--new-pair~ 在磁盘上静默创建 .h/.c(或 .cpp), 用 ~find-file-noselect~ 触发 auto-insert, C++ 再展开 class/cppdefs; 打开文件留给用户.
+
+** 4.5 实际调用图
+
+[A] 打开 C 文件 → 启动 clangd
+
+#+BEGIN_EXAMPLE
+find-file
+  └─ normal-mode → c-mode
+       └─ run-hooks c-mode-hook
+            └─ cc-clangd-start
+                 └─ eeq/eglot-ensure-with-server
+                      ├─ executable-find "clangd" = nil
+                      │    └─ 每会话警告一次; 不启动 LSP
+                      └─ 找到 → eglot-ensure
+                           └─ (延迟) 连接 clangd
+#+END_EXAMPLE
+
+[B] F4 / C-c l . → 头/源切换
+
+#+BEGIN_EXAMPLE
+F4 (c-mode-map 等)
+ 或 C-c l . (eeq/eglot-view-keymap)
+  └─ cc-eglot-switch-header
+       ├─ cc-clangd-switch-source-header
+       │    ├─ eglot-managed-p? = nil → 返回 nil
+       │    └─ 是 → jsonrpc-request
+       │             :textDocument/switchSourceHeader
+       │              └─ file:// URI → eglot-uri-to-path → find-file
+       └─ 返回 nil
+            ├─ 当前 buffer 没访问文件 → user-error
+            └─ ff-get-other-file
+                 ├─ 找到 → 切换 buffer
+                 ├─ 缺失 → 按 cc-search-directories 创建
+                 │          → find-file → auto-insert 填骨架
+                 └─ 没变化 → user-error
+#+END_EXAMPLE
+
+[C] 新文件骨架(auto-insert)
+
+#+BEGIN_EXAMPLE
+新建空 .h/.c/.cpp
+  └─ find-file-hook → auto-insert
+       ├─ .h      → cc-insert-guard
+       └─ .c/.cpp → cc-insert-wired-include
+            └─ cc-insert-snippet KEY
+                 └─ yas-expand-snippet
+                      └─ snippets/c-mode/guard 或 incw
+#+END_EXAMPLE
+
+[D] treemacs 右键 → CProject → 创建文件
+
+#+BEGIN_EXAMPLE
+treemacs 右键
+  └─ 遍历 treemacs--mouse-project-list-functions
+       └─ ("CProject" . cc--treemacs-cproject-menu)
+            └─ cc--treemacs-cproject-menu
+                 ├─ cc--treemacs-click-dir
+                 ├─ cc--treemacs-project-root
+                 └─ cc--c-project-p
+                      ├─ 条件成立 → 返回 New C Module / New C++ Class
+                      └─ 条件不成立 → 返回 Not a C/C++ location
+                           (CProject 子菜单本身始终存在)
+
+点击 New C Module / New C++ Class
+  └─ cc-treemacs-new-module / cc-treemacs-new-class
+       └─ cc--new-pair
+            ├─ write-region "" file
+            ├─ find-file-noselect → auto-insert → guard/incw
+            ├─ C++ 头文件: cc-insert-snippet "class"
+            ├─ C++ 源文件: cc-insert-snippet "cppdefs"
+            ├─ save-buffer
+            └─ kill-buffer
+#+END_EXAMPLE
+
+* 5.0.0 入口与绑定速查
+
+| 文件              | 职责                     |
+|-------------------+--------------------------|
+| cc-eglot.el       | clangd 启动、头/源切换   |
+| cc-yasnippet.el   | snippet 分发             |
+| cc-auto-insert.el | auto-insert 动作         |
+| cc-treemacs.el    | CProject 菜单与创建      |
+| ekeybind.el       | 键位                     |
+
+函数级说明见 docs/15_langfn.org. 入口与绑定:
+
+| 入口                                                | 绑定/目标                                   |
+|-----------------------------------------------------+---------------------------------------------|
+| c-mode-hook / c++-mode-hook / objc-mode-hook (+ ts) | ~cc-clangd-start~                           |
+| ~auto-insert-alist~ (.h)                            | ~cc-insert-guard~                           |
+| ~auto-insert-alist~ (.c/.cpp)                       | ~cc-insert-wired-include~                   |
+| ~treemacs--mouse-project-list-functions~            | ~("CProject" . cc--treemacs-cproject-menu)~ |
+| ~F4~                                                | ~cc-eglot-switch-header~                    |
+| ~C-c l .~                                           | ~cc-eglot-switch-header~                    |
+
+* 6.0.0 依赖与注意
+
+- ~eglot-lsp~: config.el 先 ~(eeq/load-module 'eglot-lsp)~; 启动入口 ~eeq/eglot-ensure-with-server~ 住在那里.
+- ~yasnippet~ + snippets 子模块: ~cc-insert-snippet~ 调用 yasnippet 私有 API; 若 snippets 未初始化, guard/incw/class/cppdefs 都找不到, 会静默不展开. 新 clone 需 ~git submodule update --init~.
+- ~treemacs~: 用内部变量 ~treemacs--mouse-project-list-functions~ 作为扩展点, 注册发生在 cc-treemacs.el 底部; 升级 treemacs 时留意这个内部 API.
+- clangd: 没装时只警告一次, LSP 不启用; F4 仍可走 ff 回退.
+- ~auto-insert~ 是全局开关, 会影响其它模式的新文件模板(如 Makefile、.el 等).
+- ~cc--~ 开头是本模块内部辅助函数, ~cc-~ 开头是公开入口.
+
+* 7.0.0 维护入口
+
+- 改 clangd 启动/切换: cc-eglot.el.
+- 改 snippet 查找: cc-yasnippet.el; 改模板内容: snippets/c-mode/.
+- 改 auto-insert 动作: cc-auto-insert.el; 改规则: config.el.
+- 改 treemacs 菜单/创建: cc-treemacs.el.
+- 改快捷键: ekeybind.el.
+- 改装配/依赖: config.el.

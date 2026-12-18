@@ -1,24 +1,20 @@
 #+TITLE: cc
 
-English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+Chinese notes: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/lang/cc/config.el~ -- depends on lang/eglot-lsp (the
-eglot base layer); this module wires clangd for the C family and owns
-the header/source switcher.  The switcher is two ready-made mechanisms
-with a thin dispatcher: clangd's switchSourceHeader via eglot, and the
-built-in ~ff-get-other-file~ as fallback (tuned here through
-~cc-search-directories~).  Custom code is split by integration:
-cc-eglot.el (clangd + switch), cc-yasnippet.el (snippet dispatcher),
-cc-auto-insert.el (new-file actions), cc-treemacs.el (CProject menu and
-pair creation); mode hooks live at the bottom of the implementation
-files, and ekeybind.el holds the key bindings.  All custom functions use
-the cc- prefix.  It is the reference for future
-language modules (go, rust, ...): copy the LSP part and swap the
-server.  Build glue for the git + cmake workflow lives in
-lang/cmake; git itself in tools/magit.  In-depth usage lives in
-docs/eglot.md.
-Section 2.0.0, pinned up front, lists every option: current value /
-factory default / brief description.
+Assembly is ~modules/lang/cc/config.el~ -- it depends on lang/eglot-lsp (the
+eglot base layer) and owns the C family's clangd startup, header/source
+switching, new-file skeletons and the treemacs CProject menu.
+The header/source switch is two ready-made mechanisms plus a thin dispatcher:
+clangd's ~switchSourceHeader~ first, then the built-in ~ff-get-other-file~
+(tuned here through ~cc-search-directories~).
+Build glue (compile_commands.json, compile-command defaults, ~C-c m~) lives in
+lang/cmake; git lives in tools/magit.
+It is the reference for future language modules (go, rust, ...): copy the LSP
+part and swap the server.
+In-depth usage: docs/11_lsp.org, docs/15_langfn.org.
+Section 2.0.0 lists every option: current value / factory default / brief
+description.
 
 * 0.0.0 Documentation access
 
@@ -31,11 +27,245 @@ factory default / brief description.
 
 * 1.0.0 What this module owns
 
-| Piece | Where |
+- clangd registration: config.el; startup and header/source switch: cc-eglot.el (keys in ekeybind.el).
+- new-file skeletons: config.el + cc-yasnippet.el + cc-auto-insert.el.
+- treemacs CProject menu and creation: cc-treemacs.el.
+- build/test: lang/cmake; git: tools/magit (not here).
+
+* 2.0.0 Options
+
+| Option | Current | Default | Note |
+|---+---+---+---|
+| ~cc-search-directories~ | ~("." "../include" "../src")~ | cc-mode's include search path (Emacs 31: ~("." "/usr/include" "/usr/local/include/*")~) | directories searched by the ~ff-get-other-file~ fallback; project-relative only |
+| ~ff-always-try-to-create~ | ~t~ | ~t~ (Emacs 31; older versions may differ) | allow creating a missing counterpart, then let auto-insert fill it |
+| ~auto-insert~ | ~t~ | ~not-modified~ | keep the buffer modified after inject so pre-created files do not lose content silently |
+| ~auto-insert-query~ | ~nil~ | ~function~ | no per-file prompt |
+| ~auto-insert-mode~ | on | off | enable new-file skeletons |
+| ~eglot-server-programs~ (C family) | ~("clangd" "--background-index")~ | no C-family entry | registered by config.el via ~with-eval-after-load~ |
+| ~auto-insert-alist~ (.h/.c/.cpp) | ~cc-insert-guard~ / ~cc-insert-wired-include~ | built-in C/C++ templates | these entries come first |
+
+Note: ~auto-insert-mode~ / ~auto-insert~ are global; they affect every file
+type with auto-insert entries, not just C.
+
+* 3.0.0 File layout and load chain
+
+#+BEGIN_EXAMPLE
+modules/lang/cc/
+├── config.el          ← assembly: eglot server / ff settings / auto-insert rules
+├── estart.el          ← loader entry
+├── cc-eglot.el        ← clangd startup + switch; mode hooks at the bottom
+├── cc-yasnippet.el    ← cc-insert-snippet: snippet lookup and expansion
+├── cc-auto-insert.el ← cc-insert-guard / cc-insert-wired-include
+├── cc-treemacs.el     ← CProject menu + pair creation; registration at the bottom
+├── ekeybind.el        ← custom-function key bindings only
+├── README.org
+└── README.zh.org
+#+END_EXAMPLE
+
+All custom functions use the ~cc-~ prefix.  The load order is a contract:
+~cc-eglot.el → cc-yasnippet.el → cc-auto-insert.el → cc-treemacs.el → ekeybind.el~.
+~cc-yasnippet~ must precede the latter two because both ~cc-auto-insert~ and
+~cc-treemacs~ call ~cc-insert-snippet~.
+Declarations sit at the top of each file; mode hooks are at the bottom of
+cc-eglot.el, the treemacs registration at the bottom of cc-treemacs.el, and
+ekeybind.el only holds key bindings.
+
+** 3.1.0 Load-time wiring: bindings and hooks
+
+#+BEGIN_EXAMPLE
+init.el
+  └─ (eeq/load-module 'cc)
+       └─ require config-cc → modules/lang/cc/config.el
+            ├─ (eeq/load-module 'eglot-lsp)        ; LSP base first
+            ├─ setq cc-search-directories          ; ff fallback search dirs
+            ├─ setq ff-always-try-to-create
+            ├─ auto-insert: t / query nil / mode 1
+            ├─ define-auto-insert .h/.c/.cpp       ; auto-insert rules
+            │     ├─ .h      → cc-insert-guard
+            │     └─ .c/.cpp → cc-insert-wired-include
+            ├─ with-eval-after-load 'eglot        ; deferred until eglot loads
+            │     └─ eglot-server-programs ← ("clangd" "--background-index")
+            └─ load estart.el
+                 ├─ cc-eglot.el
+                 │    ├─ define cc-clangd-start / cc-clangd-switch-source-header /
+                 │    │         cc-eglot-switch-header
+                 │    └─ (load time) add-hook:
+                 │         c-mode-hook / c++-mode-hook / objc-mode-hook (+ ts)
+                 │           → cc-clangd-start
+                 ├─ cc-yasnippet.el    → define cc-insert-snippet
+                 ├─ cc-auto-insert.el → define cc-insert-guard / cc-insert-wired-include
+                 ├─ cc-treemacs.el
+                 │    ├─ define cc--c-project-p / cc--treemacs-* / cc--new-pair /
+                 │    │         cc-treemacs-new-module / cc-treemacs-new-class
+                 │    └─ (deferred) with-eval-after-load 'treemacs-mouse-interface
+                 │         └─ add-to-list treemacs--mouse-project-list-functions
+                 │              ("CProject" . cc--treemacs-cproject-menu)
+                 └─ ekeybind.el
+                      ├─ (deferred) F4 in C family mode maps
+                      │          → cc-eglot-switch-header
+                      └─ (immediate) C-c l . in eeq/eglot-view-keymap
+                                 → cc-eglot-switch-header
+#+END_EXAMPLE
+
+~with-eval-after-load~ means "run when the feature loads"; if it is already
+loaded, the body runs immediately.  Load time only installs bindings; it does
+not start clangd or open the right-click menu.  See 4.5 for the runtime calls.
+
+* 4.0.0 Behaviour and entry points
+
+** 4.1 Starting clangd
+
+~cc-clangd-start~ is triggered by the c/c++/objc (and tree-sitter) mode hooks,
+which are installed at the bottom of cc-eglot.el.  It only forwards to
+~eeq/eglot-ensure-with-server~ from eglot-lsp: if clangd is in PATH it runs
+~eglot-ensure~, otherwise it warns once per session; the connection itself is
+deferred.
+
+** 4.2 Header <-> source switch
+
+Both ~F4~ and ~C-c l .~ call ~cc-eglot-switch-header~.  It first asks clangd
+via ~switchSourceHeader~, then falls back to the built-in
+~ff-get-other-file~; ff may create the missing counterpart using
+~cc-search-directories~, and the created empty file is filled by auto-insert.
+The explicit error only fires when neither path yields a file.
+
+** 4.3 New-file skeletons
+
+config.el wires .h/.c/.cpp through ~define-auto-insert~ to
+~cc-insert-guard~ / ~cc-insert-wired-include~; these actions only pick a
+snippet key, while ~cc-insert-snippet~ performs the actual expansion.
+Template content lives in the snippets submodule: ~guard~, ~incw~, ~class~,
+~cppdefs~.  The three creation paths (F4, treemacs, an ordinary new empty
+file) share this mechanism.
+
+** 4.4 treemacs CProject
+
+On right-click, treemacs calls the registered ~cc--treemacs-cproject-menu~.
+When the project is C/C++, the clicked folder is C/C++, or the folder is
+empty, it returns two menu items; otherwise it returns one inert note.
+Clicking runs ~cc-treemacs-new-module~ or ~cc-treemacs-new-class~, which
+calls ~cc--new-pair~ to create .h/.c (or .cpp) silently on disk;
+~find-file-noselect~ triggers auto-insert, and the C++ case additionally
+expands class/cppdefs.  Opening the files is left to the user.
+
+** 4.5 Actual call graphs
+
+[A] Opening a C file → starting clangd
+
+#+BEGIN_EXAMPLE
+find-file
+  └─ normal-mode → c-mode
+       └─ run-hooks c-mode-hook
+            └─ cc-clangd-start
+                 └─ eeq/eglot-ensure-with-server
+                      ├─ executable-find "clangd" = nil
+                      │    └─ warn once per session; no LSP
+                      └─ found → eglot-ensure
+                           └─ (deferred) connect clangd
+#+END_EXAMPLE
+
+[B] F4 / C-c l . → header/source switch
+
+#+BEGIN_EXAMPLE
+F4 (c-mode-map etc.)
+ or C-c l . (eeq/eglot-view-keymap)
+  └─ cc-eglot-switch-header
+       ├─ cc-clangd-switch-source-header
+       │    ├─ eglot-managed-p? = nil → return nil
+       │    └─ yes → jsonrpc-request
+       │             :textDocument/switchSourceHeader
+       │              └─ file:// URI → eglot-uri-to-path → find-file
+       └─ returned nil
+            ├─ buffer is not visiting a file → user-error
+            └─ ff-get-other-file
+                 ├─ found → switch buffer
+                 ├─ missing → create via cc-search-directories
+                 │             → find-file → auto-insert fills skeleton
+                 └─ no change → user-error
+#+END_EXAMPLE
+
+[C] New-file skeletons (auto-insert)
+
+#+BEGIN_EXAMPLE
+new empty .h/.c/.cpp
+  └─ find-file-hook → auto-insert
+       ├─ .h      → cc-insert-guard
+       └─ .c/.cpp → cc-insert-wired-include
+            └─ cc-insert-snippet KEY
+                 └─ yas-expand-snippet
+                      └─ snippets/c-mode/guard or incw
+#+END_EXAMPLE
+
+[D] treemacs right-click → CProject → create files
+
+#+BEGIN_EXAMPLE
+treemacs right-click
+  └─ walk treemacs--mouse-project-list-functions
+       └─ ("CProject" . cc--treemacs-cproject-menu)
+            └─ cc--treemacs-cproject-menu
+                 ├─ cc--treemacs-click-dir
+                 ├─ cc--treemacs-project-root
+                 └─ cc--c-project-p
+                      ├─ condition holds → New C Module / New C++ Class
+                      └─ otherwise → Not a C/C++ location
+                           (the CProject submenu itself always exists)
+
+click New C Module / New C++ Class
+  └─ cc-treemacs-new-module / cc-treemacs-new-class
+       └─ cc--new-pair
+            ├─ write-region "" file
+            ├─ find-file-noselect → auto-insert → guard/incw
+            ├─ C++ header: cc-insert-snippet "class"
+            ├─ C++ source: cc-insert-snippet "cppdefs"
+            ├─ save-buffer
+            └─ kill-buffer
+#+END_EXAMPLE
+
+* 5.0.0 Entry and binding index
+
+| File | Role |
 |---+---|
-| clangd registration, ~--background-index~ | config.el |
-| ~cc-clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | cc-eglot.el |
-| header <-> source switch: ~F4~, ~C-c l .~ | cc-eglot.el / ekeybind.el |
-| new-file skeletons + F4 creating the missing counterpart + the treemacs right-click CProject submenu (New C Module / New C++ Class on C/C++ projects) | config.el + cc-yasnippet.el + cc-auto-insert.el + cc-treemacs.el |
-| compile_commands.json, compile-command defaults, ~C-c m~ | lang/cmake (not here) |
-| status/staging/commits | tools/magit (not here) |
+| cc-eglot.el | clangd startup, header/source switch |
+| cc-yasnippet.el | snippet lookup/expansion |
+| cc-auto-insert.el | auto-insert actions |
+| cc-treemacs.el | CProject menu and creation |
+| ekeybind.el | key bindings |
+
+Function-level notes: docs/15_langfn.org.  Entries and bindings:
+
+| Entry | Binding / target |
+|---+---|
+| c-mode-hook / c++-mode-hook / objc-mode-hook (+ ts) | ~cc-clangd-start~ |
+| ~auto-insert-alist~ (.h) | ~cc-insert-guard~ |
+| ~auto-insert-alist~ (.c/.cpp) | ~cc-insert-wired-include~ |
+| ~treemacs--mouse-project-list-functions~ | ~("CProject" . cc--treemacs-cproject-menu)~ |
+| ~F4~ | ~cc-eglot-switch-header~ |
+| ~C-c l .~ | ~cc-eglot-switch-header~ |
+
+* 6.0.0 Dependencies and notes
+
+- ~eglot-lsp~: config.el calls ~(eeq/load-module 'eglot-lsp)~ first; the start
+  entry ~eeq/eglot-ensure-with-server~ lives there.
+- ~yasnippet~ + snippets submodule: ~cc-insert-snippet~ uses yasnippet's
+  private API; if snippets are not checked out, guard/incw/class/cppdefs
+  cannot be found and expansion silently does nothing.  A fresh clone needs
+  ~git submodule update --init~.
+- ~treemacs~: uses the internal variable
+  ~treemacs--mouse-project-list-functions~ as its extension point; the
+  registration is at the bottom of cc-treemacs.el.  Watch this internal API
+  on treemacs upgrades.
+- clangd: if it is missing, the module warns once and LSP stays off; F4 still
+  has the ff fallback.
+- ~auto-insert~ is global and also affects other modes' new-file templates
+  (Makefile, .el, ...).
+- Names starting with ~cc--~ are private helpers; ~cc-~ names are public entry
+  points.
+
+* 7.0.0 Maintenance points
+
+- clangd startup/switch: cc-eglot.el.
+- snippet lookup: cc-yasnippet.el; template content: snippets/c-mode/.
+- auto-insert actions: cc-auto-insert.el; rules: config.el.
+- treemacs menu/creation: cc-treemacs.el.
+- key bindings: ekeybind.el.
+- assembly/dependencies: config.el.
