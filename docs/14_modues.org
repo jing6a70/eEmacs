@@ -82,7 +82,7 @@ modules/<分类>/<模块>/
 
 #+BEGIN_SRC emacs-lisp
 ;; 示例: modules/editor/multi-edit/multi-edit-occur.el
-(defun multi-edit-occur-edit-symbol ()
+(defun eeq/multi-edit-occur-edit-symbol ()
   "List all occurrences of the symbol at point and edit them in place."
   (interactive)
   ...)
@@ -101,7 +101,7 @@ modules/<分类>/<模块>/
 
 #+BEGIN_SRC emacs-lisp
 ;; 示例: modules/editor/multi-edit/ekeybind.el
-(keymap-set global-map "C-c e" #'multi-edit-occur-edit-symbol)
+(keymap-set global-map "C-c e" #'eeq/multi-edit-occur-edit-symbol)
 
 ;; ❌ 插件命令的键位留在 config.el
 ;; (keymap-set global-map "C-c s" #'iedit-mode)
@@ -219,7 +219,7 @@ treemacs 仍按需加载: ekeybind.el 只绑全局键, 自定义函数内部才 
 modules/editor/multi-edit/
 ├── config.el           ← iedit use-package / 插件命令键位
 ├── estart.el           ← 加载 multi-edit-occur.el, 再 ekeybind.el
-├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+├── multi-edit-occur.el ← eeq/multi-edit-occur-edit-symbol
 └── ekeybind.el         ← C-c e
 #+END_EXAMPLE
 

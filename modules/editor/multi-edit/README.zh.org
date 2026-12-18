@@ -21,7 +21,7 @@ English version: [[file:README.org][README.org]].
 modules/editor/multi-edit/
 ├── config.el           ← iedit use-package / 插件命令键位
 ├── estart.el           ← 加载 multi-edit-occur.el, 再 ekeybind.el
-├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+├── multi-edit-occur.el ← eeq/multi-edit-occur-edit-symbol
 └── ekeybind.el         ← C-c e
 #+END_EXAMPLE
 
@@ -36,4 +36,4 @@ modules/editor/multi-edit/
 | 键 | 函数 | 说明 |
 |---+---+---|
 | ~C-c s~ | ~iedit-mode~ | 插件命令, 键位在 config.el |
-| ~C-c e~ | ~multi-edit-occur-edit-symbol~ | 当前符号的所有出现进 Occur, 再切到 occur-edit 批量改 |
+| ~C-c e~ | ~eeq/multi-edit-occur-edit-symbol~ | 当前符号的所有出现进 Occur, 再切到 occur-edit 批量改 |

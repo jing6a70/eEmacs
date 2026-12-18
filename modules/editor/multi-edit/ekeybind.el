@@ -6,8 +6,8 @@
 
 ;;; Code:
 
-(declare-function multi-edit-occur-edit-symbol "multi-edit-occur")
+(declare-function eeq/multi-edit-occur-edit-symbol "multi-edit-occur")
 
-(keymap-set global-map "C-c e" #'multi-edit-occur-edit-symbol)
+(keymap-set global-map "C-c e" #'eeq/multi-edit-occur-edit-symbol)
 
 ;;; ekeybind.el ends here

@@ -24,7 +24,7 @@ description.
 modules/editor/multi-edit/
 ├── config.el           ← iedit use-package / plugin-command keys
 ├── estart.el           ← loads multi-edit-occur.el, then ekeybind.el
-├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+├── multi-edit-occur.el ← eeq/multi-edit-occur-edit-symbol
 └── ekeybind.el         ← C-c e
 #+END_EXAMPLE
 
@@ -39,4 +39,4 @@ modules/editor/multi-edit/
 | Key | Function | Note |
 |---+---+---|
 | ~C-c s~ | ~iedit-mode~ | plugin command, binding in config.el |
-| ~C-c e~ | ~multi-edit-occur-edit-symbol~ | list all occurrences of the symbol in Occur, then switch to occur-edit |
+| ~C-c e~ | ~eeq/multi-edit-occur-edit-symbol~ | list all occurrences of the symbol in Occur, then switch to occur-edit |

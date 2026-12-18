@@ -4,7 +4,7 @@
 
 ;;; Code:
 
-(defun multi-edit-occur-edit-symbol ()
+(defun eeq/multi-edit-occur-edit-symbol ()
   "List all occurrences of the symbol at point and edit them in place."
   (interactive)
   (let ((symbol (thing-at-point 'symbol t)))
