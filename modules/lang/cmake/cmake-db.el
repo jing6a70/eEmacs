@@ -6,12 +6,12 @@
 
 ;;; Code:
 
-(declare-function cmake--build-dir "cmake-locate" (root))
+(declare-function eeq/cmake--build-dir "cmake-locate" (root))
 
 (defvar cmake--warned-roots (make-hash-table :test #'equal)
   "CMake roots already warned once about a missing compilation DB.")
 
-(defun cmake--link-db (root build)
+(defun eeq/cmake--link-db (root build)
   "Make the compilation DB visible to clangd; non-nil when it is.
 clangd searches the parent directories of each source file, so the
 compile_commands.json that cmake writes into BUILD must be linked
@@ -29,7 +29,7 @@ anything else already sitting at ROOT is never touched."
           (file-error (ignore-errors (copy-file source link))))))
     (file-exists-p link)))
 
-(defun cmake--missing-db-message (root build)
+(defun eeq/cmake--missing-db-message (root build)
   "Warning text for a project at ROOT with no database in BUILD."
   (format-message
    "No compile_commands.json under %s: clangd is guessing flags, \
@@ -38,18 +38,18 @@ Press `C-c m c' once, or run: cmake -B %s -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
    (abbreviate-file-name root)
    (file-name-nondirectory (directory-file-name build))))
 
-(defun cmake--ensure-db (root)
+(defun eeq/cmake--ensure-db (root)
   "Make sure clangd sees a compilation DB for the project at ROOT.
 Non-nil when one is visible afterwards.  Configuring cmake from a
 file-open hook would be too heavy: when nothing can be linked, warn
 once per project (see `cmake--warned-roots') and point at the
 C-c m c command instead."
-  (let ((build (cmake--build-dir root)))
-    (if (cmake--link-db root build)
+  (let ((build (eeq/cmake--build-dir root)))
+    (if (eeq/cmake--link-db root build)
         t
       (unless (gethash root cmake--warned-roots)
         (puthash root t cmake--warned-roots)
-        (display-warning 'clangd (cmake--missing-db-message root build)))
+        (display-warning 'clangd (eeq/cmake--missing-db-message root build)))
       nil)))
 
 ;;; cmake-db.el ends here

@@ -15,7 +15,7 @@
   '("build" "Build" "builddir" "cmake-build-debug" "cmake-build-release")
   "Legacy in-project build directory candidates, relative to the
 CMake root.  Only recognized when they already exist, so projects
-created before the Qt-style scheme (see `cmake--build-dir')
+created before the Qt-style scheme (see `eeq/cmake--build-dir')
 keep building in place.")
 
 (defvar cmake-arch nil
@@ -32,7 +32,7 @@ to auto-apply):
 
 ;;; Functions
 
-(defun cmake--arch-tag ()
+(defun eeq/cmake--arch-tag ()
   "Instruction-set tag for build directory names.
 `cmake-arch' when set (see its docstring for the .dir-locals
 recipe); the simplified host `system-configuration' otherwise."
@@ -44,12 +44,12 @@ recipe); the simplified host `system-configuration' otherwise."
             ((string-prefix-p "riscv" system-configuration) "riscv")
             (t system-configuration))))
 
-(defun cmake--parent-dir (dir)
+(defun eeq/cmake--parent-dir (dir)
   "Parent of directory DIR (\"/a/b/\" -> \"/a/\"), nil at /."
   (let ((parent (file-name-directory (directory-file-name dir))))
     (and parent (not (string= parent dir)) parent)))
 
-(defun cmake--walk-limit ()
+(defun eeq/cmake--walk-limit ()
   "Directory the CMakeLists.txt walk must not leave, or nil.
 The project.el root -- the git boundary in practice: a CMakeLists.txt
 above it belongs to a different checkout, not to this buffer."
@@ -57,11 +57,11 @@ above it belongs to a different checkout, not to this buffer."
     (when-let* ((project (project-current)))
       (file-name-as-directory (project-root project)))))
 
-(defun cmake--root ()
+(defun eeq/cmake--root ()
   "Nearest ancestor of `default-directory' holding a CMakeLists.txt, or nil.
-The walk stops at `cmake--walk-limit' when one is known, so files
+The walk stops at `eeq/cmake--walk-limit' when one is known, so files
 outside any CMake tree cost a few stats instead of a climb to /."
-  (let ((limit (cmake--walk-limit))
+  (let ((limit (eeq/cmake--walk-limit))
         (dir (file-name-as-directory (expand-file-name default-directory)))
         found)
     (while (and dir (not found))
@@ -71,16 +71,16 @@ outside any CMake tree cost a few stats instead of a climb to /."
        ((and limit (string= dir limit))       ; git boundary: stop here
         (setq dir nil))
        (t
-        (setq dir (cmake--parent-dir dir)))))
+        (setq dir (eeq/cmake--parent-dir dir)))))
     found))
 
-(defun cmake--root-or-error ()
-  "Like `cmake--root', but signal a user error when not in CMake."
-  (or (cmake--root)
+(defun eeq/cmake--root-or-error ()
+  "Like `eeq/cmake--root', but signal a user error when not in CMake."
+  (or (eeq/cmake--root)
       (user-error "No CMakeLists.txt in or above %s"
                   (abbreviate-file-name default-directory))))
 
-(defun cmake--build-dir (root)
+(defun eeq/cmake--build-dir (root)
   "The build directory of the project at ROOT: Qt-style, outside the tree.
 
   <parent-of-ROOT>/build-<project>-<arch>       e.g.  ../build-foo-x86
@@ -100,7 +100,7 @@ accident.  Priority:
   (let* ((parent (file-name-directory (directory-file-name root)))
          (project (file-name-nondirectory (directory-file-name root)))
          (prefix (concat "build-" project "-"))
-         (arch (cmake--arch-tag)))
+         (arch (eeq/cmake--arch-tag)))
     (if cmake-arch
         (expand-file-name (concat prefix arch) parent)
       (or (and (file-directory-p (expand-file-name (concat prefix arch) parent))
@@ -118,7 +118,7 @@ accident.  Priority:
                 (throw 'found (expand-file-name candidate root)))))
           (expand-file-name (concat prefix arch) parent)))))    ; 4. default
 
-(defun cmake--configured-p (build)
+(defun eeq/cmake--configured-p (build)
   "Non-nil when BUILD holds a CMakeCache.txt, i.e. cmake ran there before."
   (file-exists-p (expand-file-name "CMakeCache.txt" build)))
 

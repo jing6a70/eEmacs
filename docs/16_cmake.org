@@ -35,9 +35,9 @@ clangd 通过工程根的软链接读到它. git 只管版本, 互不纠缠.
 
 | 键 | 命令 | 实际执行 |
 |---+---+---|
-| ~C-c m c~ | cmake-configure | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | cmake-build | ~cmake --build <kit>~; kit 未配置过则自动先 configure |
-| ~C-c m t~ | cmake-test | ~ctest --test-dir <kit> --output-on-failure~; 需要时先 configure + build |
+| ~C-c m c~ | eeq/cmake-configure | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | eeq/cmake-build | ~cmake --build <kit>~; kit 未配置过则自动先 configure |
+| ~C-c m t~ | eeq/cmake-test | ~ctest --test-dir <kit> --output-on-failure~; 需要时先 configure + build |
 
 免按键: ~M-x compile~ / ~M-x recompile~ / ~C-x p c~ 在 CMake 工程里默认就是
 ~C-c m b~ 的命令行. 编译错误用内置 ~M-g n~ / ~M-g p~ 逐条跳转.
@@ -120,5 +120,5 @@ cmake 命令行 —— 在 CMakeLists.txt 里也能直接 ~C-c m b~ 验证改动
 - [[file:15_langfn.org][15_langfn]]: 本章每个函数的机制级解析
 - [[file:11_lsp.org][11_lsp]]: clangd 侧怎么消费数据库
 - 模块 README: modules/lang/cmake/README.zh.org(配置项表: arch / configure-args / 旧式候选)
-- ~C-h f cmake-build~ 等函数文档
+- ~C-h f eeq/cmake-build~ 等函数文档
 - cmake 手册: ~M-x info RET m cmake-manual~(需 cmake-docs 包)

@@ -10,14 +10,14 @@ English version: [[file:README.org][README.org]].
 
 | 来源 | 怎么打开 |
 |---+---|
-| 函数文档 | ~C-h f cmake-build~ |
+| 函数文档 | ~C-h f eeq/cmake-build~ |
 | 变量文档 | ~C-h v cmake--build-dir-names~ |
 | cmake 手册 | ~M-x info RET m cmake-manual~(需要 cmake-docs 包) |
 
 * 1.0.0 本模块的职责边界
 
 - 编辑 CMakeLists.txt: ~cmake-mode~.
-- 构建 / 测试 / compile_commands: ~cmake-configure~ / ~cmake-build~ / ~cmake-test~ 与 DB 桥.
+- 构建 / 测试 / compile_commands: ~eeq/cmake-configure~ / ~eeq/cmake-build~ / ~eeq/cmake-test~ 与 DB 桥.
 - 不在这里: LSP 在 lang/eglot-lsp + lang/cc; git 在 tools/magit.
 
 * 2.0.0 配置项
@@ -46,7 +46,7 @@ modules/lang/cmake/
 └── ekeybind.el        ← C-c m 键位
 #+END_EXAMPLE
 
-函数和自定义变量统一 =cmake-= 前缀; 例如 =cmake-arch= / =cmake-configure-args=.
+自定义函数统一 =eeq/cmake-= 前缀; 自定义变量保留 =cmake-= 前缀, 例如 =cmake-arch= / =cmake-configure-args=.
 estart 加载顺序是契约: cmake-locate → cmake-db → cmake-command → cmake-eglot →
 cmake-runner → cmake-entry → ekeybind.
 hook 在实现文件底部: mode hooks 在 cmake-entry.el, compilation-finish-functions
@@ -66,15 +66,15 @@ init.el
                  ├─ cmake-eglot.el
                  ├─ cmake-runner.el
                  │    └─ (加载时) add-hook compilation-finish-functions
-                 │         → cmake--configure-finished
+                 │         → eeq/cmake--configure-finished
                  ├─ cmake-entry.el
                  │    └─ (加载时) add-hook:
                  │         c-mode-hook / c++-mode-hook / objc-mode-hook /
                  │         cmake-mode-hook (+ c-ts / c++-ts)
-                 │           → cmake-setup-buffer
+                 │           → eeq/cmake-setup-buffer
                  └─ ekeybind.el
                       └─ C-c m c / C-c m b / C-c m t
-                           → cmake-configure / cmake-build / cmake-test
+                           → eeq/cmake-configure / eeq/cmake-build / eeq/cmake-test
 #+END_EXAMPLE
 
 加载阶段只安装 hook 和键位, 不启动进程; 真正运行时见 4.5.
@@ -92,7 +92,7 @@ init.el
 ~/src/build-foo-riscv/              交叉 kit(由 .dir-locals 选定)
 #+END_EXAMPLE
 
-解析规则(见 ~cmake--build-dir~): **显式设置的 ~cmake-arch~ 一锤定音**,
+解析规则(见 ~eeq/cmake--build-dir~): **显式设置的 ~cmake-arch~ 一锤定音**,
 目录存在与否都用它; 否则(从宿主推导)按序: (1) 父目录中精确匹配当前 arch 的
 kit; (2) 父目录中唯一的 ~build-<工程名>-*~; (3) 旧式工程内目录(~build/~ 等,
 老工程原地继续构建, 直到它被清掉); (4) arch 命名的默认值, 首次 configure 时创建.
@@ -125,9 +125,9 @@ clangd 不用重启就吃到新 flags.
 
 | 键 | 命令 | 实际执行 |
 |---+---+---|
-| ~C-c m c~ | ~cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | ~cmake-build~ | ~cmake --build <kit>~(kit 没配置过则先 configure) |
-| ~C-c m t~ | ~cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~(kit 没配置过则先 configure + build) |
+| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build <kit>~(kit 没配置过则先 configure) |
+| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~(kit 没配置过则先 configure + build) |
 
 ** 4.4 compile 默认值与 configure 收尾
 
@@ -136,7 +136,7 @@ clangd 不用重启就吃到新 flags.
 编译报错用内置 ~M-g n~ / ~M-g p~ 跳转.
 
 配置成功后, ~compilation-finish-functions~ 会把 DB 软链进工程根, 并重连该工程下
-正在运行的 eglot 会话; 这套收尾只在 ~cmake--compile~ 带 CONFIGURING 标记时生效.
+正在运行的 eglot 会话; 这套收尾只在 ~eeq/cmake--compile~ 带 CONFIGURING 标记时生效.
 
 ** 4.5 实际调用图
 
@@ -146,30 +146,30 @@ clangd 不用重启就吃到新 flags.
 find-file
   └─ normal-mode → c-mode
        └─ run-hooks c-mode-hook
-            └─ cmake-setup-buffer
-                 ├─ cmake--root
-                 ├─ cmake--build-dir
-                 ├─ setq-local compile-command ← cmake--build-command
-                 └─ cmake--ensure-db
-                      └─ cmake--link-db → compile_commands.json 软链
+            └─ eeq/cmake-setup-buffer
+                 ├─ eeq/cmake--root
+                 ├─ eeq/cmake--build-dir
+                 ├─ setq-local compile-command ← eeq/cmake--build-command
+                 └─ eeq/cmake--ensure-db
+                      └─ eeq/cmake--link-db → compile_commands.json 软链
 #+END_EXAMPLE
 
 [B] C-c m c → configure → 收尾
 
 #+BEGIN_EXAMPLE
 C-c m c
-  └─ cmake-configure
-       ├─ cmake--root-or-error
-       ├─ cmake--build-dir
-       └─ cmake--compile ... (cmake--configure-command)
+  └─ eeq/cmake-configure
+       ├─ eeq/cmake--root-or-error
+       ├─ eeq/cmake--build-dir
+       └─ eeq/cmake--compile ... (eeq/cmake--configure-command)
             └─ compile (异步)
                  └─ 结束时 compilation-finish-functions
-                      └─ cmake--configure-finished
-                           ├─ cmake--link-db
-                           └─ cmake--reconnect-eglot
+                      └─ eeq/cmake--configure-finished
+                           ├─ eeq/cmake--link-db
+                           └─ eeq/cmake--reconnect-eglot
 #+END_EXAMPLE
 
-C-c m b / C-c m t 与 B 同构: 都进入 ~cmake--compile~, 只有配置步骤和命令串不同.
+C-c m b / C-c m t 与 B 同构: 都进入 ~eeq/cmake--compile~, 只有配置步骤和命令串不同.
 
 * 5.0.0 入口与绑定速查
 
@@ -185,19 +185,19 @@ C-c m b / C-c m t 与 B 同构: 都进入 ~cmake--compile~, 只有配置步骤�
 
 | 入口 | 绑定/目标 |
 |---+---|
-| c-mode-hook / c++-mode-hook / objc-mode-hook / cmake-mode-hook (+ ts) | ~cmake-setup-buffer~ |
-| ~compilation-finish-functions~ | ~cmake--configure-finished~ |
-| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | ~cmake-configure~ / ~cmake-build~ / ~cmake-test~ |
+| c-mode-hook / c++-mode-hook / objc-mode-hook / cmake-mode-hook (+ ts) | ~eeq/cmake-setup-buffer~ |
+| ~compilation-finish-functions~ | ~eeq/cmake--configure-finished~ |
+| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | ~eeq/cmake-configure~ / ~eeq/cmake-build~ / ~eeq/cmake-test~ |
 
 * 6.0.0 依赖与注意
 
 - ~cmake~ / ~ctest~: 外部可执行文件, 由 ~compile~ 调用.
 - ~cmake-mode~: MELPA 包, 由 config.el 的 use-package 安装.
 - ~project.el~: 用来把 CMakeLists.txt 的向上查找限制在工程根(通常是 git 仓库根).
-- eglot: 可选依赖; ~cmake--reconnect-eglot~ 用 ~fboundp~ 守卫, 模块不 require eglot-lsp / cc.
+- eglot: 可选依赖; ~eeq/cmake--reconnect-eglot~ 用 ~fboundp~ 守卫, 模块不 require eglot-lsp / cc.
 - ~cmake-configure-args~ 会原样拼进 shell 命令, 只应在可信工程的 .dir-locals 中设置.
 - 旧名 ~eeq/cmake-arch~ / ~eeq/cmake-configure-args~ 已改为 ~cmake-arch~ / ~cmake-configure-args~.
-- 模块所有自定义函数与配置统一 =cmake-= 前缀; 实现文件底部挂 hook, ekeybind.el 只放键位.
+- 模块自定义函数统一 =eeq/cmake-= 前缀, 变量与配置保留 =cmake-= 前缀; 实现文件底部挂 hook, ekeybind.el 只放键位.
 
 * 7.0.0 维护入口
 

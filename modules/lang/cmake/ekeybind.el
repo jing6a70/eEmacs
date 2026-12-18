@@ -6,15 +6,15 @@
 
 ;;; Code:
 
-(declare-function cmake-configure "cmake-entry")
-(declare-function cmake-build "cmake-entry")
-(declare-function cmake-test "cmake-entry")
+(declare-function eeq/cmake-configure "cmake-entry")
+(declare-function eeq/cmake-build "cmake-entry")
+(declare-function eeq/cmake-test "cmake-entry")
 
 ;; C-c m: CMake prefix (which-key lists the rest after the prefix).
 (keymap-set global-map "C-c m"
             (define-keymap
-              "c" #'cmake-configure
-              "b" #'cmake-build
-              "t" #'cmake-test))
+              "c" #'eeq/cmake-configure
+              "b" #'eeq/cmake-build
+              "t" #'eeq/cmake-test))
 
 ;;; ekeybind.el ends here

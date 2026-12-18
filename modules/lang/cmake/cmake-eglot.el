@@ -8,7 +8,7 @@
 (declare-function eglot-current-server "eglot")
 (declare-function eglot-reconnect "eglot" (server &optional interactive))
 
-(defun cmake--reconnect-eglot (root)
+(defun eeq/cmake--reconnect-eglot (root)
   "Reconnect eglot sessions in buffers under ROOT.
 No-op when eglot is not loaded (fboundp-guarded, so this module never
 requires eglot-lsp / cc).  clangd reads the compilation DB once at startup,

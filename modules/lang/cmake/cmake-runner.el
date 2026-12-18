@@ -7,21 +7,21 @@
 
 ;;; Code:
 
-(declare-function cmake--link-db "cmake-db" (root build))
-(declare-function cmake--reconnect-eglot "cmake-eglot" (root))
+(declare-function eeq/cmake--link-db "cmake-db" (root build))
+(declare-function eeq/cmake--reconnect-eglot "cmake-eglot" (root))
 
 (defvar-local cmake--configure-root nil
   "In a compilation buffer: project being configured.
-Set by `cmake--compile', consumed by `cmake--configure-finished'
+Set by `eeq/cmake--compile', consumed by `eeq/cmake--configure-finished'
 when cmake finishes.  nil in every other buffer.")
 
 (defvar-local cmake--configure-build nil
   "In a compilation buffer: build directory of `cmake--configure-root'.")
 
-(defun cmake--compile (root build command &optional configuring)
+(defun eeq/cmake--compile (root build command &optional configuring)
   "Run COMMAND in ROOT via `compile'.
 With CONFIGURING, arm the compilation buffer: when the run finishes
-successfully, `cmake--configure-finished' links the compilation
+successfully, `eeq/cmake--configure-finished' links the compilation
 DB into ROOT and reconnects eglot sessions there."
   (let ((default-directory root))
     (let ((cbuf (compile command)))
@@ -30,19 +30,19 @@ DB into ROOT and reconnects eglot sessions there."
           (setq-local cmake--configure-root root
                       cmake--configure-build build))))))
 
-(defun cmake--configure-finished (buf msg)
+(defun eeq/cmake--configure-finished (buf msg)
   "For `compilation-finish-functions': BUF finished with MSG.
-Applies only to runs armed by `cmake--compile': on success, link
+Applies only to runs armed by `eeq/cmake--compile': on success, link
 the compilation DB into the project root and reconnect eglot under
 it."
   (when (and (buffer-live-p buf) (string-search "finished" msg))
     (with-current-buffer buf
       (when-let* ((root cmake--configure-root)
                   (build cmake--configure-build))
-        (if (cmake--link-db root build)
+        (if (eeq/cmake--link-db root build)
             (progn
               (message "compile_commands.json ready; reconnecting eglot")
-              (cmake--reconnect-eglot root))
+              (eeq/cmake--reconnect-eglot root))
           (display-warning
            'clangd
            "cmake finished without writing compile_commands.json; \
@@ -52,6 +52,6 @@ clangd keeps guessing flags."))))))
 
 ;; After a successful C-c m c (or the first C-c m b / C-c m t in a fresh
 ;; build dir): link the compilation DB, reconnect eglot in the project.
-(add-hook 'compilation-finish-functions #'cmake--configure-finished)
+(add-hook 'compilation-finish-functions #'eeq/cmake--configure-finished)
 
 ;;; cmake-runner.el ends here

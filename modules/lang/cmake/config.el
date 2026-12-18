@@ -19,9 +19,9 @@
 ;;   magit's business (tools/magit).
 ;;
 ;; KEYS
-;;   C-c m c    cmake-configure   cmake -B build (exports the DB)
-;;   C-c m b    cmake-build       cmake --build build
-;;   C-c m t    cmake-test        ctest --output-on-failure
+;;   C-c m c    eeq/cmake-configure   cmake -B build (exports the DB)
+;;   C-c m b    eeq/cmake-build       cmake --build build
+;;   C-c m t    eeq/cmake-test        ctest --output-on-failure
 
 ;;; Code:
 
