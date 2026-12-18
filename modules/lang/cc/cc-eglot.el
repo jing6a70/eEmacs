@@ -8,7 +8,7 @@
 ;;; Code:
 
 ;; Declarations come before the definitions that use them.
-(declare-function eeq/eglot-ensure-with-server "config-eglot-lsp"
+(declare-function eglot-lsp-ensure-with-server "config-eglot-lsp"
                   (server install-hint))
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-current-server "eglot")
@@ -20,7 +20,7 @@
 
 (defun cc-clangd-start ()
   "Start Eglot with clangd for the current C-family buffer if it is installed."
-  (eeq/eglot-ensure-with-server "clangd" "Install: sudo apt install clangd"))
+  (eglot-lsp-ensure-with-server "clangd" "Install: sudo apt install clangd"))
 
 ;;; Header <-> source switcher
 

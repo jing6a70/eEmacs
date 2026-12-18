@@ -76,8 +76,7 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 * 6.0.0 接入新语言
 
 C/C++ 已由 =modules/lang/cc= 接好. cc 现在按插件拆分(~cc-eglot.el~ 等, 函数 =cc-= 前缀);
-新语言可参考它的 LSP 部分, 或沿用下面的四件套示例(权威配方在
-modules/lang/eglot-lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
+新语言按同样风格: =<lang>-eglot.el= 放启动函数, mode hook 放在该文件底部; =ekeybind.el= 只放自定义函数键位; =estart.el= 先加载前者, 再加载后者. 权威配方在 modules/lang/eglot-lsp/README.zh.org 第 2.0.0 节, 以 go 为例:
 
 #+BEGIN_SRC emacs-lisp
 ;; modules/lang/go/config.el —— 登记 server
@@ -88,19 +87,19 @@ modules/lang/eglot-lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
 #+END_SRC
 
 #+BEGIN_SRC emacs-lisp
-;; modules/lang/go/user-defined.el —— 启动函数走 lsp 模块的公共入口
-(defun eeq/gopls-start ()
+;; modules/lang/go/go-eglot.el —— 启动函数; mode hook 在文件底部
+(defun go-gopls-start ()
   "Start Eglot with gopls for the current Go buffer."
-  (eeq/eglot-ensure-with-server
+  (eglot-lsp-ensure-with-server
    "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
+
+(add-hook 'go-mode-hook #'go-gopls-start)
+(when (fboundp 'go-ts-mode)
+  (add-hook 'go-ts-mode-hook #'go-gopls-start))
 #+END_SRC
 
-#+BEGIN_SRC emacs-lisp
-;; modules/lang/go/user-keybind.el —— 挂进所有登记过的 mode(含 ts 变体)
-(add-hook 'go-mode-hook #'eeq/gopls-start)
-(when (fboundp 'go-ts-mode)
-  (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
-#+END_SRC
+=ekeybind.el= 放该模块自定义函数的键位(没有就留空); =estart.el= 加载
+=go-eglot.el= 后再加载 =ekeybind.el=.
 
 最后 init.el 的 ~eeq/module-manifest~ 登记 ~(lang . (eglot-lsp cc go))~.
 构建系统的粘合(compile_commands.json、compile-command 默认值)属于 =lang/cmake=,

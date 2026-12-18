@@ -3,7 +3,8 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (lang . (eglot-lsp ...)).
-;;   use-package and keymaps here; custom functions in user-defined.el,
+;;   use-package and keymaps here; the shared start function lives in
+;;   eglot-lsp-start.el, custom-function key bindings in ekeybind.el,
 ;;   both loaded via estart.el.
 ;;
 ;; LAYER CONTRACT
@@ -13,12 +14,12 @@
 ;;      registers its server in `eglot-server-programs' there;
 ;;   2. defines the start function (generic: user-defined.el; cc:
 ;;      cc-eglot.el, prefix cc-), which calls
-;;      `eeq/eglot-ensure-with-server' (warns once when the server is
+;;      `eglot-lsp-ensure-with-server' (warns once when the server is
 ;;      missing, never blocks other languages);
 ;;   3. hooks that start function into its modes (generic: user-keybind.el;
 ;;      cc: bottom of cc-eglot.el);
 ;;   4. optionally mounts language-specific keys into the shared
-;;      `eeq/eglot-keymap' (C-c L: act) or `eeq/eglot-view-keymap'
+;;      `eglot-lsp-keymap' (C-c L: act) or `eglot-lsp-view-keymap'
 ;;      (C-c l: view), and claims its own C-c <letter> prefix if it
 ;;      needs more (cc: none yet, lang/cmake: C-c m).
 ;;   Full recipe with code: README.org, section "Adding a language".
@@ -53,7 +54,7 @@
         eglot-send-changes-idle-time 0.3
         eglot-extend-to-xref t))
 
-(defvar eeq/eglot-keymap
+(defvar eglot-lsp-keymap
   (define-keymap
     "r" 'eglot-rename
     "a" 'eglot-code-actions
@@ -71,15 +72,15 @@
           "r" 'xref-find-references
           "a" 'xref-find-apropos)))
 
-(defvar eeq/eglot-view-keymap
+(defvar eglot-lsp-view-keymap
   (define-keymap
     "s" 'consult-imenu
     "d" 'consult-flymake
     "i" 'eglot-inlay-hints-mode
     "r" 'xref-find-references))
 
-(keymap-set global-map "C-c L" eeq/eglot-keymap)
-(keymap-set global-map "C-c l" eeq/eglot-view-keymap)
+(keymap-set global-map "C-c L" eglot-lsp-keymap)
+(keymap-set global-map "C-c l" eglot-lsp-view-keymap)
 (keymap-set global-map "M-9" 'flymake-show-project-diagnostics)
 (keymap-set global-map "C-c ." 'xref-find-definitions)
 (keymap-set global-map "C-c ," 'xref-go-back)

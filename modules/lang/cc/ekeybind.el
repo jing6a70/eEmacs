@@ -10,7 +10,7 @@
 ;;; Code:
 
 (declare-function cc-eglot-switch-header "cc-eglot")
-(defvar eeq/eglot-view-keymap)          ; defined by the eglot-lsp module
+(defvar eglot-lsp-view-keymap)          ; defined by the eglot-lsp module
 
 ;; F4: header <-> source switch.
 (with-eval-after-load 'cc-mode
@@ -23,6 +23,6 @@
         (keymap-set (symbol-value map) "<f4>" #'cc-eglot-switch-header)))))
 
 ;; C-c l .: the same switch command, mounted into the lsp module's view map.
-(keymap-set eeq/eglot-view-keymap "." #'cc-eglot-switch-header)
+(keymap-set eglot-lsp-view-keymap "." #'cc-eglot-switch-header)
 
 ;;; ekeybind.el ends here

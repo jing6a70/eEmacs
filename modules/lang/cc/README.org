@@ -103,7 +103,7 @@ init.el
                  └─ ekeybind.el
                       ├─ (deferred) F4 in C family mode maps
                       │          → cc-eglot-switch-header
-                      └─ (immediate) C-c l . in eeq/eglot-view-keymap
+                      └─ (immediate) C-c l . in eglot-lsp-view-keymap
                                  → cc-eglot-switch-header
 #+END_EXAMPLE
 
@@ -117,7 +117,7 @@ not start clangd or open the right-click menu.  See 4.5 for the runtime calls.
 
 ~cc-clangd-start~ is triggered by the c/c++/objc (and tree-sitter) mode hooks,
 which are installed at the bottom of cc-eglot.el.  It only forwards to
-~eeq/eglot-ensure-with-server~ from eglot-lsp: if clangd is in PATH it runs
+~eglot-lsp-ensure-with-server~ from eglot-lsp: if clangd is in PATH it runs
 ~eglot-ensure~, otherwise it warns once per session; the connection itself is
 deferred.
 
@@ -157,7 +157,7 @@ find-file
   └─ normal-mode → c-mode
        └─ run-hooks c-mode-hook
             └─ cc-clangd-start
-                 └─ eeq/eglot-ensure-with-server
+                 └─ eglot-lsp-ensure-with-server
                       ├─ executable-find "clangd" = nil
                       │    └─ warn once per session; no LSP
                       └─ found → eglot-ensure
@@ -168,7 +168,7 @@ find-file
 
 #+BEGIN_EXAMPLE
 F4 (c-mode-map etc.)
- or C-c l . (eeq/eglot-view-keymap)
+ or C-c l . (eglot-lsp-view-keymap)
   └─ cc-eglot-switch-header
        ├─ cc-clangd-switch-source-header
        │    ├─ eglot-managed-p? = nil → return nil
@@ -245,7 +245,7 @@ Function-level notes: docs/15_langfn.org.  Entries and bindings:
 * 6.0.0 Dependencies and notes
 
 - ~eglot-lsp~: config.el calls ~(eeq/load-module 'eglot-lsp)~ first; the start
-  entry ~eeq/eglot-ensure-with-server~ lives there.
+  entry ~eglot-lsp-ensure-with-server~ lives there.
 - ~yasnippet~ + snippets submodule: ~cc-insert-snippet~ uses yasnippet's
   private API; if snippets are not checked out, guard/incw/class/cppdefs
   cannot be found and expansion silently does nothing.  A fresh clone needs

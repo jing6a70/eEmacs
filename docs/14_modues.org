@@ -1,8 +1,8 @@
 #+TITLE: 模块架构说明
 
 > 本文介绍本配置的模块文件组织方式: 通用四件套 config.el / estart.el /
-> user-defined.el / user-keybind.el; cc 模块按插件拆成 cc-*.el + ekeybind.el (2.6.0).
-> 以及 init.el 的清单加载机制.
+> user-defined.el / user-keybind.el; lang 的 cc / eglot-lsp 模块改为拆分式布局
+> (2.6.0 / 2.7.0). 以及 init.el 的清单加载机制.
 
 * 1.0.0 目录结构
 
@@ -18,12 +18,12 @@
     ├── editor/                # undo-tree / hungry-delete / multi-edit
     ├── display/               # dashboard / treemacs
     ├── tools/                 # magit / dape / eat
-    └── lang/                 # lsp / cc
+    └── lang/                 # eglot-lsp / cmake / cc
 #+END_EXAMPLE
 
 * 2.0.0 模块内部文件分工
 
-除 cc 外, 每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
+除 cc / eglot-lsp 外, 每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
 
 #+BEGIN_EXAMPLE
 modules/<分类>/<模块>/
@@ -68,11 +68,12 @@ modules/<分类>/<模块>/
 
 先加载函数(让符号有定义), 再加载绑定(绑定时函数已存在).
 cc 的 estart 顺序不同: 先加载四个 cc-*.el, 最后 ekeybind.el (见 2.6.0).
+eglot-lsp 的 estart 加载 eglot-lsp-start.el 与 ekeybind.el (见 2.7.0).
 
 ** 2.3.0 user-defined.el — 自定义函数
 
 所有 =defun= / =defconst= / =defvar= 集中在这里, 命名前缀 =eeq/=.
-cc 模块例外: 函数按插件拆到 cc-*.el, 前缀 =cc-= (见 2.6.0).
+cc / eglot-lsp 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前缀分别 =cc-= / =eglot-lsp-= (见 2.6.0 / 2.7.0).
 
 #+BEGIN_SRC emacs-lisp
 ;; 示例: modules/editor/multi-edit/user-defined.el
@@ -84,7 +85,7 @@ cc 模块例外: 函数按插件拆到 cc-*.el, 前缀 =cc-= (见 2.6.0).
 
 ** 2.4.0 user-keybind.el — 自定义函数的绑定
 
-**只放引用自定义函数的绑定**(cc 的键位文件是 ekeybind.el), 不放原生插件的键位.
+**只放引用自定义函数的绑定**(cc 的键位文件是 ekeybind.el; eglot-lsp 的 ekeybind.el 目前为空), 不放原生插件的键位.
 
 原生插件的键位绑定有两类, 都留在 config.el:
 
@@ -104,6 +105,7 @@ cc 模块例外: 函数按插件拆到 cc-*.el, 前缀 =cc-= (见 2.6.0).
 
 ** hooks 同理**: 挂自定义函数的 =add-hook= 放 user-keybind.el;
 cc 例外: hook 写在各实现文件底部(如 cc-eglot.el), 不进 ekeybind.el;
+eglot-lsp 没有 mode hook, 共享键位在 config.el, ekeybind.el 为空;
 挂包自带函数的 hook 放 config.el 的 =:config= 里.
 
 #+BEGIN_SRC emacs-lisp
@@ -146,6 +148,21 @@ cc-eglot → cc-yasnippet → cc-auto-insert → cc-treemacs → ekeybind.
 cc-auto-insert 与 cc-treemacs 都调用 cc-insert-snippet, 所以 cc-yasnippet 必须先加载.
 hook 写在各实现文件底部, ekeybind.el 只放键位; treemacs 的扩展点注册在 cc-treemacs.el 底部.
 
+** 2.7.0 eglot-lsp 模块: 按职责拆分
+
+eglot-lsp 的自定义代码只包含共享启动入口, 所以拆分较小:
+
+#+BEGIN_EXAMPLE
+modules/lang/eglot-lsp/
+├── config.el          ← eglot / which-key 装配 + 共享 keymap / 全局键位
+├── estart.el          ← 加载 eglot-lsp-start.el, 再 ekeybind.el
+├── eglot-lsp-start.el ← eglot-lsp-ensure-with-server + eglot-lsp--warned-servers
+└── ekeybind.el        ← 自定义函数键位(目前为空; 共享键位在 config.el)
+#+END_EXAMPLE
+
+函数统一 =eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-keymap= / =eglot-lsp-view-keymap=.
+本模块没有 mode hook; hook 由语言模块挂在自己实现文件底部.
+
 * 3.0.0 哪些模块有四文件, 哪些只有 config.el
 
 | 模块 | config.el | estart.el | user-defined.el | user-keybind.el | 说明 |
@@ -161,14 +178,14 @@ hook 写在各实现文件底部, ekeybind.el 只放键位; treemacs 的扩展�
 | magit | ✅ | — | — | — | 纯 use-package |
 | dape | ✅ | ✅ | ✅(1 fn) | ✅(21 keys) | C-c d 前缀全表 |
 | eat | ✅ | — | — | — | 纯 use-package |
-| eglot-lsp | ✅ | ✅ | ✅(1 fn) | ✅(空) | eeq/eglot-ensure-with-server: 语言模块公用 |
+| eglot-lsp | ✅ | ✅ | eglot-lsp-start.el(1 fn) | ekeybind.el(空) | eglot-lsp-ensure-with-server: 语言模块公用; 布局见 2.7.0 |
 | cmake | ✅ | ✅ | ✅(20 fn) | ✅(3 keys+2 hooks) | git+cmake 构建(compile_commands + C-c m + Qt 式带外 kit) |
 | cc | ✅ | ✅ | cc-*.el(13 fn + hooks) | ekeybind.el(keys) | clangd + F4(缺则建) + 空文件注骨架 + treemacs 右键 CProject; 布局见 2.6.0 |
 | config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 
 **规律**: 有 =defun eeq/= 的模块就有 estart.el; 没有 =defun= 的模块只有 config.el.
-cc 的函数前缀是 =cc-=, 但同样有 estart.el.
+cc 的函数前缀是 =cc-=, 但同样有 estart.el; eglot-lsp 的函数前缀是 =eglot-lsp-=.
 
 * 4.0.0 init.el 的清单加载
 
@@ -189,7 +206,7 @@ cc 的函数前缀是 =cc-=, 但同样有 estart.el.
 
 ** 4.1.0 跨模块依赖
 
-cc 模块依赖 eglot-lsp 模块(用到 =eeq/eglot-ensure-with-server=), 在 config.el 里显式调用:
+cc 模块依赖 eglot-lsp 模块(用到 =eglot-lsp-ensure-with-server=), 在 config.el 里显式调用:
 
 #+BEGIN_SRC emacs-lisp
 ;; modules/lang/cc/config.el 第一行
@@ -202,7 +219,7 @@ cc 模块依赖 eglot-lsp 模块(用到 =eeq/eglot-ensure-with-server=), 在 con
 1. 建目录: modules/<分类>/<模块名>/
 2. 写 config.el: use-package 声明 + setq
 3. 有自定义函数? 写 user-defined.el + user-keybind.el, 以及 estart.el
-   (cc 的当前布局是按插件拆成 cc-*.el + ekeybind.el, 见 2.6.0)
+   (lang 里的 cc / eglot-lsp 已改为拆分布局, 见 2.6.0 / 2.7.0)
 4. init.el 的 eeq/module-manifest 登记一项
 5. 重启 Emacs
 #+END_EXAMPLE

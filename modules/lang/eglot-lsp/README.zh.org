@@ -2,10 +2,11 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/lang/eglot-lsp/config.el~ —— eglot 1.26(GNU ELPA, 见 2.1.0 的版本说明)+ which-key(MELPA);
-具体语言的 server 装配在同级的语言模块里(如 lang/cc, 未来的 lang/go、lang/rust), 通过 ~eeq/eglot-ensure-with-server~ 调用.
-深入用法见 docs/eglot.md.
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+装配模块: ~modules/lang/eglot-lsp/config.el~ —— eglot 1.26(GNU ELPA) + which-key(MELPA);
+具体语言的 server 装配在同级的语言模块里(如 lang/cc, 未来的 lang/go、lang/rust), 通过 ~eglot-lsp-ensure-with-server~ 调用.
+共享 keymap 也导出给语言模块使用.
+深入用法见 docs/11_lsp.org、docs/15_langfn.org.
+文件布局: 1.1.0; 调用图: 1.2.0; 配置项: 1.3.0; 新增语言: 2.0.0.
 
 * 0.0.0 文档查阅
 
@@ -21,17 +22,56 @@ English version: [[file:README.org][README.org]].
 
 | 导出                             | 用途                                                          |
 |----------------------------------+---------------------------------------------------------------|
-| ~eeq/eglot-ensure-with-server~   | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
-| ~eeq/eglot-keymap~(~C-c L~)      | 共享的"对代码做操作"前缀, 语言模块可往里挂自己的键            |
-| ~eeq/eglot-view-keymap~(~C-c l~) | 共享的"看东西"前缀, cc 把 ~.~(头/源切换)挂在这里              |
+| ~eglot-lsp-ensure-with-server~   | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
+| ~eglot-lsp-keymap~(~C-c L~)      | 共享的"对代码做操作"前缀, 语言模块可往里挂自己的键            |
+| ~eglot-lsp-view-keymap~(~C-c l~) | 共享的"看东西"前缀, cc 把 ~.~(头/源切换)挂在这里              |
 | ~C-c L~ / ~C-c l~ / ~M-9~        | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
 
-* 2.0.0 新增一个语言模块(cc 是参考实现)
+** 1.1.0 文件布局
 
-1. 建 ~modules/lang/<lang>/~. 通用布局是四件套(~config.el~、~estart.el~、~user-defined.el~、
-   ~user-keybind.el~); cc 现在按插件拆分为 ~cc-eglot.el~、~cc-yasnippet.el~、
-   ~cc-auto-insert.el~、~cc-treemacs.el~, mode hooks 写在各实现文件底部, ~ekeybind.el~ 只放键位.
-   函数统一 =cc-= 前缀; 两种布局都要求先加载函数定义(及其 hook), 再挂键位.
+#+BEGIN_EXAMPLE
+modules/lang/eglot-lsp/
+├── config.el          ← eglot / which-key 装配 + 共享 keymap / 全局键位
+├── estart.el          ← 加载 eglot-lsp-start.el, 再 ekeybind.el
+├── eglot-lsp-start.el ← eglot-lsp-ensure-with-server + eglot-lsp--warned-servers
+├── ekeybind.el        ← 自定义函数键位(目前为空)
+├── README.org
+└── README.zh.org
+#+END_EXAMPLE
+
+所有自定义函数统一 ~eglot-lsp-~ 前缀; 共享 keymap 变量是 ~eglot-lsp-keymap~ / ~eglot-lsp-view-keymap~.
+本模块没有 mode hook: 语言模块的 hook 挂在自己实现文件的底部.
+~ekeybind.el~ 只放自定义函数键位; 内建/eglot 命令的键位留在 config.el.
+
+** 1.2.0 调用图
+
+#+BEGIN_EXAMPLE
+<lang>-<server>-start   (语言模块的 mode hook)
+  └─ eglot-lsp-ensure-with-server
+       ├─ executable-find SERVER = nil
+       │    └─ 每会话警告一次; LSP 不启用
+       └─ 找到 → eglot-ensure → LSP server
+#+END_EXAMPLE
+
+** 1.3.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~read-process-output-max~ | 1 MiB | 64 KiB | 加大进程输出缓冲 |
+| ~eglot-autoshutdown~ | ~t~ | ~nil~ | 最后一个 buffer 关闭时关闭 server |
+| ~eglot-send-changes-idle-time~ | 0.3 | 0.5 | 更早把编辑发给 server |
+| ~eglot-extend-to-xref~ | ~t~ | ~nil~ | 让 xref 打开的文件也受管理 |
+| ~which-key-mode~ | 开 | 关 | 前缀键后列出后续键 |
+
+eglot 版本: config 检查 1.26, 缺失时从 GNU ELPA 安装; 内置 1.15 与 jsonrpc 1.0.30 不兼容.
+
+* 2.0.0 新增一个语言模块(cc 的 LSP 部分是参考实现)
+
+1. 建 ~modules/lang/<lang>/~, 采用拆分布局: ~config.el~、~estart.el~、
+   ~<lang>-eglot.el~、~ekeybind.el~.
+   启动函数和 mode hook 放在 ~<lang>-eglot.el~ 底部; 自定义函数用 ~<lang>-~ 前缀;
+   ~ekeybind.el~ 只放自定义函数键位(可以为空). ~estart.el~ 先加载
+   ~<lang>-eglot.el~, 再加载 ~ekeybind.el~.
 2. ~config.el~: 第一行 ~(eeq/load-module 'eglot-lsp)~, 然后登记 server:
 
    #+BEGIN_SRC emacs-lisp
@@ -39,21 +79,19 @@ English version: [[file:README.org][README.org]].
      (add-to-list 'eglot-server-programs
                   '((go-mode go-ts-mode) . ("gopls"))))
    #+END_SRC
-3. ~user-defined.el~(cc: ~cc-eglot.el~): 写启动函数, 调用本模块的入口:
+3. ~<lang>-eglot.el~: 写启动函数, 然后在文件底部挂钩:
 
    #+BEGIN_SRC emacs-lisp
-   (defun eeq/gopls-start ()
+   (defun go-gopls-start ()
      "Start Eglot with gopls for the current Go buffer."
-     (eeq/eglot-ensure-with-server
+     (eglot-lsp-ensure-with-server
       "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
-   #+END_SRC
-4. ~user-keybind.el~(cc: ~cc-eglot.el~ 底部): 挂进所有登记过的 major mode, 有 tree-sitter 变体就一并覆盖:
 
-   #+BEGIN_SRC emacs-lisp
-   (add-hook 'go-mode-hook #'eeq/gopls-start)
+   (add-hook 'go-mode-hook #'go-gopls-start)
    (when (fboundp 'go-ts-mode)
-     (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
+     (add-hook 'go-ts-mode-hook #'go-gopls-start))
    #+END_SRC
+4. ~ekeybind.el~: 放自定义函数的键位; 内建命令的键位留在 config.el. 没有就留空.
 5. init.el 的 ~eeq/module-manifest~ 登记一项: ~(lang . (eglot-lsp cc go))~.
 
 构建系统粘合(给 clangd 的 compile_commands.json、~compile-command~ 默认值)

@@ -1,7 +1,7 @@
 #+TITLE: lang 模块自定义函数手册(eglot-lsp / cmake / cc)
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
-> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el).
+> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook).
 > 函数计数: eglot-lsp 1 个、cmake 20 个、cc 13 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 文件布局与加载链(estart.el)
@@ -16,7 +16,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 #+END_SRC
 
 为什么函数必须先于绑定加载:
-- ~#'fn~ 引用的函数在**调用时**才解析, 但 ~(keymap-set eeq/eglot-view-keymap ...)~
+- ~#'fn~ 引用的函数在**调用时**才解析, 但 ~(keymap-set eglot-lsp-view-keymap ...)~
   引用的**变量值**是绑定当下就要的 — 顺序保证"被引用的东西都已存在";
 - 字节编译器按文件序读到 defun, 同模块跨文件引用配 ~declare-function "user-defined"~ 兜底,
   跨模块引用归属到模块 feature(如 ~"config-eglot-lsp"~);
@@ -24,10 +24,12 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 - cc 例外: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
   ~cc-treemacs.el~, 统一 =cc-= 前缀; ~estart.el~ 按 cc-eglot → cc-yasnippet →
   cc-auto-insert → cc-treemacs → ekeybind 的顺序加载, hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
+- eglot-lsp 例外: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eglot-lsp-=;
+  无 mode hook, ~ekeybind.el~ 为空(共享 keymap 和全局键位在 config.el).
 
 * 2.0.0 eglot-lsp: 基座(1 个函数)
 
-** 2.1.0 eeq/eglot-ensure-with-server (server install-hint)   ← user-defined.el
+** 2.1.0 eglot-lsp-ensure-with-server (server install-hint)   ← eglot-lsp-start.el
 
 - 职责: 语言模块启动 LSP 的**唯一入口**. server 在 PATH 里就 ~(eglot-ensure)~;
   不在就警告一次, 绝不阻断其它语言.
@@ -35,11 +37,11 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
   - ~(executable-find server)~: 查 ~exec-path~, server 名是可执行文件名(clangd / gopls),
     不是 shell 命令, 无注入面;
   - 为什么不直接用内置 ~eglot-ensure~: server 缺失时它每个新 buffer 都尝试连接并各弹一次警告.
-    这里先用一次 executable-find 把失败短路, 再用 ~eeq/eglot--warned-servers~(哈希表,
+    这里先用一次 executable-find 把失败短路, 再用 ~eglot-lsp--warned-servers~(哈希表,
     键 = server 名)把警告压成**每会话一次** — 二十个文件不该弹二十次;
   - ~(eglot-ensure)~ 本身是惰性的: 挂 ~post-command-hook~, 等命令循环空闲才连.
     所以批量冒烟里它永不触发, 要验证连接必须手动 ~(apply #'eglot--connect (eglot--guess-contact))~.
-- 键位: 无. 由各语言的 ~eeq/<server>-start~ 调用(cc 是第一个调用方).
+- 键位: 无. 由各语言模块的启动函数调用(cc: ~cc-clangd-start~).
 
 * 3.0.0 cmake: 20 个函数(五个分区)
 
@@ -297,7 +299,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 - 验证: 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
   buffer 残留/不覆盖); GUI 渲染请重启后右键实测。
 
-* 5.0.0 hook 与键位总表(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el)
+* 5.0.0 hook 与键位总表(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
 
 ** 5.1.0 hook 挂载表
 
@@ -315,7 +317,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 | 键 | 函数 | 生效范围 |
 |---+---+---|
 | ~F4~ | cc-eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
-| ~C-c l .~ | cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eeq/eglot-view-keymap~(跨模块挂载: ~(defvar eeq/eglot-view-keymap)~ 声明后 ~keymap-set~) |
+| ~C-c l .~ | cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eglot-lsp-view-keymap~(跨模块挂载: ~(defvar eglot-lsp-view-keymap)~ 声明后 ~keymap-set~) |
 | ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | eeq/cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
 
 绑定**内置命令**的键(住在各 config.el, 不在 user-keybind.el / ekeybind.el):
