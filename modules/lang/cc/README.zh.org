@@ -25,6 +25,5 @@ git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 | clangd(或 ccls) 登记, ~--background-index~              | config.el                         |
 | ~eeq/clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | user-defined.el / user-keybind.el |
 | 头/源切换: ~F4~、~C-c l .~                              | user-defined.el / user-keybind.el |
-| 文件对脚手架: ~C-c n m~(C 模块)、~C-c n c~(C++ 类)     | user-defined.el / user-keybind.el |
 | compile_commands.json、compile-command 默认值、~C-c m~  | lang/cmake(不在本模块)            |
 | 状态/暂存/提交                                          | tools/magit(不在本模块)           |

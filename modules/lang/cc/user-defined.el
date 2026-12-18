@@ -2,12 +2,9 @@
 ;; /modules/lang/cc/user-defined.el
 ;; Loaded by estart.el.
 ;;
-;; Three jobs, deliberately kept apart:
+;; Two jobs, deliberately kept apart:
 ;;   * eeq/clangd-start        -- start clangd via the lsp module entry
 ;;   * eeq/eglot-switch-header -- header <-> source (F4, C-c l .)
-;;   * eeq/c-new-module / eeq/cpp-new-class -- scaffold file pairs
-;;     (C-c n m / C-c n c): header + source created with guard,
-;;     wiring and class skeleton already in place.
 ;;
 ;; The switcher dispatches between two ready-made mechanisms and adds
 ;; only what neither provides:
@@ -43,7 +40,6 @@
 (declare-function eglot--TextDocumentIdentifier "eglot")
 (declare-function eglot-uri-to-path "eglot" (uri))
 (declare-function jsonrpc-request "jsonrpc" (server method params &rest args))
-(declare-function project-files "project" (project &optional dirs predicate))
 
 (defun eeq/clangd-switch-source-header ()
   "clangd's counterpart path for the current file, or nil.
@@ -59,9 +55,9 @@ better idea than the built-in heuristic."
 
 (defun eeq/eglot-switch-header ()
   "Switch between the C/C++ header and its source file.
-Prefer clangd's own switchSourceHeader when eglot manages the buffer;
-otherwise (no clangd, eglot not loaded or connected) fall back to
-finding a same-named file in the directory, then in the project."
+Prefer clangd's own switchSourceHeader (it knows the build layout);
+otherwise fall back to the built-in `ff-get-other-file' (the file's
+directory, plus ../include and ../src via `cc-search-directories')."
   (interactive)
   (if-let* ((path (eeq/clangd-switch-source-header)))
       (find-file path)
@@ -71,99 +67,5 @@ finding a same-named file in the directory, then in the project."
       (ignore-errors (ff-get-other-file))
       (when (eq (current-buffer) buffer)
         (user-error "No matching header/source for %s" (buffer-file-name))))))
-
-;;; File-pair scaffolding (C-c n)
-
-(defun eeq/cc--guard-name (base)
-  "Include-guard identifier for file base name BASE.
-\"my-sensor\" -> \"MY_SENSOR_H\": non-alphanumerics become
-underscores, then upcase and suffix _H."
-  (concat (upcase (replace-regexp-in-string "[^a-zA-Z0-9]" "_" base)) "_H"))
-
-(defun eeq/cc--write-pair (dir base header-ext source-ext
-                           header-body source-body)
-  "Create DIR/BASE.HEADER-EXT and DIR/BASE.SOURCE-EXT.
-Never overwrite: an existing file is reported and opened as-is.
-The header lands in the other window with point in the content
-area; the source lands in this window with point after the include
-line.  Return the source file's path."
-  (let* ((header (expand-file-name (concat base header-ext) dir))
-         (source (expand-file-name (concat base source-ext) dir)))
-    (make-directory dir t)               ; be total: interactive callers
-                                        ; pick existing dirs, lisp callers
-                                        ; may not have created them yet
-    (dolist (spec `((,header . ,header-body) (,source . ,source-body)))
-      (if (file-exists-p (car spec))
-          (message "%s exists, opening it as-is" (car spec))
-        (with-temp-file (car spec) (insert (cdr spec)))))
-    ;; header in the other window, source in this one
-    (find-file-other-window header)
-    (goto-char (point-min))
-    (when (search-forward "#define" nil t)
-      (forward-line 2))
-    (find-file source)
-    (goto-char (point-min))
-    (when (search-forward "#include" nil t)
-      (forward-line 1))
-    source))
-
-(defun eeq/c-new-module (name dir)
-  "Create a C module pair in DIR: NAME.h with an include guard and
-NAME.c wired to include it.  Existing files are never overwritten;
-afterwards the source opens in this window and the header in the
-other.  Bound to \\[eeq/c-new-module]."
-  (interactive
-   (list (read-string "Module name (file base, e.g. sensor): ")
-         (read-directory-name "Directory: " default-directory default-directory t)))
-  (let* ((guard (eeq/cc--guard-name name))
-         (header-body (concat
-                       "#ifndef " guard "\n"
-                       "#define " guard "\n"
-                       "\n"
-                       "\n"
-                       "\n"
-                       "#endif /* " guard " */\n"))
-         (source-body (concat "#include \"" name ".h\"\n\n")))
-    (message "Created: %s"
-             (eeq/cc--write-pair dir name ".h" ".c" header-body source-body))))
-
-(defun eeq/cpp-new-class (name dir)
-  "Create a C++ class pair in DIR: NAME.h with an include guard and
-the class skeleton (public ctor/dtor, private section), plus
-NAME.cpp with empty definitions.  NAME is used verbatim for the
-file base and the class.  Existing files are never overwritten;
-afterwards the source opens in this window and the header in the
-other.  Bound to \\[eeq/cpp-new-class]."
-  (interactive
-   (list (read-string "Class name (file base, e.g. Motor): ")
-         (read-directory-name "Directory: " default-directory default-directory t)))
-  (let* ((guard (eeq/cc--guard-name name))
-         (header-body (concat
-                       "#ifndef " guard "\n"
-                       "#define " guard "\n"
-                       "\n"
-                       "class " name "\n"
-                       "{\n"
-                       "public:\n"
-                       "    " name "();\n"
-                       "    ~" name "();\n"
-                       "\n"
-                       "private:\n"
-                       "    \n"
-                       "};\n"
-                       "\n"
-                       "#endif /* " guard " */\n"))
-         (source-body (concat
-                       "#include \"" name ".h\"\n"
-                       "\n"
-                       name "::" name "()\n"
-                       "{\n"
-                       "}\n"
-                       "\n"
-                       name "::~" name "()\n"
-                       "{\n"
-                       "}\n")))
-    (message "Created: %s"
-             (eeq/cc--write-pair dir name ".h" ".cpp" header-body source-body))))
 
 ;;; user-defined.el ends here
