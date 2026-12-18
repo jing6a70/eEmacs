@@ -3,8 +3,8 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (config . (... view ...)).
-;;   Display options here; custom functions in user-defined.el,
-;;   key bindings in user-keybind.el, both loaded via estart.el.
+;;   Display options here; custom functions in view-init.el, key bindings in
+;;   ekeybind.el, both loaded via estart.el.
 
 ;;; Code:
 

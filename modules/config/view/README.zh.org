@@ -3,6 +3,23 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/config/view/config.el~ —— 纯显示行为, minibuffer 补全归 vertico 模块管.
+自定义代码只有 F2 打开 init.el 一件, 文件布局见 1.0.0.
+
+* 1.0.0 文件布局
+
+#+BEGIN_EXAMPLE
+modules/config/view/
+├── config.el      ← 显示行为装配
+├── estart.el      ← 加载 view-init.el, 再 ekeybind.el
+├── view-init.el   ← view-open-init-file
+└── ekeybind.el    ← F2 键位
+#+END_EXAMPLE
+
+* 2.0.0 自定义函数与键位
+
+| 键 | 函数 | 说明 |
+|---+---+---|
+| ~F2~ | ~view-open-init-file~ | 打开 init.el |
 
 * 0.0.0 文档查阅
 

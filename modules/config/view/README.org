@@ -4,6 +4,23 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/config/view/config.el~.  Pure display behavior;
 the minibuffer completion UI belongs to modules/completion/vertico.
+The only custom code is the F2 helper; file layout below.
+
+* 1.0.0 File layout
+
+#+BEGIN_EXAMPLE
+modules/config/view/
+├── config.el      ← display-behaviour assembly
+├── estart.el      ← loads view-init.el, then ekeybind.el
+├── view-init.el   ← view-open-init-file
+└── ekeybind.el    ← F2 binding
+#+END_EXAMPLE
+
+* 2.0.0 Custom function and key
+
+| Key | Function | Note |
+|---+---+---|
+| ~F2~ | ~view-open-init-file~ | open init.el |
 
 * 0.0.0 Documentation access
 
