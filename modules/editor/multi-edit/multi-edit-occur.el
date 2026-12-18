@@ -4,6 +4,8 @@
 
 ;;; Code:
 
+;;; Public
+
 (defun eeq/multi-edit-occur-edit-symbol ()
   "List all occurrences of the symbol at point and edit them in place."
   (interactive)
