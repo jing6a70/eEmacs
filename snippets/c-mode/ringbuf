@@ -1,0 +1,34 @@
+# -*- mode: snippet -*-
+# name: ring buffer (byte-sized, power-of-two capacity)
+# key: ringbuf
+# --
+/* Ring buffer for bytes.  Capacity must be a power of two:
+   the masks below replace the modulo. */
+#define RINGBUF_CAPACITY ${1:16}
+
+struct ringbuf
+{
+    uint8_t data[RINGBUF_CAPACITY];
+    size_t head;                    /* next write */
+    size_t tail;                    /* next read */
+};
+
+static inline int ringbuf_push(struct ringbuf *rb, uint8_t byte)
+{
+    size_t next = (rb->head + 1) & (RINGBUF_CAPACITY - 1);
+    if (next == rb->tail)
+        return -1;                 /* full */
+    rb->data[rb->head] = byte;
+    rb->head = next;
+    return 0;
+}
+
+static inline int ringbuf_pop(struct ringbuf *rb, uint8_t *out)
+{
+    if (rb->head == rb->tail)
+        return -1;                 /* empty */
+    *out = rb->data[rb->tail];
+    rb->tail = (rb->tail + 1) & (RINGBUF_CAPACITY - 1);
+    return 0;
+}
+$0

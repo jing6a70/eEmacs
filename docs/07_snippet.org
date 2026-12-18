@@ -16,14 +16,18 @@
 * 2.0.0 展开
 
 #+BEGIN_EXAMPLE
-输入: for
+输入: mainvoid
 按 TAB(或从 corfu 弹窗里选)
 得到:
-for (int ${1:i} = 0; $1 < ${2:n}; $1++) {
-    $0
+int main(void)
+{
+    ...          ← 光标已落在这(模板的 $0 位置), 直接写正文
+    return 0;
 }
-光标自动落在 ${1:i} 上, 高亮等待输入
 #+END_EXAMPLE
+
+更大的模板同理: =bubblesort= 出整段带早退的排序函数, =ringbuf=
+出 结构+push/pop 三件套(容量是可改字段).
 
 **字段跳转**:
 
@@ -46,14 +50,18 @@ for (int ${1:i} = 0; $1 < ${2:n}; $1++) {
 
 #+BEGIN_EXAMPLE
 ~/.emacs.d/snippets/
-├── c-mode/          ← 20 个: assert chk class cppdefs dbg enum fn for
-│                      guard if inc inch incw mainarg mainvoid malloc
-│                      sassert struct switch while
+├── c-mode/          ← 19 个: assert bubblesort ringbuf chk class cppdefs
+│                      dbg enum fn guard inc inch incw mainarg mainvoid
+│                      malloc sassert struct switch
 ├── c++-mode/
 │   └── .yas-parents ← 一行 "c-mode": c++ buffer 继承全部 c 片段
 └── objc-mode/
     └── .yas-parents
 #+END_EXAMPLE
+
+定位: **大段可复用代码模板**(排序/环形缓冲这类整段实现), 关键字级骨架
+(if/do/while/for)已删 —— 那些手打更快. C++ 专属模板(设计模式等)
+直接放 =~/.emacs.d/snippets/c++-mode/=, 自动同时享有这批 c 片段.
 
 **新文件自动注入骨架**(装配在 cc 模块 config.el): **在哪儿建文件就在哪儿得到骨架**
 —— treemacs 侧栏 ~cf~ 在盘上写空文件(源码 =write-region ""=, 不 visit), RET 打开
@@ -94,19 +102,20 @@ $0
 
 | 特性 | 语法 | 已用在 | 效果 |
 |---+---+---+---|
-| 镜像 | =$1= 重复出现 | =for= | 三处 =i= 同步改 |
+| 镜像 | =$1= 重复出现 | =class= / =guard= | 类名打一次, 构造/析构自动跟随; 宏名三处同步 |
 | 转换镜像 | =${N:$(elisp)}=, =yas-text= 是字段当前文本 | =enum= | 名字字段打 color, 值行实时变 =COLOR_A/COLOR_B= |
 | 内嵌 elisp 默认值 | 字段默认值里 `` `(expr)` `` | =guard= | 从文件名自动算 =MAIN_H= |
 | 下拉选值 | =${N:$$(yas-completing-read "提示" '("a" "b"))}= | =fn= | 展开即弹返回类型下拉 |
-| expand-env 指令 | =# expand-env: ((yas-indent-line 'fixed) (yas-wrap-around-region t))= | =if= | 见下: 包裹选中代码 |
+| expand-env 指令 | =# expand-env: ((yas-indent-line 'fixed) (yas-wrap-around-region t))= | =fn= | 见下: 包裹选中代码 |
 
 **两个实测坑**:
 - 下拉选值必须写 =$$= 双美元 —— 单 =$= 且 elisp 里带字符串字面量时, 模板解析器会把整段当原文吐出;
 - 转换函数会被多次调用(进入/离开字段各一次), 只想弹一次窗要用 =yas-completing-read=(它内部看 =yas-modified-p= / =yas-moving-away-p=).
 
-**包裹选中代码**的正确姿势: 选中一段代码 → =C-c y= → 按名挑 =if= → 选中内容落到 =$0=.
-=yas-insert-snippet= 先捕获区域再弹选择(源码确认), 所以这条路可行;
-直接打缩写再展开**不会**包裹 —— 打第一个字区域就被取消了.
+**包裹选中代码**的正确姿势: 选中一段代码 → =C-c y= → 按名挑 =fn= → 选中内容落到
+=$0=, 直接成为新函数的函数体(返回类型还有下拉选). =yas-insert-snippet= 先捕获
+区域再弹选择(源码确认), 所以这条路可行; 直接打缩写再展开**不会**包裹 ——
+打第一个字区域就被取消了.
 
 其它指令: =# condition:= (elisp 成立才出现在候选里), =# group:= (菜单分组).
 

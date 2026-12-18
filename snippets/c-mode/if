@@ -1,9 +1,0 @@
-# -*- mode: snippet -*-
-# name: if (wraps the selected region, if any)
-# key: if
-# expand-env: ((yas-wrap-around-region t))
-# --
-if (${1:cond})
-{
-    $0
-}

@@ -1,6 +1,7 @@
 # -*- mode: snippet -*-
-# name: function definition (dropdown return type)
+# name: function definition (dropdown type; wraps selection, if any)
 # key: fn
+# expand-env: ((yas-wrap-around-region t))
 # --
 ${1:$$(yas-completing-read "Return type: " '("static int" "int" "static void" "void" "static inline int"))} ${2:name}(${3:void})
 {
