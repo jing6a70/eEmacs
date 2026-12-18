@@ -104,11 +104,14 @@ from a plain template file under snippets/, never from lisp strings."
 
 (declare-function treemacs-project-at-point "treemacs-workspaces" ())
 (declare-function treemacs-project->path "treemacs-structs" (project))
+(declare-function treemacs-node-at-point "treemacs-core-utils" ())
+(declare-function treemacs-button-get "treemacs-core-utils" (button prop))
+(declare-function treemacs--parent-dir "treemacs-core-utils" (path))
 
 (defun eeq/cc--c-project-p (root)
-  "Non-nil when the project at ROOT looks like C/C++.
+  "Non-nil when the directory ROOT looks like C/C++.
 CMakeLists.txt alone counts (the usual case in this setup);
-otherwise any C-family source/header directly in the root does."
+otherwise any C-family source/header directly in it does."
   (or (file-exists-p (expand-file-name "CMakeLists.txt" root))
       (directory-files root nil "\\.\\(c\\|cc\\|cpp\\|h\\|hpp\\)\\'")))
 
@@ -119,65 +122,83 @@ on the clicked node."
   (when-let* ((project (treemacs-project-at-point)))
     (treemacs-project->path project)))
 
+(defun eeq/cc--treemacs-click-dir ()
+  "The directory targeted by the treemacs right-click.
+The clicked node itself when it is a directory (subfolder or
+project root); the clicked FILE's parent directory otherwise.
+nil when point is not on a node."
+  (when-let* ((node (treemacs-node-at-point)))
+    (let ((path (treemacs-button-get node :path)))
+      (if (file-directory-p path)
+          path
+        (treemacs--parent-dir path)))))
+
 (defun eeq/cc--treemacs-cproject-menu ()
   "Build the CProject submenu items, at right-click time.
-The two scaffolding actions when the clicked project is C/C++;
-an inert note otherwise -- the same fallback shape treemacs itself
-uses for its empty project.el submenu."
-  (if-let* ((root (eeq/cc--treemacs-project-root))
-            (_ (eeq/cc--c-project-p root)))
+Offered when the clicked project is C/C++, when the clicked folder
+itself is, or when the clicked folder is still empty (creating a
+module there is how you bootstrap one).  Otherwise an inert note
+-- the same fallback shape treemacs itself uses for its empty
+project.el submenu."
+  (if-let* ((dir (eeq/cc--treemacs-click-dir))
+            (_ (or (when-let* ((root (eeq/cc--treemacs-project-root)))
+                     (eeq/cc--c-project-p root))
+                   (eeq/cc--c-project-p dir)
+                   (directory-empty-p dir))))
       (list (vector "New C Module" #'eeq/cc-treemacs-new-module)
             (vector "New C++ Class" #'eeq/cc-treemacs-new-class))
-    (list (vector "Not a C/C++ project" #'ignore))))
+    (list (vector "Not a C/C++ location" #'ignore))))
 
-(defun eeq/cc--new-pair (root name cpp?)
-  "Create ROOT/NAME.h and ROOT/NAME.c (or .cpp when CPP?).
-Files land on disk empty, treemacs `cf' style, so the sidebar lists
-them immediately; opening them triggers auto-insert (guard, wired
-include), then the class skeleton and ctor/dtor definitions expand
-on top in the C++ case.  Files that already existed open untouched.
-Header ends up in the other window, source in this one.  Content
-comes from the plain snippet files; this is orchestration only."
-  (let* ((header (expand-file-name (concat name ".h") root))
+(defun eeq/cc--new-pair (dir name cpp?)
+  "Create DIR/NAME.h and DIR/NAME.c (or .cpp when CPP?), silently.
+The pair lands on disk with full skeletons but is NEVER displayed:
+each fresh file is visited off-screen (find-file-noselect), filled
+by auto-insert (guard / wired include), the class skeleton and the
+ctor/dtor definitions expand on top in the C++ case, then the
+buffer is saved and killed.  Opening is left to the user; treemacs'
+file watch lists the pair immediately.  Existing files are never
+touched."
+  (let* ((header (expand-file-name (concat name ".h") dir))
          (source (expand-file-name
-                  (concat name (if cpp? ".cpp" ".c")) root))
-         (created (delq nil
-                        (mapcar (lambda (file)
-                                  (unless (file-exists-p file)
-                                    (make-directory (file-name-directory file) t)
-                                    (write-region "" nil file nil 0)
-                                    file))
-                                (list header source)))))
-    (find-file-other-window header)
-    (when (member header created)
-      (goto-char (point-min))
-      (when (search-forward "#define" nil t)
-        (forward-line 2))
-      (when cpp? (eeq/cc-insert-snippet "class")))
-    (find-file source)
-    (when (and cpp? (member source created))
-      (goto-char (point-max))
-      (eeq/cc-insert-snippet "cppdefs"))
+                  (concat name (if cpp? ".cpp" ".c")) dir)))
+    (dolist (file (list header source))
+      (unless (file-exists-p file)
+        (make-directory (file-name-directory file) t)
+        (write-region "" nil file nil 0)
+        (with-current-buffer (find-file-noselect file)
+          ;; auto-insert filled guard / incw on the off-screen visit
+          (cond ((and cpp? (equal file header))
+                 (goto-char (point-min))
+                 (when (search-forward "#define" nil t)
+                   (forward-line 2))
+                 (eeq/cc-insert-snippet "class"))
+                ((and cpp? (equal file source))
+                 (goto-char (point-max))
+                 (eeq/cc-insert-snippet "cppdefs")))
+          (save-buffer)
+          (kill-buffer))))
     source))
 
 (defun eeq/cc-treemacs-new-module ()
   "From the treemacs right-click menu: create a C module pair.
-Prompts for the base name; the pair lands in the clicked project's
-root, guard and wired include included."
+Prompts for the base name; the pair lands in the right-clicked
+folder (a file node means its parent), silently -- guard and wired
+include included, opening left to the user."
   (interactive)
-  (if-let* ((root (eeq/cc--treemacs-project-root)))
+  (if-let* ((dir (eeq/cc--treemacs-click-dir)))
       (let ((name (read-string "Module name (file base, e.g. sensor): ")))
-        (message "Created: %s" (eeq/cc--new-pair root name nil)))
-    (user-error "Right-click on a project node first")))
+        (message "Created: %s" (eeq/cc--new-pair dir name nil)))
+    (user-error "Right-click on a folder or project node")))
 
 (defun eeq/cc-treemacs-new-class ()
   "From the treemacs right-click menu: create a C++ class pair.
-Prompts for the class name; NAME.h gets guard plus class skeleton,
-NAME.cpp the wired include plus ctor/dtor definitions."
+Prompts for the class name; NAME.h and NAME.cpp land in the
+right-clicked folder, silently -- guard, class skeleton, wired
+include and ctor/dtor definitions included."
   (interactive)
-  (if-let* ((root (eeq/cc--treemacs-project-root)))
+  (if-let* ((dir (eeq/cc--treemacs-click-dir)))
       (let ((name (read-string "Class name (file base, e.g. Motor): ")))
-        (message "Created: %s" (eeq/cc--new-pair root name t)))
-    (user-error "Right-click on a project node first")))
+        (message "Created: %s" (eeq/cc--new-pair dir name t)))
+    (user-error "Right-click on a folder or project node")))
 
 ;;; user-defined.el ends here

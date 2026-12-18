@@ -272,21 +272,23 @@ estart.el 只做两件事, **顺序是契约**:
 
 ** 4.8.0 treemacs 右键菜单的 CProject 子菜单(GUI)
 
-- 职责: 右键点工程节点 → Projects 组里出现 **CProject**, 提供两个动作:
+- 职责: 右键节点 → Projects 组里出现 **CProject**, 提供两个动作:
   "New C Module" / "New C++ Class"。
-- 实现解析: treemacs 的右键菜单每次点击现场构建, 且构建时**光标已落在被点
-  节点上** —— 它为此预留了扩展变量 =treemacs--mouse-project-list-functions=
-  (alist: 子菜单标题 . 构建函数); 我们注册 =("CProject" .
-  eeq/cc--treemacs-cproject-menu)=。构建函数在点击时刻判断被点工程:
-  =eeq/cc--c-project-p= (根有 CMakeLists.txt, 或根目录有 c/cc/cpp/h/hpp) →
-  给两个动作; 否则给一条不可点的说明(与 treemacs 自身空 project.el 菜单的
-  置灰形态一致 —— 扩展变量结构决定标题无法挂 :visible, 这是机制内的
-  最优近似)。动作走 =eeq/cc--new-pair=: 按 treemacs =cf= 的方式
-  (write-region 空文件) 落盘 → 侧栏文件监视立刻能看到 → 打开触发
-  auto-insert 注 guard/include → C++ 再展开 class/cppdefs(内容全在片段
-  文件, lisp 仅指挥)。
-- GUI 渲染无法在批量冒烟中验证, 已验证的是: 扩展注册 / 菜单构建函数两分支
-  / 条目形状经 easy-menu 构建无错 / 两个动作全链路 / 不覆盖。
+- 目标解析: 动作落在**被右击的节点** —— 目录/工程根节点就是它本身,
+  文件节点取其父目录(=eeq/cc--treemacs-click-dir=, 用 :path +
+  =file-directory-p= 判断, 不枚举节点状态)。右键子文件夹 → 文件对
+  创建到那个文件夹里。
+- 出现条件: 被点工程是 C/C++ **或**被点目录本身是 **或**被点目录仍为空
+  (往空文件夹里建模块 = 引导一个新 C 工程; 三个都不满足则给一条不可点
+  的说明, 与 treemacs 自身空 project.el 菜单的置灰形态一致)。
+- **静默创建**(不打开, 打开留给用户): 每个新文件先按 treemacs =cf= 的
+  方式(write-region 空文件)落盘, 再 =find-file-noselect= 离屏访问 →
+  auto-insert 填 guard/include → C++ 再展开 class/cppdefs →
+  =save-buffer= 落盘 → =kill-buffer=。全程零窗口, 侧栏文件监视立刻
+  可见; 模板内容全在 snippets/ 纯文本文件, lisp 仅指挥; 已有文件绝不
+  动手。
+- 验证: 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
+  buffer 残留/不覆盖); GUI 渲染请重启后右键实测。
 
 * 5.0.0 hook 与键位总表(user-keybind.el)
 
