@@ -1,10 +1,13 @@
-;;; user-defined.el --- dape custom functions -*- lexical-binding: t; -*-
-;; /modules/tools/dape/user-defined.el
+;;; dape-remote.el --- dape: remote attach helper -*- lexical-binding: t; -*-
+;; /modules/tools/dape/dape-remote.el
 ;; Loaded by estart.el.
 
 ;;; Code:
 
-(defun eeq/dape-remote (program host port)
+(declare-function dape "dape" (config &optional skip-compile))
+(defvar dape-command)
+
+(defun dape-remote (program host port)
   "Attach PROGRAM on HOST:PORT through the gdb-remote dape config."
   (interactive
    (list (read-file-name "Local program: " default-directory nil t)
@@ -15,4 +18,4 @@
                                   :target (format "%s:%s" host port)))))
     (call-interactively #'dape)))
 
-;;; user-defined.el ends here
+;;; dape-remote.el ends here

@@ -3,8 +3,9 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/tools/dape/config.el~ —— dape 0.28.0(GNU ELPA/MELPA); 需要 =jsonrpc 1.0.30=(与 lsp 模块的 eglot 1.26 配套).
-调试操作流程(gdbserver、断点、内存查看)见 docs/debug.md.
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+调试操作流程(gdbserver、断点、内存查看)见 docs/12_dap.org.
+自定义函数在 dape-remote.el, 自定义键位在 ekeybind.el.
+第 2.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
@@ -15,3 +16,28 @@ English version: [[file:README.org][README.org]].
 | 变量文档 | ~C-h v dape-buffer-window-arrangement~ |
 | 源码(dape) | ~M-x find-library RET dape~ |
 
+* 1.0.0 文件布局
+
+#+BEGIN_EXAMPLE
+modules/tools/dape/
+├── config.el      ← dape use-package / dape-configs / C-c d 插件命令键位
+├── estart.el      ← 加载 dape-remote.el, 再 ekeybind.el
+├── dape-remote.el ← dape-remote
+└── ekeybind.el    ← C-c d a
+#+END_EXAMPLE
+
+* 2.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~dape-buffer-window-arrangement~ | ~right~ | ~left~ | 调试缓冲布局在右侧 |
+| ~dape-configs~ (~gdb~) | ~defer-launch-attach t~ | 原样 | 延迟启动/附加 |
+| ~dape-configs~ (~gdb-remote~) | C 家族远程附加配置 | dape 内置 | 用 gdb-multiarch/gdb, ~:request attach~ |
+
+* 3.0.0 自定义函数与键位
+
+| 键 | 函数 | 说明 |
+|---+---+---|
+| ~C-c d a~ | ~dape-remote~ | 询问本地程序/host/port, 用 gdb-remote 配置远程附加 |
+
+其余 ~C-c d~ 键(dape/step/breakpoint/...)都是 dape 的插件命令, 在 config.el 里建表.

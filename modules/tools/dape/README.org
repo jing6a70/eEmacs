@@ -1,12 +1,14 @@
 #+TITLE: dape
 
-English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+Chinese notes: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/tools/dape/config.el~ -- dape 0.28.0 (GNU ELPA/MELPA);
 needs =jsonrpc 1.0.30= (paired with eglot 1.26 in the lsp module).
-Debugging workflows (gdbserver, breakpoints, memory) live in docs/debug.md.
-Section 2.0.0, pinned up front, lists every option: current value /
-factory default / brief description.
+Debugging workflows (gdbserver, breakpoints, memory) live in
+docs/12_dap.org.
+The custom function lives in dape-remote.el, its key in ekeybind.el.
+Section 2.0.0 lists every option: current value / factory default / brief
+description.
 
 * 0.0.0 Documentation access
 
@@ -17,3 +19,29 @@ factory default / brief description.
 | Any variable | ~C-h v dape-buffer-window-arrangement~ |
 | Source (dape) | ~M-x find-library RET dape~ |
 
+* 1.0.0 File layout
+
+#+BEGIN_EXAMPLE
+modules/tools/dape/
+├── config.el      ← dape use-package / dape-configs / C-c d plugin-command keys
+├── estart.el      ← loads dape-remote.el, then ekeybind.el
+├── dape-remote.el ← dape-remote
+└── ekeybind.el    ← C-c d a
+#+END_EXAMPLE
+
+* 2.0.0 Options
+
+| Option | Value | Default | Note |
+|---+---+---+---|
+| ~dape-buffer-window-arrangement~ | ~right~ | ~left~ | debug buffers on the right |
+| ~dape-configs~ (~gdb~) | ~defer-launch-attach t~ | unchanged | delay launch/attach |
+| ~dape-configs~ (~gdb-remote~) | C-family remote attach config | dape's built-in | gdb-multiarch/gdb, ~:request attach~ |
+
+* 3.0.0 Custom function and key
+
+| Key | Function | Note |
+|---+---+---|
+| ~C-c d a~ | ~dape-remote~ | ask for local program/host/port and attach via the gdb-remote config |
+
+The other ~C-c d~ keys (dape/step/breakpoint/...) are dape's own plugin
+commands and are built in config.el.

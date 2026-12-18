@@ -3,9 +3,9 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (tools . (dape ...)).
-;;   use-package, dape-configs and the C-c d keymap here
-;;   (mostly plugin-command bindings); custom function in user-defined.el,
-;;   both loaded via estart.el.
+;;   use-package, dape-configs and the C-c d plugin-command keymap here;
+;;   custom function in dape-remote.el, its key in ekeybind.el, both loaded
+;;   via estart.el.
 
 ;;; Code:
 
@@ -24,16 +24,12 @@
                  command-args ("--interpreter=dap")
                  :request "attach")))
 
-;; C-c d prefix map: mostly plugin commands, one custom function ("a").
-;; Placed AFTER estart.el load so eeq/dape-remote is defined at bind time.
-(load (expand-file-name "estart.el"
-                        (file-name-directory load-file-name)))
-
+;; C-c d prefix map: plugin commands only; the custom "a" key lives in
+;; ekeybind.el and is added after this map exists.
 (keymap-set global-map "C-c d"
   (with-no-warnings
     (let ((map (make-sparse-keymap)))
       (keymap-set map "d" #'dape)
-      (keymap-set map "a" #'eeq/dape-remote)
       (keymap-set map "c" #'dape-continue)
       (keymap-set map "n" #'dape-next)
       (keymap-set map "s" #'dape-step-in)
@@ -54,6 +50,9 @@
       (keymap-set map "<" #'dape-stack-select-up)
       (keymap-set map ">" #'dape-stack-select-down)
       map)))
+
+(load (expand-file-name "estart.el"
+                        (file-name-directory load-file-name)))
 
 (provide 'config-dape)
 ;;; config.el ends here

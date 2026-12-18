@@ -2,7 +2,7 @@
 
 > 前置: [[file:11_elsp.org][11_elsp]](LSP——调试的 buffer 通常已被 eglot 接管).
 > dape = DAP 调试器客户端, 对接 gdb; 支持 gdbserver 远程附加.
-> 配置来源: ~modules/tools/dape/config.el~.
+> 配置来源: ~modules/tools/dape/config.el~; 自定义函数在 dape-remote.el, 自定义键位在 ekeybind.el.
 
 * 1.0.0 什么是 DAP
 
@@ -14,7 +14,7 @@
 | 键 | 函数 | 作用 |
 |---+---+---|
 | ~C-c d d~ | dape | 选择配置启动调试 |
-| ~C-c d a~ | eeq/dape-remote | 远程附加(gdbserver) |
+| ~C-c d a~ | dape-remote | 远程附加(gdbserver) |
 | ~C-c d c~ | dape-continue | 继续执行 |
 | ~C-c d n~ | dape-next | 单步跳过(不进函数) |
 | ~C-c d s~ | dape-step-in | 单步进入函数 |
