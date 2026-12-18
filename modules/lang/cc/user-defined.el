@@ -100,4 +100,84 @@ from a plain template file under snippets/, never from lisp strings."
   "auto-insert action for a fresh .c/.cpp: include of the own header."
   (eeq/cc-insert-snippet "incw"))
 
+;;; treemacs right-click: the CProject submenu
+
+(declare-function treemacs-project-at-point "treemacs-workspaces" ())
+(declare-function treemacs-project->path "treemacs-structs" (project))
+
+(defun eeq/cc--c-project-p (root)
+  "Non-nil when the project at ROOT looks like C/C++.
+CMakeLists.txt alone counts (the usual case in this setup);
+otherwise any C-family source/header directly in the root does."
+  (or (file-exists-p (expand-file-name "CMakeLists.txt" root))
+      (directory-files root nil "\\.\\(c\\|cc\\|cpp\\|h\\|hpp\\)\\'")))
+
+(defun eeq/cc--treemacs-project-root ()
+  "Path of the project under point in the treemacs buffer, or nil.
+Called from the right-click menu builder, where point already sits
+on the clicked node."
+  (when-let* ((project (treemacs-project-at-point)))
+    (treemacs-project->path project)))
+
+(defun eeq/cc--treemacs-cproject-menu ()
+  "Build the CProject submenu items, at right-click time.
+The two scaffolding actions when the clicked project is C/C++;
+an inert note otherwise -- the same fallback shape treemacs itself
+uses for its empty project.el submenu."
+  (if-let* ((root (eeq/cc--treemacs-project-root))
+            (_ (eeq/cc--c-project-p root)))
+      (list (vector "New C Module" #'eeq/cc-treemacs-new-module)
+            (vector "New C++ Class" #'eeq/cc-treemacs-new-class))
+    (list (vector "Not a C/C++ project" #'ignore))))
+
+(defun eeq/cc--new-pair (root name cpp?)
+  "Create ROOT/NAME.h and ROOT/NAME.c (or .cpp when CPP?).
+Files land on disk empty, treemacs `cf' style, so the sidebar lists
+them immediately; opening them triggers auto-insert (guard, wired
+include), then the class skeleton and ctor/dtor definitions expand
+on top in the C++ case.  Files that already existed open untouched.
+Header ends up in the other window, source in this one.  Content
+comes from the plain snippet files; this is orchestration only."
+  (let* ((header (expand-file-name (concat name ".h") root))
+         (source (expand-file-name
+                  (concat name (if cpp? ".cpp" ".c")) root))
+         (created (delq nil
+                        (mapcar (lambda (file)
+                                  (unless (file-exists-p file)
+                                    (make-directory (file-name-directory file) t)
+                                    (write-region "" nil file nil 0)
+                                    file))
+                                (list header source)))))
+    (find-file-other-window header)
+    (when (member header created)
+      (goto-char (point-min))
+      (when (search-forward "#define" nil t)
+        (forward-line 2))
+      (when cpp? (eeq/cc-insert-snippet "class")))
+    (find-file source)
+    (when (and cpp? (member source created))
+      (goto-char (point-max))
+      (eeq/cc-insert-snippet "cppdefs"))
+    source))
+
+(defun eeq/cc-treemacs-new-module ()
+  "From the treemacs right-click menu: create a C module pair.
+Prompts for the base name; the pair lands in the clicked project's
+root, guard and wired include included."
+  (interactive)
+  (if-let* ((root (eeq/cc--treemacs-project-root)))
+      (let ((name (read-string "Module name (file base, e.g. sensor): ")))
+        (message "Created: %s" (eeq/cc--new-pair root name nil)))
+    (user-error "Right-click on a project node first")))
+
+(defun eeq/cc-treemacs-new-class ()
+  "From the treemacs right-click menu: create a C++ class pair.
+Prompts for the class name; NAME.h gets guard plus class skeleton,
+NAME.cpp the wired include plus ctor/dtor definitions."
+  (interactive)
+  (if-let* ((root (eeq/cc--treemacs-project-root)))
+      (let ((name (read-string "Class name (file base, e.g. Motor): ")))
+        (message "Created: %s" (eeq/cc--new-pair root name t)))
+    (user-error "Right-click on a project node first")))
+
 ;;; user-defined.el ends here

@@ -2,7 +2,7 @@
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
 > 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 23 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(user-keybind.el).
-> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 6 个; 与 docs/14 的模块表一致.
+> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 12 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 四件套与加载链(estart.el)
 
@@ -211,7 +211,7 @@ estart.el 只做两件事, **顺序是契约**:
 - 职责: 跑 ctest; 没配置过则 configure + build + test 一条龙.
 - 实现解析: 与 build 完全同构, 唯一差异是命令串换成 3.3.3.
 
-* 4.0.0 cc: 6 个函数
+* 4.0.0 cc: 12 个函数
 
 ** 4.1.0 eeq/clangd-start ()                               ← c/c++/objc(+ts) hook 体
 
@@ -269,6 +269,24 @@ estart.el 只做两件事, **顺序是契约**:
 - =auto-insert= 设为 =t= 而非默认 =not-modified=: treemacs/F4 建的文件
   已在盘上, 注入后保持 buffer modified 才有标准的未保存提醒, 避免
   "骨架看着在、退出静默丢"的窗口.
+
+** 4.8.0 treemacs 右键菜单的 CProject 子菜单(GUI)
+
+- 职责: 右键点工程节点 → Projects 组里出现 **CProject**, 提供两个动作:
+  "New C Module" / "New C++ Class"。
+- 实现解析: treemacs 的右键菜单每次点击现场构建, 且构建时**光标已落在被点
+  节点上** —— 它为此预留了扩展变量 =treemacs--mouse-project-list-functions=
+  (alist: 子菜单标题 . 构建函数); 我们注册 =("CProject" .
+  eeq/cc--treemacs-cproject-menu)=。构建函数在点击时刻判断被点工程:
+  =eeq/cc--c-project-p= (根有 CMakeLists.txt, 或根目录有 c/cc/cpp/h/hpp) →
+  给两个动作; 否则给一条不可点的说明(与 treemacs 自身空 project.el 菜单的
+  置灰形态一致 —— 扩展变量结构决定标题无法挂 :visible, 这是机制内的
+  最优近似)。动作走 =eeq/cc--new-pair=: 按 treemacs =cf= 的方式
+  (write-region 空文件) 落盘 → 侧栏文件监视立刻能看到 → 打开触发
+  auto-insert 注 guard/include → C++ 再展开 class/cppdefs(内容全在片段
+  文件, lisp 仅指挥)。
+- GUI 渲染无法在批量冒烟中验证, 已验证的是: 扩展注册 / 菜单构建函数两分支
+  / 条目形状经 easy-menu 构建无错 / 两个动作全链路 / 不覆盖。
 
 * 5.0.0 hook 与键位总表(user-keybind.el)
 

@@ -37,4 +37,15 @@
 (defvar eeq/eglot-view-keymap)
 (keymap-set eeq/eglot-view-keymap "." #'eeq/eglot-switch-header)
 
+;; treemacs right-click (GUI mouse-3): the Projects submenu gains a
+;; CProject group offering "New C Module" / "New C++ Class", offered
+;; when the clicked project is C/C++ (see eeq/cc--treemacs-cproject-menu
+;; in user-defined.el).  treemacs loads lazily, hence the after-load;
+;; the variable is its designed extension point for this.
+(declare-function eeq/cc--treemacs-cproject-menu "user-defined")
+(defvar treemacs--mouse-project-list-functions)
+(with-eval-after-load 'treemacs-mouse-interface
+  (add-to-list 'treemacs--mouse-project-list-functions
+               '("CProject" . eeq/cc--treemacs-cproject-menu)))
+
 ;;; user-keybind.el ends here

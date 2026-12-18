@@ -70,6 +70,7 @@ project.el 靠**根标记**识别工程: 目录下有 =.git= 或 =compile_comman
 | ~cf~ / ~cd~ | 新建文件 / 新建目录(~cf~ 建的是盘上空文件, RET 打开后 C 族的骨架——保护宏 / include 接线——自动注入, 模板见 docs/07) |
 | ~m~ | 移动文件 |
 | ~M-!~ | 在工程根执行 shell 命令 |
+| **右键(mouse-3)** | 上下文菜单(新建/打开方式/重命名/删除/项目组...); **C/C++ 工程节点**的 Projects 组里多一个 **CProject**: New C Module / New C++ Class —— 弹名后一对文件+骨架落盘并在侧栏可见(见 docs/15 §4.8) |
 | ~C-j~ / ~C-k~ | 下一个 / 上一个工程 |
 | ~M-up~ / ~M-down~ | 上移 / 下移工程 |
 
