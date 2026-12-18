@@ -25,7 +25,7 @@ description.
 modules/tools/dape/
 ├── config.el      ← dape use-package / dape-configs / C-c d plugin-command keys
 ├── estart.el      ← loads dape-remote.el, then ekeybind.el
-├── dape-remote.el ← dape-remote
+├── dape-remote.el ← eeq/dape-remote
 └── ekeybind.el    ← C-c d a
 #+END_EXAMPLE
 
@@ -41,7 +41,7 @@ modules/tools/dape/
 
 | Key | Function | Note |
 |---+---+---|
-| ~C-c d a~ | ~dape-remote~ | ask for local program/host/port and attach via the gdb-remote config |
+| ~C-c d a~ | ~eeq/dape-remote~ | ask for local program/host/port and attach via the gdb-remote config |
 
 The other ~C-c d~ keys (dape/step/breakpoint/...) are dape's own plugin
 commands and are built in config.el.

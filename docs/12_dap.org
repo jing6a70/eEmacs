@@ -14,7 +14,7 @@
 | 键 | 函数 | 作用 |
 |---+---+---|
 | ~C-c d d~ | dape | 选择配置启动调试 |
-| ~C-c d a~ | dape-remote | 远程附加(gdbserver) |
+| ~C-c d a~ | eeq/dape-remote | 远程附加(gdbserver) |
 | ~C-c d c~ | dape-continue | 继续执行 |
 | ~C-c d n~ | dape-next | 单步跳过(不进函数) |
 | ~C-c d s~ | dape-step-in | 单步进入函数 |

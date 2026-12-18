@@ -229,7 +229,7 @@ modules/editor/multi-edit/
 modules/tools/dape/
 ├── config.el      ← dape use-package / dape-configs / C-c d 插件命令键位
 ├── estart.el      ← 加载 dape-remote.el, 再 ekeybind.el
-├── dape-remote.el ← dape-remote
+├── dape-remote.el ← eeq/dape-remote
 └── ekeybind.el    ← C-c d a
 #+END_EXAMPLE
 

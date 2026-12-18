@@ -22,7 +22,7 @@ English version: [[file:README.org][README.org]].
 modules/tools/dape/
 ├── config.el      ← dape use-package / dape-configs / C-c d 插件命令键位
 ├── estart.el      ← 加载 dape-remote.el, 再 ekeybind.el
-├── dape-remote.el ← dape-remote
+├── dape-remote.el ← eeq/dape-remote
 └── ekeybind.el    ← C-c d a
 #+END_EXAMPLE
 
@@ -38,6 +38,6 @@ modules/tools/dape/
 
 | 键 | 函数 | 说明 |
 |---+---+---|
-| ~C-c d a~ | ~dape-remote~ | 询问本地程序/host/port, 用 gdb-remote 配置远程附加 |
+| ~C-c d a~ | ~eeq/dape-remote~ | 询问本地程序/host/port, 用 gdb-remote 配置远程附加 |
 
 其余 ~C-c d~ 键(dape/step/breakpoint/...)都是 dape 的插件命令, 在 config.el 里建表.

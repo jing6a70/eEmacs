@@ -7,7 +7,7 @@
 (declare-function dape "dape" (config &optional skip-compile))
 (defvar dape-command)
 
-(defun dape-remote (program host port)
+(defun eeq/dape-remote (program host port)
   "Attach PROGRAM on HOST:PORT through the gdb-remote dape config."
   (interactive
    (list (read-file-name "Local program: " default-directory nil t)

@@ -7,8 +7,8 @@
 
 ;;; Code:
 
-(declare-function dape-remote "dape-remote" (program host port))
+(declare-function eeq/dape-remote "eeq/dape-remote" (program host port))
 
-(keymap-set global-map "C-c d a" #'dape-remote)
+(keymap-set global-map "C-c d a" #'eeq/dape-remote)
 
 ;;; ekeybind.el ends here
