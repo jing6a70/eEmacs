@@ -181,23 +181,23 @@ touched."
 
 (defun eeq/cc-treemacs-new-module ()
   "From the treemacs right-click menu: create a C module pair.
-Prompts for the base name; the pair lands in the right-clicked
-folder (a file node means its parent), silently -- guard and wired
-include included, opening left to the user."
+Prompts for the base name (suggestion: Module); the pair lands in
+the right-clicked folder (a file node means its parent), silently
+-- guard and wired include included, opening left to the user."
   (interactive)
   (if-let* ((dir (eeq/cc--treemacs-click-dir)))
-      (let ((name (read-string "Module name (file base, e.g. sensor): ")))
+      (let ((name (read-string "Module name (file base): " "Module")))
         (message "Created: %s" (eeq/cc--new-pair dir name nil)))
     (user-error "Right-click on a folder or project node")))
 
 (defun eeq/cc-treemacs-new-class ()
   "From the treemacs right-click menu: create a C++ class pair.
-Prompts for the class name; NAME.h and NAME.cpp land in the
-right-clicked folder, silently -- guard, class skeleton, wired
-include and ctor/dtor definitions included."
+Prompts for the class name (suggestion: Object); NAME.h and NAME.cpp
+land in the right-clicked folder, silently -- guard, class
+skeleton, wired include and ctor/dtor definitions included."
   (interactive)
   (if-let* ((dir (eeq/cc--treemacs-click-dir)))
-      (let ((name (read-string "Class name (file base, e.g. Motor): ")))
+      (let ((name (read-string "Class name (file base): " "Object")))
         (message "Created: %s" (eeq/cc--new-pair dir name t)))
     (user-error "Right-click on a folder or project node")))
 
