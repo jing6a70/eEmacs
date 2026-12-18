@@ -49,13 +49,15 @@ for (int ${1:i} = 0; $1 < ${2:n}; $1++) {
 
 #+BEGIN_EXAMPLE
 ~/.emacs.d/snippets/
-├── c++-mode/
-│   └── for           ← C++ 里输入 for 展开
 ├── c-mode/
-│   └── main          ← C 里输入 main 展开
-└── text-mode/
-    └── date          ← 文本里输入 date 展开当前日期
+│   └── myh           ← 自己写的(见 4.0.0)
+└── ...
 #+END_EXAMPLE
+
+**先查库再动手**: ~C-c y~ 输入关键词搜一下 —— 常用骨架大多已在现成库里
+(例如 =main= 在 c-lang-common 共享表里, c/c++/objc 通用; 展开后签名字段
+已选中, 想要 =int main(void)= 直接打字覆盖即可). 同 key 的个人片段会和
+库里的撞车, TAB 展开会弹二选一 —— 自写模板请换个 key(如 =mainv=).
 
 * 4.0.0 写自己的片段
 
@@ -88,6 +90,7 @@ $0
 |---+---+---|
 | ~C-c y~ 列表是空的 | =yasnippet-snippets= 没加载, 或 =~/.emacs.d/snippets/= 里确实没有 |
 | 改了 =snippets/= 没生效 | ~M-x yas-reload-all~ |
+| TAB 展开 =main= 却弹出二选一 | 同 key 两份(库里 + 个人): 个人片段换 key(如 =mainv=)或删掉, 别与库重名 |
 | 展开后 TAB 不跳字段 | 光标不在片段内(看有无 =yas--= overlay) |
 | 片段里缩进乱 | 加 =# expand-env: ((yas-indent-line 'fixed))= |
 | =yas-global-mode= 是 nil | 忘了 =:demand t=, 或启动报错中断了加载 |
