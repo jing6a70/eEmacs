@@ -28,6 +28,9 @@
 
 (setq use-dialog-box nil)
 
+;; Accept y/n instead of typing the full "yes"/"no" at yes-or-no prompts.
+(setq use-short-answers t)
+
 (global-auto-revert-mode 1)
 (setq auto-revert-avoid-polling t)
 (setq auto-revert-verbose t)
