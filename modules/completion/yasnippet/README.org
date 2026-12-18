@@ -30,6 +30,11 @@ factory default / brief description.
   the policy is substantial reusable blocks: sorts, ring buffers,
   skeletons; keyword-level stubs are gone) --
   keys are yours, no third-party library duels over them.
+- The library is **its own repository**, wired in as a git submodule
+  (eSnippets on the forge) at the snippets/ path: editing a template
+  means committing and pushing inside snippets/ against its own remote;
+  the parent repo only records the pointer.  A fresh eEmacs clone needs
+  ~git submodule update --init~.
 - **Cross-mode inheritance**: =snippets/c++-mode/.yas-parents= holds a
   single =c-mode= line, so c++/objc buffers see every c-mode snippet
   (the inheritance must be declared yourself once the library is gone).

@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: debug print (stderr with location)
-# key: dbg
-# --
-fprintf(stderr, "%s:%d: ${1:msg}\n", __func__, __LINE__);
-$0

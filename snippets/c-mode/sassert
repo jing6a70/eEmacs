@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: _Static_assert (c11)
-# key: sassert
-# --
-_Static_assert(${1:sizeof(int) == 4}, "${2:msg}");
-$0

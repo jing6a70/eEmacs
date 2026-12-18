@@ -63,6 +63,16 @@ int main(void)
 (if/do/while/for)已删 —— 那些手打更快. C++ 专属模板(设计模式等)
 直接放 =~/.emacs.d/snippets/c++-mode/=, 自动同时享有这批 c 片段.
 
+**子库维护**(snippets/ 是独立 git 仓库, 经 submodule 挂入):
+#+BEGIN_SRC sh
+cd ~/.emacs.d/snippets
+# 改模板文件后:
+git add -A && git commit -m "..." && git push     # 子库自己的远端(eSnippets)
+# 父仓库只在下次提交时记录新指针(gitlink), 无需其它操作
+#+END_SRC
+新机器克隆 eEmacs 之后: ~git submodule update --init~(或克隆时
+加 ~--recurse-submodules~).
+
 **新文件自动注入骨架**(装配在 cc 模块 config.el): **在哪儿建文件就在哪儿得到骨架**
 —— treemacs 侧栏 ~cf~ 在盘上写空文件(源码 =write-region ""=, 不 visit), RET 打开
 它 → =find-file-hook= 上的 auto-insert 注入保护宏; ~C-x C-f~ 新建与 F4 创建

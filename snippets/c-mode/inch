@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: #include "local header"
-# key: inch
-# --
-#include "${1:calc.h}"
-$0

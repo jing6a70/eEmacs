@@ -34,10 +34,12 @@
   :config
   (make-directory (expand-file-name "snippets" user-emacs-directory) t)
   ;; This repo's snippets/ is the ONE snippet source: keys are ours,
-  ;; nothing collides.  Want the ready-made collection back?  Restore
-  ;; the yasnippet-snippets package (still installed in elpa/): it
-  ;; appends its directory to `yas-snippet-dirs' -- but then personal
-  ;; snippets sharing a key with it will duel in the popup.
+  ;; nothing collides.  It is maintained as its own repository wired in
+  ;; as a git submodule (eSnippets on the forge), so a fresh clone of
+  ;; eEmacs needs:  git submodule update --init  (or clone with
+  ;; --recurse-submodules).  Moving the library elsewhere = change
+  ;; this one directory.  Want the ready-made collection back?  Restore
+  ;; the yasnippet-snippets package (still installed in elpa/).
   (setq yas-snippet-dirs
         (list (expand-file-name "snippets" user-emacs-directory)))
   (yas-global-mode 1))
