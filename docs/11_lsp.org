@@ -35,12 +35,12 @@
 ** 3.1.0 compile_commands.json 从哪来(git + cmake 工作流)
 
 clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、向上父目录链、**build/ 子目录自动探测**(实测 clangd 23 生效).
-而 cmake 把它写进 =build/=, 所以新鲜工程第一次 configure 之后 clangd 就能吃到 flags.
+本配置的构建树是 Qt 式带外目录(工程上一级 =build-<工程名>-<arch>=, 详见 modules/lang/cmake/README), 探测够不着它 —— **根部软链是主通路**; 旧式工程内 =build/= 则属双保险.
 =lang/cmake= 模块负责搭桥(与 lsp/cc 同级, 但管构建不管 server), 语言模块完全不用管:
 
 | 环节 | 自动行为 |
 |---+---|
-| 打开 .c 文件 | =build/compile_commands.json= 存在 → 软链到工程根(对 ccls/旧 clangd/其它只认根目录的工具是加固, 对 clangd 23 属于双保险) |
+| 打开 .c 文件 | kit 目录里 =compile_commands.json= 存在 → 相对软链到工程根(对 ccls/旧 clangd/其它只认根目录的工具是加固) |
 | 哪里都没有数据库 | **每个工程只警告一次**, 提示按 =C-c m c= 一键生成 |
 | 按 =C-c m c= 之后 | cmake 写出数据库 → 自动软链 → 该工程下所有 eglot 会话**自动重连** |
 | CMakeLists.txt 改了 | 再按一次 =C-c m c=, cmake 原地重配置, 新库自动替换旧链 |

@@ -2,7 +2,7 @@
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
 > 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 23 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(user-keybind.el).
-> 函数计数: eglot-lsp 1 个、cmake 19 个、cc 3 个; 与 docs/14 的模块表一致.
+> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 3 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 四件套与加载链(estart.el)
 
@@ -38,9 +38,9 @@ estart.el 只做两件事, **顺序是契约**:
     所以批量冒烟里它永不触发, 要验证连接必须手动 ~(apply #'eglot--connect (eglot--guess-contact))~.
 - 键位: 无. 由各语言的 ~eeq/<server>-start~ 调用(cc 是第一个调用方).
 
-* 3.0.0 cmake: 19 个函数(五个分区)
+* 3.0.0 cmake: 20 个函数(五个分区)
 
-** 3.1.0 分区一: 定位(纯文件系统查询, 6 个)
+** 3.1.0 分区一: 定位(纯文件系统查询, 7 个)
 
 *** 3.1.1 eeq/cmake--parent-dir (dir)
 
@@ -78,12 +78,25 @@ estart.el 只做两件事, **顺序是契约**:
 
 *** 3.1.5 eeq/cmake--build-dir (root)
 
-- 职责: 工程的 build 目录: ~eeq/cmake--build-dir-names~ 里第一个已存在的候选,
-  都不存在则用第一个名字(默认 "build", 新工程也有归宿).
-- 实现解析: ~catch/throw~ 当"带值跳出循环的 return"(纯 Elisp, 不引 cl-lib);
-  先选**名字**再一次 ~expand-file-name~, 避免中途重复绝对化.
+- 职责: 工程的构建目录, Qt 式带外: **工程上一级**的 ~build-<工程名>-<arch>~
+  (如 =../build-foo-x86=), 同一检出可为多套指令集各开一棵树.
+- 实现解析: 显式设置的 ~eeq/cmake-arch~ **一锤定音**(用户指定的 kit, 存在与否
+  都用它 — 否则交叉编译会被"现存目录优先"悄悄导回宿主目录); 宿主推导时四步
+  发现, 每步一个概念: 精确 arch 匹配 → 父目录唯一 kit(~directory-files~ +
+  ~regexp-quote~ 前缀匹配, 两个以上是歧义不是答案) → 旧式工程内目录(老工程
+  原地继续, 直到它被清掉) → arch 命名默认值. ~catch/throw~ 当"带值跳出循环
+  的 return"; 先选**名字**再一次 ~expand-file-name~, 避免中途重复绝对化.
 
-*** 3.1.6 eeq/cmake--configured-p (build)
+*** 3.1.6 eeq/cmake--arch-tag ()
+
+- 职责: build 目录名里的指令集标签(x86 / arm / riscv).
+- 实现解析: ~eeq/cmake-arch~ 非空直接用 — 该变量登记过 ~safe-local-variable~,
+  所以工程根的 .dir-locals.el 整工程生效且无安全弹窗; 否则从内置
+  ~system-configuration~ 简化(实测 Emacs 31 **没有** ~system-architecture~,
+  用了就是运行时 bug): x86_64/i?86 -> x86, aarch64/arm -> arm, riscv* -> riscv,
+  其余取原值.
+
+*** 3.1.7 eeq/cmake--configured-p (build)
 
 - 职责: build 目录里有 CMakeCache.txt = cmake 配置过.
 - 实现解析: 一个 ~file-exists-p~; 它是"fresh 与否"的唯一判据,
@@ -122,6 +135,10 @@ estart.el 只做两件事, **顺序是契约**:
 
 - 职责: ~cmake -B <build> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON .~
 - 实现解析: ~shell-quote-argument~ 包路径 — build 目录带空格也安全.
+  ~eeq/cmake-configure-args~(~nil~ 默认)非空时**原样拼接**(不加 shell 引号,
+  所以 ~ 与 $HOME 照常展开) — 交叉工具链走这条路: 工程根 .dir-locals.el 同时设
+  ~eeq/cmake-arch~ 与 =-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake=,
+  两个变量都已登记 safe.
 
 *** 3.3.2 eeq/cmake--build-command (build &optional configuring)
 

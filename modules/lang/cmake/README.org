@@ -17,40 +17,73 @@ factory default / brief description.
 | Any variable | ~C-h v eeq/cmake--build-dir-names~ |
 | cmake manual | ~M-x info RET m cmake-manual~ (needs the cmake-docs package) |
 
-* 1.0.0 The compilation DB bridge
+* 1.0.0 The build directory scheme (Qt-style)
+
+Build trees live *outside* the project, one directory up, named
+~build-<project>-<arch>~ (Qt Creator style): the same checkout can
+hold parallel trees for several instruction sets.
+
+#+BEGIN_EXAMPLE
+~/src/foo/                          the project
+~/src/build-foo-x86/                host kit
+~/src/build-foo-riscv/              cross kit (dir-locals selects it)
+#+END_EXAMPLE
+
+Resolution (see ~eeq/cmake--build-dir~): an explicitly set
+~eeq/cmake-arch~ is authoritative, existing or not; otherwise
+(1) the parent dir matching the current arch, (2) the only
+~build-<project>-*~ in the parent, (3) a legacy in-project
+directory, (4) the arch-named default.  Old projects keep building
+in their in-project ~build/~ until it is wiped.
+
+Cross builds need no lisp -- drop a ~.dir-locals.el~ in the project
+root (both variables are pre-cleared as safe):
+
+#+BEGIN_SRC emacs-lisp
+((nil . ((eeq/cmake-arch . "riscv")
+         (eeq/cmake-configure-args
+          . ("-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake")))))
+#+END_SRC
+
+* 2.0.0 The compilation DB bridge
 
 clangd finds the database three ways: the project root's
 ~compile_commands.json~, the parent-directory chain of each source
-file, and an automatic probe of ~build/~ subdirectories (verified
-against clangd 23).  So on a modern clangd the link below is
-belt-and-braces; it stays because ccls, older clangd and other
-root-only tools still need it, and it costs nothing.
+file, and an automatic probe of ~build/~ *subdirectories* (verified
+against clangd 23).  With the Qt-style scheme the tree sits outside
+the project and is not named ~build/~, so the probe cannot see it --
+the root link below is the primary bridge.  (For legacy in-project
+~build/~ trees it is belt-and-braces; it also serves ccls, older
+clangd and other root-only tools.)
 
 | Situation | What happens (automatic, on C file open) |
 |---+---|
-| ~build/compile_commands.json~ exists | linked into the project root (copy fallback); done |
-| dangling link at root (build dir deleted) | removed, then handled as above |
+| the kit directory holds ~compile_commands.json~ | linked into the project root (relative, copy fallback); done |
+| dangling link at root (kit directory deleted) | removed, then handled as above |
 | no DB anywhere yet | warning *once per project*; ~C-c m c~ fixes it |
 
 After a successful configure the DB is linked and every running eglot
 session under the project reconnects, so clangd picks up the flags
 without a restart.
 
-* 2.0.0 Keys
+* 3.0.0 Keys
 
 | Key | Command | Runs |
 |---+---+---|
-| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build build~ (configures first when fresh) |
-| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --output-on-failure~ (builds first when fresh) |
+| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build <kit>~ (configures first when fresh) |
+| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~ (builds first when fresh) |
 
-~M-x compile~ / ~M-x recompile~ / ~C-x p c~ need no key: in CMake
-projects ~compile-command~ defaults to the ~C-c m b~ command line.
+~<kit>~ is the resolved build directory of 1.0.0.  ~M-x compile~ /
+~M-x recompile~ / ~C-x p c~ need no key: in CMake projects
+~compile-command~ defaults to the ~C-c m b~ command line.
 Compilation errors jump with the built-in ~M-g n~ / ~M-g p~.
 
-* 3.0.0 Options
+* 4.0.0 Options
 
 | Option | Value | Default | Note |
 |---+---+---+---|
-| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | first existing wins, else ~build~ |
+| ~eeq/cmake-arch~ | nil | nil | kit tag; nil = derive from host (x86_64->x86, aarch64/arm->arm, riscv*->riscv); set per project via .dir-locals |
+| ~eeq/cmake-configure-args~ | nil | nil | extra configure flags, verbatim (~ and $HOME expand); e.g. a toolchain file, via .dir-locals |
+| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | legacy in-project candidates, only honored if they exist |
 | ~compile-command~ | ~cmake -B ... && cmake --build ...~ or ~cmake --build ...~ | ~make -k~ | buffer-local, only in CMake projects |
