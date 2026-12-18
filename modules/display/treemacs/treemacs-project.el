@@ -9,6 +9,8 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (require 'project)
 
 (declare-function treemacs-canonical-path "treemacs-core-utils" (path) t)
@@ -19,6 +21,8 @@
 (declare-function treemacs-current-visibility "treemacs-scope" () t)
 (declare-function treemacs "treemacs" (&optional arg))
 (defvar treemacs-post-buffer-init-hook)
+
+;;; Public
 
 (defun eeq/treemacs-remember-current-project ()
   "Register the current buffer's project in project.el."
