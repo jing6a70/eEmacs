@@ -3,17 +3,17 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (display . (treemacs ...)).
-;;   use-package and options here; custom functions in user-defined.el,
-;;   hooks in user-keybind.el, both loaded via estart.el.
+;;   use-package and options here; custom functions in treemacs-project.el,
+;;   hooks at that file's bottom, key bindings in ekeybind.el, all loaded
+;;   via estart.el.
 
 ;;; Code:
 
 (use-package treemacs
   :ensure t
+  :defer t
   :init
   (setq treemacs-persist-file nil)
-  :bind (("C-c t" . eeq/treemacs-toggle)
-         ("C-c T" . eeq/treemacs-add-current-project))
   :config
   (setq treemacs-width 32)
   (treemacs-follow-mode t)

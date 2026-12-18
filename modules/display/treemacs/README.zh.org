@@ -3,7 +3,8 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/display/treemacs/config.el~ —— treemacs 20251226(MELPA).
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+自定义函数在 treemacs-project.el, 钩子在文件底部, 键位在 ekeybind.el.
+第 2.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
@@ -14,3 +15,33 @@ English version: [[file:README.org][README.org]].
 | 变量文档 | ~C-h v treemacs-width~ |
 | 源码(treemacs) | ~M-x find-library RET treemacs~ |
 
+* 1.0.0 文件布局
+
+#+BEGIN_EXAMPLE
+modules/display/treemacs/
+├── config.el          ← treemacs use-package / 选项
+├── estart.el          ← 加载 treemacs-project.el, 再 ekeybind.el
+├── treemacs-project.el← project.el 同步 + treemacs-post-buffer-init-hook
+└── ekeybind.el        ← C-c t / C-c T
+#+END_EXAMPLE
+
+treemacs 本身仍按需加载: ekeybind.el 只绑全局键, 自定义函数内部才 ~(require 'treemacs)~.
+
+* 2.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~treemacs-persist-file~ | nil | ~/.cache/treemacs-persist | 不持久化工作区 |
+| ~treemacs-width~ | 32 | 35 | 侧栏宽度 |
+| ~treemacs-follow-mode~ | 开 | 关 | 光标跟随 |
+| ~treemacs-filewatch-mode~ | 开 | 关 | 文件变化自动刷新 |
+| ~treemacs-git-mode~ | deferred | nil | git 状态延迟着色 |
+
+* 3.0.0 自定义函数与键位
+
+| 函数 | 入口/用途 |
+|---+---|
+| ~treemacs-toggle~ | ~C-c t~; 开关 treemacs, 当前工程不存在时先加入 |
+| ~treemacs-add-current-project~ | ~C-c T~; 把当前工程加入 project.el 并显示 |
+| ~treemacs-remember-current-project~ | 辅助: 把当前工程登记到 project.el |
+| ~treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; 把 project.el 的工程同步进 treemacs |

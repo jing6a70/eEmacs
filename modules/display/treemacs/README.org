@@ -1,10 +1,12 @@
 #+TITLE: treemacs
 
-English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+Chinese notes: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/display/treemacs/config.el~ -- treemacs 20251226 (MELPA).
-Section 2.0.0, pinned up front, lists every option: current value /
-factory default / brief description.
+Custom functions live in treemacs-project.el, the hook sits at its bottom,
+and key bindings are in ekeybind.el.
+Section 2.0.0 lists every option: current value / factory default / brief
+description.
 
 * 0.0.0 Documentation access
 
@@ -15,3 +17,34 @@ factory default / brief description.
 | Any variable | ~C-h v treemacs-width~ |
 | Source (treemacs) | ~M-x find-library RET treemacs~ |
 
+* 1.0.0 File layout
+
+#+BEGIN_EXAMPLE
+modules/display/treemacs/
+├── config.el          ← treemacs use-package / options
+├── estart.el          ← loads treemacs-project.el, then ekeybind.el
+├── treemacs-project.el← project.el sync + treemacs-post-buffer-init-hook
+└── ekeybind.el        ← C-c t / C-c T
+#+END_EXAMPLE
+
+treemacs stays lazily loaded: ekeybind.el only binds global keys, while the
+custom functions call ~(require 'treemacs)~ inside.
+
+* 2.0.0 Options
+
+| Option | Value | Default | Note |
+|---+---+---+---|
+| ~treemacs-persist-file~ | nil | ~/.cache/treemacs-persist | no workspace persistence |
+| ~treemacs-width~ | 32 | 35 | sidebar width |
+| ~treemacs-follow-mode~ | on | off | follow the current buffer |
+| ~treemacs-filewatch-mode~ | on | off | refresh on file changes |
+| ~treemacs-git-mode~ | deferred | nil | late git status colouring |
+
+* 3.0.0 Custom functions and keys
+
+| Function | Entry / purpose |
+|---+---|
+| ~treemacs-toggle~ | ~C-c t~; toggle treemacs, adding the current project if missing |
+| ~treemacs-add-current-project~ | ~C-c T~; add the current project to project.el and display it |
+| ~treemacs-remember-current-project~ | helper: register the current project in project.el |
+| ~treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; copy project.el projects into treemacs |
