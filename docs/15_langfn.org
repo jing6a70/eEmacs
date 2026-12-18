@@ -1,7 +1,7 @@
 #+TITLE: lang 模块自定义函数手册(eglot-lsp / cmake / cc)
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
-> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(其余模块 user-keybind.el；cc / cmake 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook).
+> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(lang 三模块的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook).
 > 函数计数: eglot-lsp 1 个、cmake 20 个、cc 13 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 文件布局与加载链(estart.el)
@@ -25,8 +25,8 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
   引用的**变量值**是绑定当下就要的 — 顺序保证"被引用的东西都已存在";
 - 字节编译器按文件序读到 defun, 同模块跨文件引用配 ~declare-function~ 兜底
   (如 ~"cc-eglot"~ / ~"cmake-entry"~), 跨模块引用归属到模块 feature(如 ~"config-eglot-lsp"~);
-- 命名约定: ~eeq/xxx--foo~(双横线)= 模块内部函数, ~eeq/xxx-foo~ = 对外命令;
-  lang 三模块改用模块前缀 =cc-= / =cmake-= / =eglot-lsp-=.
+- 命名约定: 模块内函数/变量统一 =<模块>- 前缀, 内部辅助用 =<模块>--=;
+  lang 三模块分别为 =cc-= / =cmake-= / =eglot-lsp-=, loader 内部变量仍为 =eeq/=.
 - cc: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
   ~cc-treemacs.el~, 统一 =cc-= 前缀; hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
 - eglot-lsp: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eglot-lsp-=;
@@ -311,7 +311,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 - 验证: 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
   buffer 残留/不覆盖); GUI 渲染请重启后右键实测。
 
-* 5.0.0 hook 与键位总表(其余模块 user-keybind.el；cc / cmake 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
+* 5.0.0 hook 与键位总表(lang 三模块的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
 
 ** 5.1.0 hook 挂载表
 
@@ -324,7 +324,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 
 ** 5.2.0 键位总表
 
-绑定**自定义函数**的键(user-keybind.el；cc / cmake 为 ekeybind.el):
+绑定**自定义函数**的键(各模块 ekeybind.el):
 
 | 键 | 函数 | 生效范围 |
 |---+---+---|
@@ -332,7 +332,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 | ~C-c l .~ | cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eglot-lsp-view-keymap~(跨模块挂载: ~(defvar eglot-lsp-view-keymap)~ 声明后 ~keymap-set~) |
 | ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
 
-绑定**内置命令**的键(住在各 config.el, 不在 user-keybind.el / ekeybind.el):
+绑定**内置命令**的键(住在各 config.el, 不在 ekeybind.el):
 
 | 键 | 命令 | 归属 |
 |---+---+---|
@@ -349,7 +349,7 @@ which-key 已全局开启, 按下 ~C-c L~ / ~C-c l~ / ~C-c m~ 后半屏自动列
    ekeybind 的 ~C-c m~ 表加一键 → 本手册 + docs/14 的函数计数同步.
 2. **加一门语言**: 照 [[file:11_lsp.org][11_lsp]] 6.0.0 或 eglot-lsp README 的配方,
    参考 cc 的 LSP 部分(cc-eglot.el + ekeybind.el)换 server.
-3. **改键**: 自定义函数的键只进 user-keybind.el(cc / cmake 为 ekeybind.el); 内置命令的键进 config.el —
+3. **改键**: 自定义函数的键只进 ekeybind.el; 内置命令的键进 config.el —
    这是仓库的分工铁律(docs/14 §2).
 4. **验证**:
    #+BEGIN_SRC sh

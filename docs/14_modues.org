@@ -1,8 +1,8 @@
 #+TITLE: 模块架构说明
 
-> 本文介绍本配置的模块文件组织方式: 通用四件套 config.el / estart.el /
-> user-defined.el / user-keybind.el; lang 的 eglot-lsp / cmake / cc 模块改为拆分式布局
-> (2.6.0 - 2.8.0). 以及 init.el 的清单加载机制.
+> 本文介绍本配置的模块文件组织方式: 带自定义代码的模块统一为
+> config.el / estart.el / <模块>-*.el / ekeybind.el; 纯 use-package 模块只有
+> config.el. 以及 init.el 的清单加载机制.
 
 * 1.0.0 目录结构
 
@@ -13,7 +13,7 @@
 ├── init.el                    # 入口: 清单 + 加载器
 ├── early-init.el              # 最早执行: 关 UI / 字体 / GC
 └── modules/
-    ├── config/                # 内置功能调优(elpa/view/edit/suppress/compat/theme/keybindings)
+    ├── config/                # 内置功能调优(elpa/view/edit/suppress/compat/theme)
     ├── completion/            # vertico / corfu / yasnippet
     ├── editor/                # undo-tree / hungry-delete / multi-edit
     ├── display/               # dashboard / treemacs
@@ -23,16 +23,16 @@
 
 * 2.0.0 模块内部文件分工
 
-除 lang 三模块外, 每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
+纯 use-package 模块只有 config.el. 带自定义代码的模块:
 
 #+BEGIN_EXAMPLE
 modules/<分类>/<模块>/
-├── config.el        ← use-package 包声明 + setq 配置
-├── estart.el        ← 入口, 加载下面两个文件
-├── user-defined.el  ← 自定义函数 (defun)
-├── user-keybind.el  ← 键位绑定 + hooks (引用自定义函数)
-├── README.org       ← 英文参考
-└── README.zh.org    ← 中文笔记
+├── config.el          ← use-package 包声明 + setq + 插件命令键位
+├── estart.el          ← 按序加载函数文件, 最后 ekeybind.el
+├── <模块>-*.el        ← 自定义函数; 声明在顶部, hook 在底部
+├── ekeybind.el        ← 只放自定义函数的键位(可为空)
+├── README.org
+└── README.zh.org
 #+END_EXAMPLE
 
 ** 2.1.0 config.el — 包装配
@@ -49,90 +49,80 @@ modules/<分类>/<模块>/
   :custom
   (undo-tree-auto-save-history nil))
 
-;; 有自定义函数的模块, 末尾加一行:
+;; 有自定义代码的模块, 末尾加载入口:
 (load (expand-file-name "estart.el"
                         (file-name-directory load-file-name)))
 #+END_SRC
 
 ** 2.2.0 estart.el — 模块入口
 
-纯胶水文件, 只做一件事: 按序加载下面两个文件.
+纯胶水文件, 按依赖顺序加载函数文件, **最后**加载 ekeybind.el:
 
 #+BEGIN_SRC emacs-lisp
-;; 固定模板, 每个有自定义函数的模块都一样
-(load (expand-file-name "user-defined.el"
+;; 示例: modules/editor/multi-edit/estart.el
+(load (expand-file-name "multi-edit-occur.el"
                         (file-name-directory load-file-name)))
-(load (expand-file-name "user-keybind.el"
+(load (expand-file-name "ekeybind.el"
                         (file-name-directory load-file-name)))
 #+END_SRC
 
-先加载函数(让符号有定义), 再加载绑定(绑定时函数已存在).
-cc 的 estart 顺序不同: 先加载四个 cc-*.el, 最后 ekeybind.el (见 2.6.0).
-eglot-lsp 的 estart 加载 eglot-lsp-start.el 与 ekeybind.el (见 2.7.0).
-cmake 的 estart 按序加载 cmake-*.el, 最后 ekeybind.el (见 2.8.0).
+先加载函数(让符号有定义), 再加载键位(绑定时函数已存在).
+各模块的具体顺序见 2.6.0 - 2.13.0.
 
-** 2.3.0 user-defined.el — 自定义函数
+** 2.3.0 <模块>-*.el — 自定义函数
 
-所有 =defun= / =defconst= / =defvar= 集中在这里, 命名前缀 =eeq/=.
-cc / eglot-lsp / cmake 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前缀分别 =cc-= / =eglot-lsp-= / =cmake-= (见 2.6.0 - 2.8.0).
+自定义函数和自定义变量集中在这里, 统一用 =<模块>- 前缀;
+内部辅助函数用 =<模块>--=.
+
+写法约定:
+- 依赖声明(~declare-function~ / ~defvar~ / ~require~)写在文件顶部;
+- 函数定义在中间;
+- 调用自定义函数的 hook 写在文件底部;
+- 不再使用 user-defined.el / user-keybind.el.
 
 #+BEGIN_SRC emacs-lisp
-;; 示例: modules/editor/multi-edit/user-defined.el
-(defun eeq/occur-edit-symbol ()
+;; 示例: modules/editor/multi-edit/multi-edit-occur.el
+(defun multi-edit-occur-edit-symbol ()
   "List all occurrences of the symbol at point and edit them in place."
   (interactive)
   ...)
 #+END_SRC
 
-** 2.4.0 user-keybind.el — 自定义函数的绑定
-
-**只放引用自定义函数的绑定**(cc / cmake 的键位文件是 ekeybind.el; eglot-lsp 的 ekeybind.el 目前为空), 不放原生插件的键位.
-
-原生插件的键位绑定有两类, 都留在 config.el:
-
-1. ~use-package :bind~ — 包自己的快捷键(如 magit 的 ~C-x g~, yasnippet 的 ~C-c y~)
-2. ~keymap-set~ / ~global-set-key~ — 手动给包命令绑的键(如 iedit 的 ~C-c s~)
-
 #+BEGIN_SRC emacs-lisp
-;; ✅ user-keybind.el: 只放自定义函数的绑定
-(keymap-set global-map "C-c e" #'eeq/occur-edit-symbol)
-
-;; ❌ user-keybind.el 不放包命令的绑定(这行属于 config.el)
-(keymap-set global-map "C-c s" #'iedit-mode)
-#+END_SRC
-
-**判别规则**: 绑定的目标是 =eeq/= 开头的自定义函数 → user-keybind.el (cc / cmake 为 =cc-= / =cmake-= 开头, 文件是 ekeybind.el);
-绑定的目标是包自带的命令 → config.el(或在 use-package 的 =:bind= 里).
-
-** hooks 同理**: 挂自定义函数的 =add-hook= 放 user-keybind.el;
-cc 例外: hook 写在各实现文件底部(如 cc-eglot.el), 不进 ekeybind.el;
-eglot-lsp 没有 mode hook, 共享键位在 config.el, ekeybind.el 为空;
-cmake 的 hook 也在实现文件底部(cmake-entry.el / cmake-runner.el);
-挂包自带函数的 hook 放 config.el 的 =:config= 里.
-
-#+BEGIN_SRC emacs-lisp
-;; 示例 1: modules/lang/cc/cc-eglot.el 底部 —— hook 跟着实现文件
+;; hook 示例: modules/lang/cc/cc-eglot.el 底部
 (add-hook 'c-mode-hook #'cc-clangd-start)
-
-;; 示例 2: modules/lang/cc/ekeybind.el —— 只放键位
-(with-eval-after-load 'cc-mode
-  (dolist (map '(c-mode-map c++-mode-map objc-mode-map))
-    (keymap-set (symbol-value map) "<f4>" #'cc-eglot-switch-header)))
 #+END_SRC
+
+** 2.4.0 ekeybind.el — 自定义函数的绑定
+
+**只放引用自定义函数的键位**, 不放原生插件的键位.
+绑定目标 =<模块>-= 开头的自定义函数 → ekeybind.el;
+绑定目标是包自带的命令 → config.el(或在 use-package 的 =:bind= 里).
+
+#+BEGIN_SRC emacs-lisp
+;; 示例: modules/editor/multi-edit/ekeybind.el
+(keymap-set global-map "C-c e" #'multi-edit-occur-edit-symbol)
+
+;; ❌ 插件命令的键位留在 config.el
+;; (keymap-set global-map "C-c s" #'iedit-mode)
+#+END_SRC
+
+hook 不属于 ekeybind.el: 挂自定义函数的 =add-hook= 写在各实现文件底部.
+挂包自带函数的 hook 放 config.el 的 =:config= 里.
 
 ** 2.5.0 加载链
 
 #+BEGIN_EXAMPLE
 init.el (eeq/module-manifest)
-  → config.el (use-package + setq)
+  → config.el (use-package + setq + 插件命令键位)
       → estart.el
-          → user-defined.el  (函数先定义)
-          → user-keybind.el  (绑定后挂上)
+          → <模块>-*.el  (函数先定义, 底部挂 hook)
+          → ekeybind.el  (绑定自定义函数的键位)
 #+END_EXAMPLE
 
 ** 2.6.0 cc 模块: 按插件拆分
 
-cc 的自定义代码按所对接的机制拆分, 不再使用 user-defined.el / user-keybind.el:
+cc 的自定义代码按所对接的机制拆分:
 
 #+BEGIN_EXAMPLE
 modules/lang/cc/
@@ -188,29 +178,84 @@ cmake-runner → cmake-entry → ekeybind.
 hook 在实现文件底部: mode hooks 在 cmake-entry.el, compilation-finish-functions
 在 cmake-runner.el.
 
-* 3.0.0 哪些模块有四文件, 哪些只有 config.el
+** 2.9.0 corfu 模块: 按职责拆分
 
-| 模块 | config.el | estart.el | user-defined.el | user-keybind.el | 说明 |
+#+BEGIN_EXAMPLE
+modules/completion/corfu/
+├── config.el          ← corfu / cape / yasnippet-capf 装配
+├── estart.el          ← 加载 corfu-backends.el、corfu-eglot.el, 最后 ekeybind.el
+├── corfu-backends.el  ← 后备 capf + prog/text/org hooks
+├── corfu-eglot.el     ← eglot capf 合并 + eglot-managed-mode-hook
+└── ekeybind.el        ← 自定义函数键位(目前为空)
+#+END_EXAMPLE
+
+函数统一 =corfu-= 前缀; corfu-backends.el / corfu-eglot.el 的 hook 都在各自底部.
+
+** 2.10.0 view 模块: 单函数
+
+#+BEGIN_EXAMPLE
+modules/config/view/
+├── config.el     ← 显示行为装配
+├── estart.el     ← 加载 view-init.el, 再 ekeybind.el
+├── view-init.el  ← view-open-init-file
+└── ekeybind.el   ← F2 键位
+#+END_EXAMPLE
+
+** 2.11.0 treemacs 模块: project.el 同步
+
+#+BEGIN_EXAMPLE
+modules/display/treemacs/
+├── config.el           ← treemacs use-package / 选项
+├── estart.el           ← 加载 treemacs-project.el, 再 ekeybind.el
+├── treemacs-project.el ← project.el 同步 + treemacs-post-buffer-init-hook
+└── ekeybind.el         ← C-c t / C-c T
+#+END_EXAMPLE
+
+treemacs 仍按需加载: ekeybind.el 只绑全局键, 自定义函数内部才 ~(require 'treemacs)~.
+
+** 2.12.0 multi-edit 模块
+
+#+BEGIN_EXAMPLE
+modules/editor/multi-edit/
+├── config.el           ← iedit use-package / 插件命令键位
+├── estart.el           ← 加载 multi-edit-occur.el, 再 ekeybind.el
+├── multi-edit-occur.el ← multi-edit-occur-edit-symbol
+└── ekeybind.el         ← C-c e
+#+END_EXAMPLE
+
+** 2.13.0 dape 模块
+
+#+BEGIN_EXAMPLE
+modules/tools/dape/
+├── config.el      ← dape use-package / dape-configs / C-c d 插件命令键位
+├── estart.el      ← 加载 dape-remote.el, 再 ekeybind.el
+├── dape-remote.el ← dape-remote
+└── ekeybind.el    ← C-c d a
+#+END_EXAMPLE
+
+* 3.0.0 哪些模块有自定义代码, 拆到哪些文件
+
+| 模块 | config.el | estart.el | 函数文件 | 键位文件 | 说明 |
 |---|---|---|---|---|---|
 | vertico | ✅ | — | — | — | 纯 use-package + setq |
-| corfu | ✅ | ✅ | ✅(10 fn) | ✅(4 hooks) | 来源标签六后端 + eglot capf 与片段合并 |
+| corfu | ✅ | ✅ | corfu-backends.el / corfu-eglot.el(10 fn + hooks) | ekeybind.el(空) | 来源标签六后端 + eglot capf 与片段合并; 布局见 2.9.0 |
 | yasnippet | ✅ | — | — | — | 纯 use-package |
 | undo-tree | ✅ | — | — | — | 纯 use-package |
 | hungry-delete | ✅ | — | — | — | 纯 use-package |
-| multi-edit | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | eeq/occur-edit-symbol |
+| multi-edit | ✅ | ✅ | multi-edit-occur.el(1 fn) | ekeybind.el(1 key) | occur-edit 批量改; 布局见 2.12.0 |
 | dashboard | ✅ | — | — | — | 纯 use-package |
-| treemacs | ✅ | ✅ | ✅(4 fn) | ✅(1 hook) | :bind 在 config.el(延迟加载) |
+| treemacs | ✅ | ✅ | treemacs-project.el(4 fn + hook) | ekeybind.el(2 keys) | project.el 同步; 布局见 2.11.0 |
 | magit | ✅ | — | — | — | 纯 use-package |
-| dape | ✅ | ✅ | ✅(1 fn) | ✅(21 keys) | C-c d 前缀全表 |
+| dape | ✅ | ✅ | dape-remote.el(1 fn) | ekeybind.el(1 key) | gdb-remote 远程附加; 布局见 2.13.0 |
 | eat | ✅ | — | — | — | 纯 use-package |
-| eglot-lsp | ✅ | ✅ | eglot-lsp-start.el(1 fn) | ekeybind.el(空) | eglot-lsp-ensure-with-server: 语言模块公用; 布局见 2.7.0 |
-| cmake | ✅ | ✅ | cmake-*.el(20 fn + hooks) | ekeybind.el(keys) | git+cmake 构建(compile_commands + C-c m + Qt 式带外 kit); 布局见 2.8.0 |
-| cc | ✅ | ✅ | cc-*.el(13 fn + hooks) | ekeybind.el(keys) | clangd + F4(缺则建) + 空文件注骨架 + treemacs 右键 CProject; 布局见 2.6.0 |
-| config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
+| eglot-lsp | ✅ | ✅ | eglot-lsp-start.el(1 fn) | ekeybind.el(空) | 布局见 2.7.0 |
+| cmake | ✅ | ✅ | cmake-*.el(20 fn + hooks) | ekeybind.el(3 keys) | 布局见 2.8.0 |
+| cc | ✅ | ✅ | cc-*.el(13 fn + hooks) | ekeybind.el(2 keys) | 布局见 2.6.0 |
+| config/view | ✅ | ✅ | view-init.el(1 fn) | ekeybind.el(1 key) | F2; 布局见 2.10.0 |
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 
-**规律**: 有 =defun eeq/= 的模块就有 estart.el; 没有 =defun= 的模块只有 config.el.
-cc / cmake / eglot-lsp 的函数前缀分别是 =cc-= / =cmake-= / =eglot-lsp-=, 但同样有 estart.el.
+**规律**: 有自定义代码的模块都有 estart.el; 纯 use-package 模块只有 config.el.
+函数和自定义变量统一用模块名前缀, hook 在各实现文件底部.
 
 * 4.0.0 init.el 的清单加载
 
@@ -242,9 +287,11 @@ cc 模块依赖 eglot-lsp 模块(用到 =eglot-lsp-ensure-with-server=), 在 con
 
 #+BEGIN_EXAMPLE
 1. 建目录: modules/<分类>/<模块名>/
-2. 写 config.el: use-package 声明 + setq
-3. 有自定义函数? 写 user-defined.el + user-keybind.el, 以及 estart.el
-   (lang 里的 eglot-lsp / cmake / cc 已改为拆分布局, 见 2.6.0 - 2.8.0)
+2. 写 config.el: use-package 声明 + setq + estart 加载
+3. 有自定义代码?
+   a. estart.el 按序加载 <模块>-*.el 和 ekeybind.el
+   b. <模块>-*.el: 顶部声明, 中间函数, 底部 hook
+   c. ekeybind.el: 自定义函数键位(没有就空文件)
 4. init.el 的 eeq/module-manifest 登记一项
 5. 重启 Emacs
 #+END_EXAMPLE
@@ -256,8 +303,8 @@ cc 模块依赖 eglot-lsp 模块(用到 =eglot-lsp-ensure-with-server=), 在 con
 | $DOOMDIR/init.el 的 doom! 块 | init.el 的 eeq/module-manifest |
 | ~/.emacs.d/modules/<分类>/<模块>/ | modules/<分类>/<模块>/ |
 | 模块的 config.el | config.el(use-package + setq) |
-| 模块的 autoload/ | user-defined.el(不懒加载, 更简单) |
-| $DOOMDIR/config.el(用户键位) | user-keybind.el(就近写在模块里) |
+| 模块的 autoload/ | <模块>-*.el(不懒加载, 更简单) |
+| $DOOMDIR/config.el(用户键位) | ekeybind.el(就近写在模块里) |
 | doom doctor | (未来可加) 每模块的 doctor.el |
 
 * 7.0.0 参见

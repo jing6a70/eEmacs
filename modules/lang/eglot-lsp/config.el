@@ -12,12 +12,13 @@
 ;;   (cc today; go, rust, ... later) is a sibling modules/lang/<lang>/ and:
 ;;   1. calls (eeq/load-module 'eglot-lsp) first in its config.el, then
 ;;      registers its server in `eglot-server-programs' there;
-;;   2. defines the start function (generic: user-defined.el; cc:
-;;      cc-eglot.el, prefix cc-), which calls
+;;   2. defines the start function in <lang>-eglot.el (prefix <lang>-;
+;;      cc: cc-eglot.el), which calls
 ;;      `eglot-lsp-ensure-with-server' (warns once when the server is
 ;;      missing, never blocks other languages);
-;;   3. hooks that start function into its modes (generic: user-keybind.el;
-;;      cc: bottom of cc-eglot.el);
+;;   3. hooks that start function into its modes at the bottom of that
+;;      file (cc: bottom of cc-eglot.el) and puts its custom-function
+;;      key bindings in ekeybind.el;
 ;;   4. optionally mounts language-specific keys into the shared
 ;;      `eglot-lsp-keymap' (C-c L: act) or `eglot-lsp-view-keymap'
 ;;      (C-c l: view), and claims its own C-c <letter> prefix if it
