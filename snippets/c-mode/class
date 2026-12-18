@@ -1,8 +1,8 @@
 # -*- mode: snippet -*-
-# name: C++ class skeleton (guard auto-inserted on open; not here)
+# name: C++ class skeleton (name from this file's base)
 # key: class
 # --
-class ${1:Name}
+class ${1:`(capitalize (file-name-base (buffer-file-name)))`}
 {
 public:
     $1();

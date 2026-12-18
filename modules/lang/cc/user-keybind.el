@@ -9,6 +9,8 @@
 ;; loads one step before this file; declares serve the byte-compiler.
 (declare-function eeq/clangd-start "user-defined")
 (declare-function eeq/eglot-switch-header "user-defined")
+(declare-function eeq/c-new-module "user-defined")
+(declare-function eeq/cpp-new-class "user-defined")
 
 ;; Hooks: wire eeq/clangd-start (from user-defined.el) into C-family modes.
 ;; The tree-sitter variants mirror eglot-server-programs' registration and
@@ -36,5 +38,13 @@
 ;; (defvar, not declare-function: this is a variable, not a function.)
 (defvar eeq/eglot-view-keymap)
 (keymap-set eeq/eglot-view-keymap "." #'eeq/eglot-switch-header)
+
+;; C-c n: one-shot file pairs.  m = C module, c = C++ class; the
+;; commands are pure orchestration -- every skeleton lives in the
+;; snippet files (see user-defined.el, `eeq/cc--scaffold-pair').
+(keymap-set global-map "C-c n"
+            (define-keymap
+              "m" #'eeq/c-new-module
+              "c" #'eeq/cpp-new-class))
 
 ;;; user-keybind.el ends here
