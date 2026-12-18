@@ -8,11 +8,15 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-completion-at-point "eglot")
 (declare-function cape-wrap-super "cape" (&rest capfs))
 (declare-function eeq/corfu--tagged "corfu-backends" (label capf))
 (declare-function eeq/corfu--snippets-capf "corfu-backends" ())
+
+;;; Internal
 
 (defun eeq/corfu--lsp-capf ()
   "clangd / language-server candidates, tagged [lsp]."
@@ -27,6 +31,8 @@ both sides yield (each sub-capf is phantom-proof through
 `eeq/corfu--tagged'), which lets [file]/[buf] take the turn."
   (when (and (fboundp 'eglot-managed-p) (eglot-managed-p))
     (cape-wrap-super #'eeq/corfu--lsp-capf #'eeq/corfu--snippets-capf)))
+
+;;; Public
 
 (defun eeq/corfu-merge-eglot-capf ()
   "For `eglot-managed-mode-hook': stop eglot from shadowing snippets.

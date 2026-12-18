@@ -9,12 +9,16 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function yasnippet-capf "yasnippet-capf")
 (declare-function cape-file "cape")
 (declare-function cape-dabbrev "cape")
 (declare-function cape-line "cape")
 (declare-function cape-dict "cape")
 (defvar cape-dict-file)
+
+;;; Internal
 
 (defun eeq/corfu--tagged (label capf)
   "Call CAPF and annotate its candidates with the source LABEL.
@@ -71,6 +75,8 @@ never fire at all."
 (defun eeq/corfu--dict-capf ()
   "Dictionary-word candidates, tagged [dict]."
   (eeq/corfu--tagged "dict" #'cape-dict))
+
+;;; Public
 
 (defun eeq/corfu-add-backends ()
   "Add the non-LSP completion backends to the current buffer.
