@@ -3,15 +3,27 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/lsp(eglot 通用层), 本模块只管 C 家族的 clangd 与头/源切换.
+切换是"两个现成机制 + 一个薄调度器": eglot 走 clangd 的 switchSourceHeader, 回退用内置 ~ff-get-other-file~(通过 ~cc-search-directories~ 在本模块调优).
+它是未来语言模块(lang/go、lang/rust ...)的**参考实现**: 复制四件套换 server 即可.
+git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 深入用法见 docs/eglot.md.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
-| 来源 | 怎么打开 |
-|---+---|
+| 来源             | 怎么打开                         |
+|------------------+----------------------------------|
 | 选项面板(clangd) | ~M-x customize-group RET clangd~ |
-| 函数文档 | ~C-h f eeq/eglot-switch-header~ |
-| 变量文档 | ~C-h v eglot-server-programs~ |
-| 源码(clangd) | ~M-x find-library RET clangd~ |
+| 函数文档         | ~C-h f eeq/eglot-switch-header~  |
+| 变量文档         | ~C-h v eglot-server-programs~    |
+| 源码(clangd)     | ~M-x find-library RET clangd~    |
 
+* 1.0.0 本模块的职责边界
+
+| 内容                                                    | 住在哪                            |
+|---------------------------------------------------------+-----------------------------------|
+| clangd(或 ccls) 登记, ~--background-index~              | config.el                         |
+| ~eeq/clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | user-defined.el / user-keybind.el |
+| 头/源切换: ~F4~、~C-c l .~                              | user-defined.el / user-keybind.el |
+| compile_commands.json、compile-command 默认值、~C-c m~  | lang/cmake(不在本模块)            |
+| 状态/暂存/提交                                          | tools/magit(不在本模块)           |

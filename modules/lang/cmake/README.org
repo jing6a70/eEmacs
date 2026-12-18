@@ -1,0 +1,56 @@
+#+TITLE: cmake
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/lang/cmake/config.el~ -- cmake-mode (MELPA)
+for editing CMakeLists.txt, plus the git + cmake build glue.  It hooks
+itself into C-family modes and no-ops outside CMake projects, so
+language modules (lang/cc, future lang/go ...) stay ignorant of it.
+Section 2.0.0, pinned up front, lists every option: current value /
+factory default / brief description.
+
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Any function | ~C-h f eeq/cmake-build~ |
+| Any variable | ~C-h v eeq/cmake--build-dir-names~ |
+| cmake manual | ~M-x info RET m cmake-manual~ (needs the cmake-docs package) |
+
+* 1.0.0 The compilation DB bridge
+
+clangd finds the database three ways: the project root's
+~compile_commands.json~, the parent-directory chain of each source
+file, and an automatic probe of ~build/~ subdirectories (verified
+against clangd 23).  So on a modern clangd the link below is
+belt-and-braces; it stays because ccls, older clangd and other
+root-only tools still need it, and it costs nothing.
+
+| Situation | What happens (automatic, on C file open) |
+|---+---|
+| ~build/compile_commands.json~ exists | linked into the project root (copy fallback); done |
+| dangling link at root (build dir deleted) | removed, then handled as above |
+| no DB anywhere yet | warning *once per project*; ~C-c m c~ fixes it |
+
+After a successful configure the DB is linked and every running eglot
+session under the project reconnects, so clangd picks up the flags
+without a restart.
+
+* 2.0.0 Keys
+
+| Key | Command | Runs |
+|---+---+---|
+| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build build~ (configures first when fresh) |
+| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --output-on-failure~ (builds first when fresh) |
+
+~M-x compile~ / ~M-x recompile~ / ~C-x p c~ need no key: in CMake
+projects ~compile-command~ defaults to the ~C-c m b~ command line.
+Compilation errors jump with the built-in ~M-g n~ / ~M-g p~.
+
+* 3.0.0 Options
+
+| Option | Value | Default | Note |
+|---+---+---+---|
+| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | first existing wins, else ~build~ |
+| ~compile-command~ | ~cmake -B ... && cmake --build ...~ or ~cmake --build ...~ | ~make -k~ | buffer-local, only in CMake projects |

@@ -3,8 +3,15 @@
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/lang/cc/config.el~ -- depends on lang/lsp (the
-eglot base layer); this module wires clangd for the C family and owns the
-header/source switcher.  In-depth usage lives in docs/eglot.md.
+eglot base layer); this module wires clangd for the C family and owns
+the header/source switcher.  The switcher is two ready-made mechanisms
+with a thin dispatcher: clangd's switchSourceHeader via eglot, and the
+built-in ~ff-get-other-file~ as fallback (tuned here through
+~cc-search-directories~).  It is the reference implementation for
+future language modules (go, rust, ...): copy its four files and swap
+the server.  Build glue for the git + cmake workflow lives in
+lang/cmake; git itself in tools/magit.  In-depth usage lives in
+docs/eglot.md.
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
 
@@ -17,3 +24,12 @@ factory default / brief description.
 | Any variable | ~C-h v eglot-server-programs~ |
 | Source (clangd) | ~M-x find-library RET clangd~ |
 
+* 1.0.0 What this module owns
+
+| Piece | Where |
+|---+---|
+| clangd (or ccls) registration, ~--background-index~ | config.el |
+| ~eeq/clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | user-defined.el / user-keybind.el |
+| header <-> source switch: ~F4~, ~C-c l .~ | user-defined.el / user-keybind.el |
+| compile_commands.json, compile-command defaults, ~C-c m~ | lang/cmake (not here) |
+| status/staging/commits | tools/magit (not here) |

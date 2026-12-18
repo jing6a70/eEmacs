@@ -2,7 +2,7 @@
 
 > 前置: [[file:09_eproject.org][09_eproject]](工程)、[[file:10_egit.org][10_egit]](git).
 > eglot 接管 buffer 后自动获得: 补全/诊断/悬停/跳转/重命名.
-> 配置来源: ~modules/lang/lsp/config.el~(通用)、~modules/lang/cc/config.el~(C/C++).
+> 配置来源: ~modules/lang/lsp/config.el~(通用)、~modules/lang/cc/config.el~(C/C++)、~modules/lang/cmake/config.el~(构建粘合).
 > 深入用法: 模块 README.
 
 * 1.0.0 什么是 LSP
@@ -32,12 +32,34 @@
 你的 cc 模块加了 =--background-index=: 打开工程里**任意一个文件**, clangd 就按 =compile_commands.json= 建**全工程后台索引**(写到 =~/.cache/clangd/index=).
 跳转/引用/F4 **不需要先打开目标文件**.
 
-* 4.0.0 两套前缀键
+** 3.1.0 compile_commands.json 从哪来(git + cmake 工作流)
+
+clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、向上父目录链、**build/ 子目录自动探测**(实测 clangd 23 生效).
+而 cmake 把它写进 =build/=, 所以新鲜工程第一次 configure 之后 clangd 就能吃到 flags.
+=lang/cmake= 模块负责搭桥(与 lsp/cc 同级, 但管构建不管 server), 语言模块完全不用管:
+
+| 环节 | 自动行为 |
+|---+---|
+| 打开 .c 文件 | =build/compile_commands.json= 存在 → 软链到工程根(对 ccls/旧 clangd/其它只认根目录的工具是加固, 对 clangd 23 属于双保险) |
+| 哪里都没有数据库 | **每个工程只警告一次**, 提示按 =C-c m c= 一键生成 |
+| 按 =C-c m c= 之后 | cmake 写出数据库 → 自动软链 → 该工程下所有 eglot 会话**自动重连** |
+| CMakeLists.txt 改了 | 再按一次 =C-c m c=, cmake 原地重配置, 新库自动替换旧链 |
+
+| 键 | 命令 | 实际执行 |
+|---+---+---|
+| ~C-c m c~ | eeq/cmake-configure | =cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON= |
+| ~C-c m b~ | eeq/cmake-build | =cmake --build build=(build 目录没配置过则先 configure) |
+| ~C-c m t~ | eeq/cmake-test | =ctest --output-on-failure=(需要时先 build) |
+
+=M-x compile= / ~C-x p c~ 在 CMake 工程里**默认就是** =cmake --build build=(buffer 级 ~compile-command~), 不用改任何东西.
+
+* 4.0.0 三套前缀键
 
 | 前缀 | 含义 | 常用键 |
 |---+---+---|
 | ~C-c L~ | **对代码做操作** | ~r~ 重命名、~a~ code action、~f~ 格式化、~R~ 重连 |
 | ~C-c l~ | **看东西** | ~s~ 文件内符号、~d~ 诊断列表、~i~ inlay hints、~.~ 头源切换 |
+| ~C-c m~ | **cmake 构建**(住在 lang/cmake, 不是 LSP) | ~c~ configure、~b~ build、~t~ ctest |
 
 按下去之后 which-key 会列出全部后续键, 不用背.
 
@@ -51,22 +73,35 @@
 
 * 6.0.0 接入新语言
 
-C/C++ 已由 =modules/lang/cc/config.el= 接好. 其它语言照同样的模式,
-在各自的语言文件里写:
+C/C++ 已由 =modules/lang/cc= 接好. 新语言照抄 cc 的四件套即可(权威配方在
+modules/lang/lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
 
 #+BEGIN_SRC emacs-lisp
-(defun my/pyright-start ()
-  "Start Eglot with pyright for the current Python buffer."
-  (eeq/eglot-ensure-with-server "pyright-langserver" "安装: pip install pyright"))
-
-(add-hook 'python-mode-hook #'my/pyright-start)
-
+;; modules/lang/go/config.el —— 登记 server
+(eeq/load-module 'lsp)
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
-               '(python-mode . ("pyright-langserver" "--stdio"))))
+               '((go-mode go-ts-mode) . ("gopls"))))
 #+END_SRC
 
-创建 =modules/lang/python/= 模块 + manifest 登记 =python= 即可.
+#+BEGIN_SRC emacs-lisp
+;; modules/lang/go/user-defined.el —— 启动函数走 lsp 模块的公共入口
+(defun eeq/gopls-start ()
+  "Start Eglot with gopls for the current Go buffer."
+  (eeq/eglot-ensure-with-server
+   "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
+#+END_SRC
+
+#+BEGIN_SRC emacs-lisp
+;; modules/lang/go/user-keybind.el —— 挂进所有登记过的 mode(含 ts 变体)
+(add-hook 'go-mode-hook #'eeq/gopls-start)
+(when (fboundp 'go-ts-mode)
+  (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
+#+END_SRC
+
+最后 init.el 的 ~eeq/module-manifest~ 登记 ~(lang . (lsp cc go))~.
+构建系统的粘合(compile_commands.json、compile-command 默认值)属于 =lang/cmake=,
+它自己挂 C 家族 mode 的 hook, 新语言模块**不需要也不应该**知道它.
 
 **server 主动改文件的确认**由 =refactor-confirmation= 控制(默认 ='((t . maybe-summary))=),
 =eglot-confirm-server-*= 在 1.26 里都是它的 obsolete 别名, **不要单独 setq**(会多一条 defvaralias 告警).

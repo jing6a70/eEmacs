@@ -5,6 +5,21 @@
 ;;   Registered in eeq/module-manifest under (lang . (lsp ...)).
 ;;   use-package and keymaps here; custom functions in user-defined.el,
 ;;   both loaded via estart.el.
+;;
+;; LAYER CONTRACT
+;;   This is the language-agnostic LSP base layer.  A language module
+;;   (cc today; go, rust, ... later) is a sibling modules/lang/<lang>/ and:
+;;   1. calls (eeq/load-module 'lsp) first in its config.el, then
+;;      registers its server in `eglot-server-programs' there;
+;;   2. defines eeq/<server>-start in user-defined.el, which calls
+;;      `eeq/eglot-ensure-with-server' (warns once when the server is
+;;      missing, never blocks other languages);
+;;   3. hooks that start function into its modes in user-keybind.el;
+;;   4. optionally mounts language-specific keys into the shared
+;;      `eeq/eglot-keymap' (C-c L: act) or `eeq/eglot-view-keymap'
+;;      (C-c l: view), and claims its own C-c <letter> prefix if it
+;;      needs more (cc: none yet, lang/cmake: C-c m).
+;;   Full recipe with code: README.org, section "Adding a language".
 
 ;;; Code:
 
@@ -31,7 +46,9 @@
   :commands (eglot eglot-ensure)
   :init
   (setq eglot-autoshutdown t
-        eglot-send-changes-idle-time 0.5
+        ;; 0.5 -> 0.3: sync edits a little sooner.  clangd and friends are
+        ;; cheap to poke; diagnostics land noticeably earlier while typing.
+        eglot-send-changes-idle-time 0.3
         eglot-extend-to-xref t))
 
 (defvar eeq/eglot-keymap

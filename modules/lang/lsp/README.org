@@ -4,7 +4,8 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/lang/lsp/config.el~ -- eglot 1.26 (GNU ELPA; see the
 version note in 2.1.0) + which-key (MELPA).  Per-language server wiring lives
-in sibling language modules (lang/cc) calling ~eeq/eglot-ensure-with-server~.
+in sibling language modules (lang/cc, and future lang/go, lang/rust, ...)
+calling ~eeq/eglot-ensure-with-server~.
 In-depth usage lives in docs/eglot.md.
 Section 2.0.0, pinned up front, lists every option: current value /
 factory default / brief description.
@@ -19,3 +20,48 @@ factory default / brief description.
 | Any variable | ~C-h v eglot-autoshutdown~ |
 | Source (eglot) | ~M-x find-library RET eglot~ |
 
+* 1.0.0 What this module exports to language modules
+
+| Export | Used for |
+|---+---|
+| ~eeq/eglot-ensure-with-server~ | the one entry point a language module calls to start its server (warns once per session when absent) |
+| ~eeq/eglot-keymap~ (~C-c L~) | shared "act on code" prefix; language modules may mount extra keys into it |
+| ~eeq/eglot-view-keymap~ (~C-c l~) | shared "view code" prefix; cc mounts ~.~ (header/source switch) here |
+| ~C-c L~ / ~C-c l~ / ~M-9~ keys | all live in config.el and are global; language modules never rebind them |
+
+* 2.0.0 Adding a language module (cc is the reference implementation)
+
+1. Create ~modules/lang/<lang>/~ with the standard four files
+   (~config.el~, ~estart.el~, ~user-defined.el~, ~user-keybind.el~;
+   copy them from ~modules/lang/cc/~).
+2. ~config.el~: first line ~(eeq/load-module 'lsp)~, then register the
+   server:
+
+   #+BEGIN_SRC emacs-lisp
+   (with-eval-after-load 'eglot
+     (add-to-list 'eglot-server-programs
+                  '((go-mode go-ts-mode) . ("gopls"))))
+   #+END_SRC
+3. ~user-defined.el~: define the hook body:
+
+   #+BEGIN_SRC emacs-lisp
+   (defun eeq/gopls-start ()
+     "Start Eglot with gopls for the current Go buffer."
+     (eeq/eglot-ensure-with-server
+      "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
+   #+END_SRC
+4. ~user-keybind.el~: hook it into every registered major mode, covering
+   the tree-sitter variant when it exists:
+
+   #+BEGIN_SRC emacs-lisp
+   (add-hook 'go-mode-hook #'eeq/gopls-start)
+   (when (fboundp 'go-ts-mode)
+     (add-hook 'go-ts-mode-hook #'eeq/gopls-start))
+   #+END_SRC
+5. Register the module in ~eeq/module-manifest~ (init.el):
+   ~(lang . (lsp cc go))~.
+
+Build-system glue (compile_commands.json for clangd, default
+~compile-command~) does *not* belong in a language module: it lives in
+~modules/lang/cmake~, which hooks itself into C-family modes on its
+own and no-ops outside CMake projects.

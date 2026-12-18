@@ -1,0 +1,47 @@
+#+TITLE: cmake 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/lang/cmake/config.el~ —— cmake-mode(MELPA)编辑 CMakeLists.txt, 加上 git + cmake 工作流的构建粘合.
+它自己挂 C 家族 mode 的 hook, 在非 CMake 工程里自动空转, 语言模块(lang/cc、未来的 lang/go ...)完全不用知道它存在.
+第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 函数文档 | ~C-h f eeq/cmake-build~ |
+| 变量文档 | ~C-h v eeq/cmake--build-dir-names~ |
+| cmake 手册 | ~M-x info RET m cmake-manual~(需要 cmake-docs 包) |
+
+* 1.0.0 编译数据库桥接
+
+clangd 找数据库有三条路: 工程根部的 ~compile_commands.json~、源文件的**父目录链**、以及 **build/ 子目录自动探测**(对 clangd 23 实测生效).
+所以对现代 clangd, 下面的软链属于双保险; 保留它是因为 ccls、旧版 clangd 和其它只认根目录的工具仍需要, 且零成本.
+
+| 情形 | 自动行为(打开 C 文件时) |
+|---+---|
+| ~build/compile_commands.json~ 已存在 | 软链到工程根(不支持软链则复制), 一次到位 |
+| 工程根有悬空旧链(build 目录被删过) | 先删旧链, 再按上一种处理 |
+| 哪里都没有数据库 | **每个工程只警告一次**; 按 ~C-c m c~ 一键生成 |
+
+configure 成功后自动软链数据库, 并把该工程下所有在跑的 eglot 会话**自动重连**, clangd 不用重启就吃到新 flags.
+
+* 2.0.0 键位
+
+| 键 | 命令 | 实际执行 |
+|---+---+---|
+| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build build~(build 目录没配置过则先 configure) |
+| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --output-on-failure~(需要时先 build) |
+
+~M-x compile~ / ~M-x recompile~ / ~C-x p c~ 不用记: CMake 工程里
+~compile-command~ 已默认成 ~C-c m b~ 的命令行. 编译报错用内置
+~M-g n~ / ~M-g p~ 跳转.
+
+* 3.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | 取第一个存在的, 都不存在则用 build |
+| ~compile-command~ | ~cmake -B ... && cmake --build ...~ 或 ~cmake --build ...~ | ~make -k~ | buffer 级局部值, 只在 CMake 工程里生效 |

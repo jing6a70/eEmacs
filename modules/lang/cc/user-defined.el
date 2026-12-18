@@ -1,8 +1,39 @@
 ;;; user-defined.el --- cc custom functions -*- lexical-binding: t; -*-
 ;; /modules/lang/cc/user-defined.el
 ;; Loaded by estart.el.
+;;
+;; Two jobs, deliberately kept apart:
+;;   * eeq/clangd-start        -- start clangd via the lsp module entry
+;;   * eeq/eglot-switch-header -- header <-> source (F4, C-c l .)
+;;
+;; The switcher dispatches between two ready-made mechanisms and adds
+;; only what neither provides:
+;;   * clangd's textDocument/switchSourceHeader when eglot manages the
+;;     buffer -- eglot 1.26 ships no command for it, hence 10 lines of
+;;     jsonrpc-request here;
+;;   * the built-in ff-get-other-file (find-file.el) otherwise, driven
+;;     by cc-other-file-alist / cc-search-directories as tuned in this
+;;     module's config.el;
+;;   * the dispatcher itself, including a "no counterpart" message
+;;     that the built-in lacks (it would switch silently or create an
+;;     empty buffer, depending on ff-always-try-to-create).
+;;
+;; eeq/eglot-ensure-with-server is defined by the time this file loads
+;; (cc/config.el calls (eeq/load-module 'lsp) before estart.el); the
+;; declare-function below only serves the byte-compiler.
 
 ;;; Code:
+
+;;; Starting clangd
+
+(declare-function eeq/eglot-ensure-with-server "config-lsp"
+                  (server install-hint))
+
+(defun eeq/clangd-start ()
+  "Start Eglot with clangd for the current C-family buffer if it is installed."
+  (eeq/eglot-ensure-with-server "clangd" "Install: sudo apt install clangd"))
+
+;;; Header <-> source switcher
 
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-current-server "eglot")
@@ -10,64 +41,31 @@
 (declare-function eglot-uri-to-path "eglot" (uri))
 (declare-function jsonrpc-request "jsonrpc" (server method params &rest args))
 
-(defconst eeq/cc-source-extensions '("c" "cc" "cpp" "cxx" "m" "mm"))
-(defconst eeq/cc-header-extensions '("h" "hh" "hpp" "hxx" "inl" "inc"))
-
-(defun eeq/clangd-start ()
-  "Start Eglot with clangd for the current C/C++ buffer if it is installed."
-  (eeq/eglot-ensure-with-server "clangd" "Install: sudo apt install clangd"))
-
-(defun eeq/cc--counterpart-extensions (ext)
-  "Return the source/header extensions matching EXT (or nil)."
-  (cond ((member ext eeq/cc-source-extensions) eeq/cc-header-extensions)
-        ((member ext eeq/cc-header-extensions) eeq/cc-source-extensions)))
-
-(defun eeq/cc--find-counterpart ()
-  "Find the same-named header/source of the current buffer, or nil.
-Searches the current directory first, then the whole project."
-  (let* ((file (buffer-file-name))
-         (ext (and file (downcase (or (file-name-extension file) ""))))
-         (stem (and file (file-name-sans-extension
-                          (file-name-nondirectory file))))
-         (exts (and file (eeq/cc--counterpart-extensions ext)))
-         (dir (and file (file-name-directory file)))
-         found)
-    (when (and file exts)
-      (dolist (e exts)
-        (when (null found)
-          (let ((f (expand-file-name (concat stem "." e) dir)))
-            (when (file-exists-p f) (setq found f)))))
-      (when (null found)
-        (let* ((project (ignore-errors (project-current)))
-               (files (and project (ignore-errors (project-files project)))))
-          (dolist (f files)
-            (when (null found)
-              (when (and (string= stem (file-name-sans-extension
-                                        (file-name-nondirectory f)))
-                         (member (downcase (or (file-name-extension f) ""))
-                                 exts))
-                (setq found f))))))
-      found)))
+(defun eeq/clangd-switch-source-header ()
+  "clangd's counterpart path for the current file, or nil.
+Nil when eglot is not running, the request fails, or clangd has no
+better idea than the built-in heuristic."
+  (when (and (fboundp 'eglot-managed-p) (eglot-managed-p))
+    (ignore-errors
+      (let ((path (jsonrpc-request (eglot-current-server)
+                                   :textDocument/switchSourceHeader
+                                   (eglot--TextDocumentIdentifier))))
+        (when (and (stringp path) (string-prefix-p "file://" path))
+          (eglot-uri-to-path path))))))
 
 (defun eeq/eglot-switch-header ()
   "Switch between the C/C++ header and its source file.
-Uses clangd's switchSourceHeader when Eglot manages the buffer; otherwise
-looks for a same-named file with the counterpart extension in the current
-directory or anywhere in the project."
+Prefer clangd's own switchSourceHeader (it knows the build layout);
+otherwise fall back to the built-in `ff-get-other-file' (the file's
+directory, plus ../include and ../src via `cc-search-directories')."
   (interactive)
-  (let ((path (when (eglot-managed-p)
-                (ignore-errors
-                  (jsonrpc-request (eglot-current-server)
-                                   :textDocument/switchSourceHeader
-                                   (eglot--TextDocumentIdentifier))))))
-    (when (and (stringp path) (string-prefix-p "file://" path))
-      (setq path (eglot-uri-to-path path)))
-    (if (and (stringp path) (not (string-empty-p path)))
-        (find-file path)
-      (let ((other (eeq/cc--find-counterpart)))
-        (if other
-            (find-file other)
-          (user-error "No matching header/source for %s"
-                      (or (buffer-file-name) (buffer-name))))))))
+  (if-let* ((path (eeq/clangd-switch-source-header)))
+      (find-file path)
+    (unless (buffer-file-name)
+      (user-error "This buffer is not visiting a file"))
+    (let ((buffer (current-buffer)))
+      (ignore-errors (ff-get-other-file))
+      (when (eq (current-buffer) buffer)
+        (user-error "No matching header/source for %s" (buffer-file-name))))))
 
 ;;; user-defined.el ends here
