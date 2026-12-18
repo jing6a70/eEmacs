@@ -1,8 +1,8 @@
 # -*- mode: snippet -*-
-# name: main function
-# key: main
+# name: int main(void)
+# key: mainvoid
 # --
-int main(${1:void})
+int main(void)
 {
     $0
     return 0;

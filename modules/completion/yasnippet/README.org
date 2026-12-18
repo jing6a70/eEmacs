@@ -26,7 +26,7 @@ factory default / brief description.
 - *yasnippet*: a template system: type an abbreviation, expand it into code
   with jumpable fields.  TAB stays reserved for indentation; insertion is =C-c y=.
 - Snippets come from **this repository only**:
-  =~/.emacs.d/snippets/<mode>/= (a 22-snippet c-mode set at the moment) --
+  =~/.emacs.d/snippets/<mode>/= (a 20-snippet c-mode set at the moment) --
   keys are yours, no third-party library duels over them.
 - **Cross-mode inheritance**: =snippets/c++-mode/.yas-parents= holds a
   single =c-mode= line, so c++/objc buffers see every c-mode snippet

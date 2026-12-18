@@ -1,6 +1,0 @@
-# -*- mode: snippet -*-
-# name: ARRAY_SIZE macro
-# key: countof
-# --
-#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
-$0

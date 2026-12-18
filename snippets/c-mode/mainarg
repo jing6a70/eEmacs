@@ -1,0 +1,9 @@
+# -*- mode: snippet -*-
+# name: int main(int argc, char *argv[])
+# key: mainarg
+# --
+int main(int argc, char *argv[])
+{
+    $0
+    return 0;
+}

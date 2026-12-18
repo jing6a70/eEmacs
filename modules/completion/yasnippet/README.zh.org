@@ -20,7 +20,7 @@ English version: [[file:README.org][README.org]].
 * 1.0.0 简介
 
 - *yasnippet*: 模板系统: 输入缩写, 展开成带跳转字段的代码骨架; TAB 仍留给缩进, 展开走 =C-c y=.
-- 片段**只来自本仓库**: =~/.emacs.d/snippets/<mode>/=(当前 c-mode 一套 22 个),
+- 片段**只来自本仓库**: =~/.emacs.d/snippets/<mode>/=(当前 c-mode 一套 20 个),
   key 完全归你所有, 不会有第三方库同 key 抢弹窗.
 - **跨 mode 继承**: =snippets/c++-mode/.yas-parents= 内容为 =c-mode= 一行,
   c++/objc 的 buffer 自动看到全部 c-mode 片段(库退出后继承关系需要自己声明).

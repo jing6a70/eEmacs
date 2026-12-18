@@ -1,0 +1,6 @@
+# -*- mode: snippet -*-
+# name: assert (usage template)
+# key: assert
+# --
+assert(${1:ptr != NULL});
+$0
