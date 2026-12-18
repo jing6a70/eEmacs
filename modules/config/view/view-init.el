@@ -4,6 +4,8 @@
 
 ;;; Code:
 
+;;; Public
+
 (defun eeq/view-open-init-file ()
   "Open the init file."
   (interactive)
