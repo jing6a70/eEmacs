@@ -71,8 +71,8 @@ modules/<分类>/<模块>/
 
 ** 2.3.0 <模块>-*.el — 自定义函数
 
-自定义函数和自定义变量集中在这里, 统一用 =<模块>- 前缀;
-内部辅助函数用 =<模块>--=.
+自定义函数集中在这里, 统一用 =eeq/<模块>- 前缀;
+内部辅助函数用 =eeq/<模块>--=; 自定义变量保留 =<模块>- 前缀.
 
 写法约定:
 - 依赖声明(~declare-function~ / ~defvar~ / ~require~)写在文件顶部;
@@ -135,7 +135,7 @@ modules/lang/cc/
 └── ekeybind.el       ← 自定义函数的快捷键
 #+END_EXAMPLE
 
-函数统一 =cc-= 前缀. estart 的加载顺序是契约:
+函数统一 =eeq/cc-= 前缀. estart 的加载顺序是契约:
 cc-eglot → cc-yasnippet → cc-auto-insert → cc-treemacs → ekeybind.
 cc-auto-insert 与 cc-treemacs 都调用 eeq/cc-insert-snippet, 所以 cc-yasnippet 必须先加载.
 hook 写在各实现文件底部, ekeybind.el 只放键位; treemacs 的扩展点注册在 cc-treemacs.el 底部.
@@ -152,7 +152,7 @@ modules/lang/eglot-lsp/
 └── ekeybind.el        ← 自定义函数键位(目前为空; 共享键位在 config.el)
 #+END_EXAMPLE
 
-函数统一 =eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-keymap= / =eglot-lsp-view-keymap=.
+函数统一 =eeq/eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-keymap= / =eglot-lsp-view-keymap=.
 本模块没有 mode hook; hook 由语言模块挂在自己实现文件底部.
 
 ** 2.8.0 cmake 模块: 按职责拆分
@@ -172,7 +172,7 @@ modules/lang/cmake/
 └── ekeybind.el        ← C-c m 键位
 #+END_EXAMPLE
 
-函数和自定义变量统一 =cmake-= 前缀; 例如 =cmake-arch= / =cmake-configure-args=.
+函数统一 =eeq/cmake-= 前缀; 自定义变量保留 =cmake-= 前缀, 例如 =cmake-arch= / =cmake-configure-args=.
 estart 加载顺序是契约: cmake-locate → cmake-db → cmake-command → cmake-eglot →
 cmake-runner → cmake-entry → ekeybind.
 hook 在实现文件底部: mode hooks 在 cmake-entry.el, compilation-finish-functions
@@ -189,7 +189,7 @@ modules/completion/corfu/
 └── ekeybind.el        ← 自定义函数键位(目前为空)
 #+END_EXAMPLE
 
-函数统一 =corfu-= 前缀; corfu-backends.el / corfu-eglot.el 的 hook 都在各自底部.
+函数统一 =eeq/corfu-= 前缀; corfu-backends.el / corfu-eglot.el 的 hook 都在各自底部.
 
 ** 2.10.0 view 模块: 单函数
 
@@ -255,7 +255,7 @@ modules/tools/dape/
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 
 **规律**: 有自定义代码的模块都有 estart.el; 纯 use-package 模块只有 config.el.
-函数和自定义变量统一用模块名前缀, hook 在各实现文件底部.
+函数统一用 =eeq/<模块>- 前缀, 自定义变量保留 =<模块>- 前缀, hook 在各实现文件底部.
 
 * 4.0.0 init.el 的清单加载
 

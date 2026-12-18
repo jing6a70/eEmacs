@@ -25,14 +25,15 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
   引用的**变量值**是绑定当下就要的 — 顺序保证"被引用的东西都已存在";
 - 字节编译器按文件序读到 defun, 同模块跨文件引用配 ~declare-function~ 兜底
   (如 ~"cc-eglot"~ / ~"cmake-entry"~), 跨模块引用归属到模块 feature(如 ~"config-eglot-lsp"~);
-- 命名约定: 模块内函数/变量统一 =<模块>- 前缀, 内部辅助用 =<模块>--=;
-  lang 三模块分别为 =cc-= / =cmake-= / =eglot-lsp-=, loader 内部变量仍为 =eeq/=.
+- 命名约定: 自定义函数统一 =eeq/<模块>- 前缀, 内部辅助用 =eeq/<模块>--=;
+  自定义变量保留 =<模块>- 前缀; lang 三模块分别为 =eeq/cc-= / =eeq/cmake-= /
+  =eeq/eglot-lsp-=, loader 内部变量仍为 =eeq/=.
 - cc: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
-  ~cc-treemacs.el~, 统一 =cc-= 前缀; hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
-- eglot-lsp: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eglot-lsp-=;
+  ~cc-treemacs.el~, 统一 =eeq/cc-= 前缀; hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
+- eglot-lsp: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eeq/eglot-lsp-=;
   无 mode hook, ~ekeybind.el~ 为空(共享 keymap 和全局键位在 config.el).
 - cmake: 自定义函数按职责拆到 ~cmake-locate.el~ / ~cmake-db.el~ / ~cmake-command.el~ /
-  ~cmake-eglot.el~ / ~cmake-runner.el~ / ~cmake-entry.el~, 前缀 =cmake-=;
+  ~cmake-eglot.el~ / ~cmake-runner.el~ / ~cmake-entry.el~, 前缀 =eeq/cmake-=;
   hook 在 cmake-entry.el / cmake-runner.el 底部, 键位在 ~ekeybind.el~.
 
 * 2.0.0 eglot-lsp: 基座(1 个函数)
