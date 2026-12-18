@@ -4,8 +4,12 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function dape "dape" (config &optional skip-compile))
 (defvar dape-command)
+
+;;; Public
 
 (defun eeq/dape-remote (program host port)
   "Attach PROGRAM on HOST:PORT through the gdb-remote dape config."
