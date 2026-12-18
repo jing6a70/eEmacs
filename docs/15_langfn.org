@@ -2,7 +2,7 @@
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
 > 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 23 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(user-keybind.el).
-> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 9 个; 与 docs/14 的模块表一致.
+> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 6 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 四件套与加载链(estart.el)
 
@@ -211,7 +211,7 @@ estart.el 只做两件事, **顺序是契约**:
 - 职责: 跑 ctest; 没配置过则 configure + build + test 一条龙.
 - 实现解析: 与 build 完全同构, 唯一差异是命令串换成 3.3.3.
 
-* 4.0.0 cc: 9 个函数
+* 4.0.0 cc: 6 个函数
 
 ** 4.1.0 eeq/clangd-start ()                               ← c/c++/objc(+ts) hook 体
 
@@ -260,19 +260,15 @@ estart.el 只做两件事, **顺序是契约**:
   auto-insert → 4.5.0 注入骨架. 批量测试需打桩 =read-directory-name=
   才能走通这一交互.
 
-** 4.7.0 eeq/cc--scaffold-pair (dir base header-ext source-ext ...)      ← 一键版的全部 lisp
+** 4.7.0 treemacs / F4 创建流的骨架注入(机制注记, 无新函数)
 
-- 职责: 一键文件对(C-c n m / C-c n c)的**纯指挥**实现.
-- 实现解析: =make-directory= 兜底 → 头文件 =find-file-other-window=
-  (新文件触发 auto-insert 注骨架), 源文件留当前窗口; 新鲜文件
-  (盘上不存在)再按 key 列表经 4.4.0 展开 =class= / =cppdefs= 等
-  纯文本模板 —— **lisp 里没有一个字符的 C/C++ 内容**; 已存在文件
-  一律只打开不动手. 骨架先留在未保存 buffer 里, 改完字段 C-x C-s 落盘.
-
-** 4.8.0 eeq/c-new-module (name dir) / eeq/cpp-new-class (name dir)
-
-- 职责: ~C-c n m~(C 模块对) / ~C-c n c~(C++ 类对); 各一行转调 4.7.0,
-  差异仅在扩展名与追加的模板 key(nil/nil vs "class"/"cppdefs").
+- 骨架的唯一入口是"打开一个空文件": treemacs 的 =cf= 在盘上写**空文件**
+  (源码: =write-region ""=, 不 visit), 侧栏里 RET 打开它 → =find-file-hook=
+  上的 auto-insert 注入; F4 创建缺失配对同走此路; =C-x C-f= 新建亦然.
+  三条创建路径共用一套模板, 没有"另一条命令".
+- =auto-insert= 设为 =t= 而非默认 =not-modified=: treemacs/F4 建的文件
+  已在盘上, 注入后保持 buffer modified 才有标准的未保存提醒, 避免
+  "骨架看着在、退出静默丢"的窗口.
 
 * 5.0.0 hook 与键位总表(user-keybind.el)
 
@@ -294,7 +290,6 @@ estart.el 只做两件事, **顺序是契约**:
 | ~F4~ | eeq/eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
 | ~C-c l .~ | eeq/eglot-switch-header | 挂进 eglot-lsp 的 ~eeq/eglot-view-keymap~(跨模块挂载: ~(defvar eeq/eglot-view-keymap)~ 声明后 ~keymap-set~) |
 | ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | eeq/cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
-| ~C-c n m~ / ~C-c n c~ | eeq/c-new-module / eeq/cpp-new-class | 全局; 一键文件对(指挥型, 模板全在 snippets/) |
 
 绑定**内置命令**的键(住在各 config.el, 不在 user-keybind.el):
 

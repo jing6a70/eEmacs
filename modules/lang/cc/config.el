@@ -42,7 +42,13 @@
 ;; template a freshly created .h / .c / .cpp opens with; the generic
 ;; dispatcher lives in user-defined.el (eeq/cc-insert-snippet).
 (defvar auto-insert-query)              ; autoinsert.el defcustom
+(defvar auto-insert)                    ; autoinsert.el defcustom
 (setq auto-insert-query nil)           ; no y-or-n on every new file
+;; t (not the default `not-modified'): files created by treemacs `cf'
+;; or by F4 already exist on disk; marking the buffer modified after
+;; injection keeps standard unsaved-changes semantics instead of a
+;; silent-loss window on quit.
+(setq auto-insert t)
 (auto-insert-mode 1)
 (define-auto-insert "\\.h\\'" #'eeq/cc-insert-guard)
 (define-auto-insert "\\.c\\'" #'eeq/cc-insert-wired-include)

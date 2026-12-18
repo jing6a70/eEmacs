@@ -31,6 +31,6 @@ factory default / brief description.
 | clangd (or ccls) registration, ~--background-index~ | config.el |
 | ~eeq/clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | user-defined.el / user-keybind.el |
 | header <-> source switch: ~F4~, ~C-c l .~ | user-defined.el / user-keybind.el |
-| new-file skeletons + F4 creating the missing counterpart + ~C-c n~ one-shot pairs (orchestration-only lisp, templates all in snippets/) | config.el + user-defined.el |
+| new-file skeletons + F4 creating the missing counterpart (one mechanism behind treemacs ~cf~ / ~C-x C-f~ / F4; templates all in snippets/) | config.el + user-defined.el |
 | compile_commands.json, compile-command defaults, ~C-c m~ | lang/cmake (not here) |
 | status/staging/commits | tools/magit (not here) |
