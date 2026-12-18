@@ -112,4 +112,5 @@ modules/lang/eglot-lsp/README.zh.org 第 2.0.0 节, 以 go 为例):
 - ~M-x find-library RET eglot~
 - clangd: https://clangd.llvm.org/
 - 模块 README: modules/lang/eglot-lsp/, modules/lang/cc/
+- 函数级解析: [[file:15_langfn.org][15_langfn]](每个自定义函数的职责 + 实现 + 键位)
 - 模块 README: modules/lang/eglot-lsp/README.zh.org、modules/lang/cc/README.zh.org

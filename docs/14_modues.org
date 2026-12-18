@@ -137,7 +137,7 @@ init.el (eeq/module-manifest)
 | eat | ✅ | — | — | — | 纯 use-package |
 | eglot-lsp | ✅ | ✅ | ✅(1 fn) | ✅(空) | eeq/eglot-ensure-with-server: 语言模块公用 |
 | cmake | ✅ | ✅ | ✅(19 fn) | ✅(3 keys+2 hooks) | git+cmake 构建(compile_commands + C-c m) |
-| cc | ✅ | ✅ | ✅(2 fn) | ✅(hooks+keys) | clangd + F4(构建粘合在 lang/cmake) |
+| cc | ✅ | ✅ | ✅(3 fn) | ✅(hooks+keys) | clangd + F4(构建粘合在 lang/cmake) |
 | config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 
@@ -193,5 +193,6 @@ cc 模块依赖 eglot-lsp 模块(用到 =eeq/eglot-ensure-with-server=), 在 con
 * 7.0.0 参见
 
 - [[file:00_ebuffer.org][00_ebuffer]] ~ [[file:13_eterm.org][13_eterm]]: 使用教程(按难度递增)
+- [[file:15_langfn.org][15_langfn]]: lang 三模块全部自定义函数逐个解析(职责/实现/键位)
 - [[file:ops.org][ops.org]]: magit 操作手册
 - [[file:gcommit.org][gcommit.org]]: 提交信息规范
