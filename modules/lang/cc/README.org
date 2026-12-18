@@ -7,9 +7,14 @@ eglot base layer); this module wires clangd for the C family and owns
 the header/source switcher.  The switcher is two ready-made mechanisms
 with a thin dispatcher: clangd's switchSourceHeader via eglot, and the
 built-in ~ff-get-other-file~ as fallback (tuned here through
-~cc-search-directories~).  It is the reference implementation for
-future language modules (go, rust, ...): copy its four files and swap
-the server.  Build glue for the git + cmake workflow lives in
+~cc-search-directories~).  Custom code is split by integration:
+cc-eglot.el (clangd + switch), cc-yasnippet.el (snippet dispatcher),
+cc-auto-insert.el (new-file actions), cc-treemacs.el (CProject menu and
+pair creation); mode hooks live at the bottom of the implementation
+files, and ekeybind.el holds the key bindings.  All custom functions use
+the cc- prefix.  It is the reference for future
+language modules (go, rust, ...): copy the LSP part and swap the
+server.  Build glue for the git + cmake workflow lives in
 lang/cmake; git itself in tools/magit.  In-depth usage lives in
 docs/eglot.md.
 Section 2.0.0, pinned up front, lists every option: current value /
@@ -20,7 +25,7 @@ factory default / brief description.
 | Source | How to open |
 |---+---|
 | Customize (clangd) | ~M-x customize-group RET clangd~ |
-| Any function | ~C-h f eeq/eglot-switch-header~ |
+| Any function | ~C-h f cc-eglot-switch-header~ |
 | Any variable | ~C-h v eglot-server-programs~ |
 | Source (clangd) | ~M-x find-library RET clangd~ |
 
@@ -29,8 +34,8 @@ factory default / brief description.
 | Piece | Where |
 |---+---|
 | clangd registration, ~--background-index~ | config.el |
-| ~eeq/clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | user-defined.el / user-keybind.el |
-| header <-> source switch: ~F4~, ~C-c l .~ | user-defined.el / user-keybind.el |
-| new-file skeletons + F4 creating the missing counterpart + the treemacs right-click CProject submenu (New C Module / New C++ Class on C/C++ projects) | config.el + user-defined.el |
+| ~cc-clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | cc-eglot.el |
+| header <-> source switch: ~F4~, ~C-c l .~ | cc-eglot.el / ekeybind.el |
+| new-file skeletons + F4 creating the missing counterpart + the treemacs right-click CProject submenu (New C Module / New C++ Class on C/C++ projects) | config.el + cc-yasnippet.el + cc-auto-insert.el + cc-treemacs.el |
 | compile_commands.json, compile-command defaults, ~C-c m~ | lang/cmake (not here) |
 | status/staging/commits | tools/magit (not here) |

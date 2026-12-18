@@ -11,10 +11,12 @@
 ;;   (cc today; go, rust, ... later) is a sibling modules/lang/<lang>/ and:
 ;;   1. calls (eeq/load-module 'eglot-lsp) first in its config.el, then
 ;;      registers its server in `eglot-server-programs' there;
-;;   2. defines eeq/<server>-start in user-defined.el, which calls
+;;   2. defines the start function (generic: user-defined.el; cc:
+;;      cc-eglot.el, prefix cc-), which calls
 ;;      `eeq/eglot-ensure-with-server' (warns once when the server is
 ;;      missing, never blocks other languages);
-;;   3. hooks that start function into its modes in user-keybind.el;
+;;   3. hooks that start function into its modes (generic: user-keybind.el;
+;;      cc: bottom of cc-eglot.el);
 ;;   4. optionally mounts language-specific keys into the shared
 ;;      `eeq/eglot-keymap' (C-c L: act) or `eeq/eglot-view-keymap'
 ;;      (C-c l: view), and claims its own C-c <letter> prefix if it

@@ -29,11 +29,16 @@ factory default / brief description.
 | ~eeq/eglot-view-keymap~ (~C-c l~) | shared "view code" prefix; cc mounts ~.~ (header/source switch) here |
 | ~C-c L~ / ~C-c l~ / ~M-9~ keys | all live in config.el and are global; language modules never rebind them |
 
-* 2.0.0 Adding a language module (cc is the reference implementation)
+* 2.0.0 Adding a language module (cc's LSP part is the reference implementation)
 
-1. Create ~modules/lang/<lang>/~ with the standard four files
-   (~config.el~, ~estart.el~, ~user-defined.el~, ~user-keybind.el~;
-   copy them from ~modules/lang/cc/~).
+1. Create ~modules/lang/<lang>/~.  The generic layout is the four files
+   (~config.el~, ~estart.el~, ~user-defined.el~, ~user-keybind.el~);
+   cc currently splits its custom code by integration:
+   ~cc-eglot.el~, ~cc-yasnippet.el~, ~cc-auto-insert.el~,
+   ~cc-treemacs.el~; mode hooks live at the bottom of the implementing
+   files, and ~ekeybind.el~ holds key bindings.  Its custom functions use
+   the ~cc-~ prefix.  In either layout, load function definitions (and
+   their hooks) before bindings.
 2. ~config.el~: first line ~(eeq/load-module 'eglot-lsp)~, then register the
    server:
 
@@ -42,7 +47,7 @@ factory default / brief description.
      (add-to-list 'eglot-server-programs
                   '((go-mode go-ts-mode) . ("gopls"))))
    #+END_SRC
-3. ~user-defined.el~: define the hook body:
+3. ~user-defined.el~ (cc: ~cc-eglot.el~): define the hook body:
 
    #+BEGIN_SRC emacs-lisp
    (defun eeq/gopls-start ()
@@ -50,7 +55,7 @@ factory default / brief description.
      (eeq/eglot-ensure-with-server
       "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
    #+END_SRC
-4. ~user-keybind.el~: hook it into every registered major mode, covering
+4. ~user-keybind.el~ (cc: bottom of ~cc-eglot.el~): hook it into every registered major mode, covering
    the tree-sitter variant when it exists:
 
    #+BEGIN_SRC emacs-lisp

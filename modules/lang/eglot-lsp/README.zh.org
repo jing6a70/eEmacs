@@ -28,8 +28,10 @@ English version: [[file:README.org][README.org]].
 
 * 2.0.0 新增一个语言模块(cc 是参考实现)
 
-1. 建 ~modules/lang/<lang>/~ 四件套(~config.el~、~estart.el~、~user-defined.el~、
-   ~user-keybind.el~), 直接从 ~modules/lang/cc/~ 复制改.
+1. 建 ~modules/lang/<lang>/~. 通用布局是四件套(~config.el~、~estart.el~、~user-defined.el~、
+   ~user-keybind.el~); cc 现在按插件拆分为 ~cc-eglot.el~、~cc-yasnippet.el~、
+   ~cc-auto-insert.el~、~cc-treemacs.el~, mode hooks 写在各实现文件底部, ~ekeybind.el~ 只放键位.
+   函数统一 =cc-= 前缀; 两种布局都要求先加载函数定义(及其 hook), 再挂键位.
 2. ~config.el~: 第一行 ~(eeq/load-module 'eglot-lsp)~, 然后登记 server:
 
    #+BEGIN_SRC emacs-lisp
@@ -37,7 +39,7 @@ English version: [[file:README.org][README.org]].
      (add-to-list 'eglot-server-programs
                   '((go-mode go-ts-mode) . ("gopls"))))
    #+END_SRC
-3. ~user-defined.el~: 写启动函数, 调用本模块的入口:
+3. ~user-defined.el~(cc: ~cc-eglot.el~): 写启动函数, 调用本模块的入口:
 
    #+BEGIN_SRC emacs-lisp
    (defun eeq/gopls-start ()
@@ -45,7 +47,7 @@ English version: [[file:README.org][README.org]].
      (eeq/eglot-ensure-with-server
       "gopls" "Install: go install golang.org/x/tools/gopls@latest"))
    #+END_SRC
-4. ~user-keybind.el~: 挂进所有登记过的 major mode, 有 tree-sitter 变体就一并覆盖:
+4. ~user-keybind.el~(cc: ~cc-eglot.el~ 底部): 挂进所有登记过的 major mode, 有 tree-sitter 变体就一并覆盖:
 
    #+BEGIN_SRC emacs-lisp
    (add-hook 'go-mode-hook #'eeq/gopls-start)

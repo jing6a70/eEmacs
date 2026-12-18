@@ -4,7 +4,8 @@ English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/lang/cc/config.el~ —— 依赖 lang/eglot-lsp(eglot 通用层), 本模块只管 C 家族的 clangd 与头/源切换.
 切换是"两个现成机制 + 一个薄调度器": eglot 走 clangd 的 switchSourceHeader, 回退用内置 ~ff-get-other-file~(通过 ~cc-search-directories~ 在本模块调优).
-它是未来语言模块(lang/go、lang/rust ...)的**参考实现**: 复制四件套换 server 即可.
+自定义代码按插件拆分: cc-eglot.el(clangd 启动 + 头/源切换)、cc-yasnippet.el(片段分发)、cc-auto-insert.el(新建文件骨架动作)、cc-treemacs.el(CProject 菜单 + 文件对创建); mode hooks 写在各实现文件底部, ekeybind.el 只放快捷键. 所有自定义函数统一 cc- 前缀.
+它是未来语言模块(lang/go、lang/rust ...)的**参考实现**: 复制 LSP 相关部分换 server 即可.
 git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 深入用法见 docs/eglot.md.
 第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
@@ -14,7 +15,7 @@ git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 | 来源             | 怎么打开                         |
 |------------------+----------------------------------|
 | 选项面板(clangd) | ~M-x customize-group RET clangd~ |
-| 函数文档         | ~C-h f eeq/eglot-switch-header~  |
+| 函数文档         | ~C-h f cc-eglot-switch-header~  |
 | 变量文档         | ~C-h v eglot-server-programs~    |
 | 源码(clangd)     | ~M-x find-library RET clangd~    |
 
@@ -23,8 +24,8 @@ git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 | 内容                                                    | 住在哪                            |
 |---------------------------------------------------------+-----------------------------------|
 | clangd 登记, ~--background-index~                       | config.el                         |
-| ~eeq/clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | user-defined.el / user-keybind.el |
-| 头/源切换: ~F4~、~C-c l .~                              | user-defined.el / user-keybind.el |
-| 新文件骨架 + F4 创建缺失配对 + treemacs 右键 CProject(工程为 C/C++ 时给 New C Module / New C++ Class) | config.el + user-defined.el |
+| ~cc-clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | cc-eglot.el                       |
+| 头/源切换: ~F4~、~C-c l .~                              | cc-eglot.el / ekeybind.el        |
+| 新文件骨架 + F4 创建缺失配对 + treemacs 右键 CProject(工程为 C/C++ 时给 New C Module / New C++ Class) | config.el + cc-yasnippet.el + cc-auto-insert.el + cc-treemacs.el |
 | compile_commands.json、compile-command 默认值、~C-c m~  | lang/cmake(不在本模块)            |
 | 状态/暂存/提交                                          | tools/magit(不在本模块)           |
