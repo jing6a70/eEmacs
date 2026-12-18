@@ -1,0 +1,120 @@
+#+TITLE: Emacs CMake 工作流(编译 · 测试 · compile_commands)
+
+> 前置: [[file:09_project.org][09_project]](工程)、[[file:11_lsp.org][11_lsp]](LSP, clangd 侧背景).
+> 配置来源: ~modules/lang/cmake/config.el~ 及同目录 user-defined / user-keybind.
+> 它自己挂 C 家族 mode 的 hook, 非 CMake 工程自动空转 —— cc / 未来 go 等语言模块完全不知道它存在.
+> 函数级逐个解析见 [[file:15_langfn.org][15_langfn]], 本章只讲用法与工作流.
+
+* 1.0.0 三层关系
+
+| 层 | 负责 | 文档 |
+|---+---+---|
+| git | 提交 / 分支 / diff | [[file:10_git.org][10_git]](magit) |
+| **cmake** | **构建 / 测试 / 编译数据库** | **本章** |
+| clangd | 补全 / 跳转 / 诊断(吃数据库的 flags) | [[file:11_lsp.org][11_lsp]] |
+
+三层之间的唯一"接口"是文件系统: cmake 写出 =compile_commands.json=,
+clangd 通过工程根的软链接读到它. git 只管版本, 互不纠缠.
+
+* 2.0.0 第一次打开一个新 clone 的 CMake 工程
+
+什么都不用按, 打开任意 =.c= 文件时 hook 自动做三件事:
+
+| 自动行为 | 说明 |
+|---+---|
+| ~compile-command~ 默认成 cmake | ~M-x compile~ 回车即"configure + build"一条龙 |
+| kit 目录里已有数据库 → 软链到工程根 | clangd 立刻拿到 flags, 软链是相对路径, 仓库搬走不断 |
+| 哪里都没有数据库 → **警告一次**(每个工程只弹一次) | 提示按 ~C-c m c~ 一键生成 |
+
+按一次 ~C-c m c~: 在 ~*compilation*~ 缓冲里跑 cmake configure(输出全程可见,
+有错 ~M-g n~ 跳转), 成功后自动软链 + 该工程下所有 clangd 会话自动重连.
+到此初始化完成, 之后不再需要任何手动步骤.
+
+* 3.0.0 日常三键 + 免按键路径
+
+| 键 | 命令 | 实际执行 |
+|---+---+---|
+| ~C-c m c~ | eeq/cmake-configure | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | eeq/cmake-build | ~cmake --build <kit>~; kit 未配置过则自动先 configure |
+| ~C-c m t~ | eeq/cmake-test | ~ctest --test-dir <kit> --output-on-failure~; 需要时先 configure + build |
+
+免按键: ~M-x compile~ / ~M-x recompile~ / ~C-x p c~ 在 CMake 工程里默认就是
+~C-c m b~ 的命令行. 编译错误用内置 ~M-g n~ / ~M-g p~ 逐条跳转.
+which-key 已全局开启: 按下 ~C-c m~ 半屏自动列出三个后续键, 不用背.
+
+* 4.0.0 构建目录: Qt 式带外 kit
+
+构建树放在**工程上一级**, 命名 =build-<工程名>-<指令集>=:
+
+#+BEGIN_EXAMPLE
+~/src/foo/                    工程(永远干净, build 不进 git)
+~/src/build-foo-x86/          宿主 kit
+~/src/build-foo-riscv/        交叉 kit(由 .dir-locals.el 选定)
+#+END_EXAMPLE
+
+同一份检出可为 x86 / arm / riscv 各开一棵树, 互不污染 —— 和 Qt Creator 的
+带外构建同款. 解析优先级(先命中先赢):
+
+| 顺序 | 规则 |
+|---+---|
+| 0 | 显式 ~eeq/cmake-arch~ 一锤定音(见 5.0.0), 存在与否都用它 |
+| 1 | 父目录中**精确匹配当前 arch** 的 kit |
+| 2 | 父目录中**唯一**的 =build-<工程名>-*=; 两个以上视为歧义, 跳过 |
+| 3 | 旧式工程内目录(build/ 等): 老工程原地继续构建, 直到它被清掉 |
+| 4 | 都没有 → arch 命名的默认值, 首次 configure 时创建 |
+
+指令集标签默认从宿主推导: x86_64 → ~x86~, aarch64/arm → ~arm~,
+riscv* → ~riscv~.
+
+* 5.0.0 交叉编译: 一个 .dir-locals.el 全搞定
+
+工程根放(两个变量都已登记 safe, 无任何确认弹窗):
+
+#+BEGIN_SRC emacs-lisp
+((nil . ((eeq/cmake-arch . "riscv")
+         (eeq/cmake-configure-args
+          . ("-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake")))))
+#+END_SRC
+
+之后这个工程里的 ~C-c m c/b/t~ 全部落到 =build-<工程名>-riscv=, configure
+带上工具链旗标(~configure-args~ 原样拼接, ~ 与 $HOME 会展开). 宿主工程的
+kit 不受影响 —— 各管各的.
+
+* 6.0.0 compile_commands.json: 为什么有个软链
+
+clangd 找数据库的三条路(实测 clangd 23): ①工程根的 json 本体/软链;
+②沿源文件向上爬父目录; ③探测名为 =build/= 的**子目录**.
+
+本配置的 kit 在工程**外**且不叫 =build/=, ③够不着 —— 所以①的软链是**主通路**:
+模块在打开 C 文件时自动把 ~<kit>/compile_commands.json~ 以**相对路径**软链到
+工程根(悬空旧链先清理, 从不覆盖已有文件). 旧式工程内 =build/= 则③也能找到,
+软链属双保险; 对 ccls / 旧版 clangd 等只认根目录的工具, 软链一直是必需品.
+
+**何时需要重按 ~C-c m c~**: 改了 CMakeLists.txt(加文件/加目标/改编译选项)
+或动了工程结构之后. cmake 原地重配置 → 新数据库落盘 → 软链自动指向新内容
+→ clangd 自动重连吃新 flags. 模块不追踪数据库新鲜度(那要递归比对 CMakeLists
+mtime, hook 里太重), 所以约定俗成: **magit 里改完, ~C-c m c~ 一下**.
+
+* 7.0.0 CMakeLists.txt 本身
+
+打开即入 cmake-mode(MELPA, 语法高亮 / 缩进), 且 ~M-x compile~ 同样默认成
+cmake 命令行 —— 在 CMakeLists.txt 里也能直接 ~C-c m b~ 验证改动.
+
+* 8.0.0 常见问题
+
+| 场景 | 会发生什么 / 怎么办 |
+|---+---|
+| 新 clone, 什么都没有 | 警告一次 → ~C-c m c~ → 全自动(软链 + 重连) |
+| kit 目录被我删了 | 根部软链悬空; 下次打开文件自动清掉它并重新警告一次 |
+| 想换回工程内 build/ | 手动建工程内 ~build/~ 并 configure 一次, 规则 3 会认领它 |
+| 想改 kit 目录名候选 | 旧式工程内候选是 ~eeq/cmake--build-dir-names~(defconst); Qt 式名字由 ~eeq/cmake-arch~ 决定 |
+| 为什么打开文件不自动 configure | hook 里起进程太重且可能要人盯着; 警告指路一次键完成, 是刻意的取舍 |
+| ctest 怎么加 | tests/ 子目录 + ~add_test~; ~C-c m t~ 自动接手(见 ~/Desktop/testcproject 历史版本) |
+
+* 9.0.0 参见
+
+- [[file:15_langfn.org][15_langfn]]: 本章每个函数的机制级解析
+- [[file:11_lsp.org][11_lsp]]: clangd 侧怎么消费数据库
+- 模块 README: modules/lang/cmake/README.zh.org(配置项表: arch / configure-args / 旧式候选)
+- ~C-h f eeq/cmake-build~ 等函数文档
+- cmake 手册: ~M-x info RET m cmake-manual~(需 cmake-docs 包)

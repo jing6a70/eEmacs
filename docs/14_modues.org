@@ -194,5 +194,6 @@ cc 模块依赖 eglot-lsp 模块(用到 =eeq/eglot-ensure-with-server=), 在 con
 
 - [[file:00_ebuffer.org][00_ebuffer]] ~ [[file:13_eterm.org][13_eterm]]: 使用教程(按难度递增)
 - [[file:15_langfn.org][15_langfn]]: lang 三模块全部自定义函数逐个解析(职责/实现/键位)
+- [[file:16_cmake.org][16_cmake]]: git+cmake 构建工作流日常使用(三键 / kit / 交叉编译)
 - [[file:ops.org][ops.org]]: magit 操作手册
 - [[file:gcommit.org][gcommit.org]]: 提交信息规范

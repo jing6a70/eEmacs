@@ -34,6 +34,8 @@
 
 ** 3.1.0 compile_commands.json 从哪来(git + cmake 工作流)
 
+(完整构建工作流见 [[file:16_cmake.org][16_cmake]], 本节只讲与 clangd 的接口.)
+
 clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、向上父目录链、**build/ 子目录自动探测**(实测 clangd 23 生效).
 本配置的构建树是 Qt 式带外目录(工程上一级 =build-<工程名>-<arch>=, 详见 modules/lang/cmake/README), 探测够不着它 —— **根部软链是主通路**; 旧式工程内 =build/= 则属双保险.
 =lang/cmake= 模块负责搭桥(与 lsp/cc 同级, 但管构建不管 server), 语言模块完全不用管:
