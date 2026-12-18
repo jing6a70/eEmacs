@@ -3,6 +3,7 @@
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
 Assembly module: ~modules/config/edit/config.el~.  Editing behavior and C style.
+Full three-way style alignment story: docs/17_codestyle.org.
 
 * 0.0.0 Documentation access
 
@@ -18,7 +19,9 @@ Assembly module: ~modules/config/edit/config.el~.  Editing behavior and C style.
 File hygiene (no backups, final newline, UTF-8, trash-can deletes),
 editing conveniences (paired parens, overwrite-on-type, dired two-pane
 moves, repeat-mode) and persistence (recentf, savehist, save-place).
-C-family code uses the Stroustrup style with 4-column space indentation.
+C-family code uses the Stroustrup style with 4-column space indentation
+and one-level case labels; the style authority for a project is its
+root ~.clang-format~ -- this module is only the keystroke-time mirror.
 
 * 2.0.0 Configuration reference
 
@@ -40,6 +43,9 @@ C-family code uses the Stroustrup style with 4-column space indentation.
 (setq-default indent-tabs-mode nil)
 (setq-default tab-width 4)
 (setq c-basic-offset 4)
+;; One-level case labels, mirroring .clang-format's IndentCaseLabels: true.
+(add-hook 'c-mode-common-hook
+          (lambda () (c-set-offset 'case-label '+)))
 (put 'downcase-region 'disabled nil)
 #+END_SRC
 
@@ -55,6 +61,7 @@ C-family code uses the Stroustrup style with 4-column space indentation.
 | ~save-place-mode~           | on             | off     | restore cursor position per file   |
 | ~repeat-mode~               | on (28.1+)     | off     | repeat commands without the prefix |
 | ~c-default-style~           | ="stroustrup"= | =nil=   | Stroustrup (C++) style for C       |
+| ~case-label~ (offset)       | =+=            | =0=     | one-level case labels              |
 | ~indent-tabs-mode~          | =nil=          | =t=     | spaces, not tabs                   |
 | ~tab-width~                 | =4=            | =8=     | 4-column indentation               |
 | ~c-basic-offset~            | =4=            | =4=     | C/C++ indent step                  |

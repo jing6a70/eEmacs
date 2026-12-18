@@ -1,0 +1,110 @@
+#+TITLE: Emacs 代码风格(C 家族 · 三方同调)
+
+> 前置: [[file:03_edit.org][03_edit]](编辑行为, §6 是本章入口)、[[file:11_lsp.org][11_lsp]](eglot/clangd 通道)、[[file:16_cmake.org][16_cmake]](工程构建层).
+> 配置来源: 工程根 ~.clang-format~(权威) + ~modules/config/edit/config.el~(键入期镜像) + ~snippets/c-mode/~(模板底稿).
+> 本章回答三个问题: 谁在什么时候排版、改风格动哪个文件、以及 2026-12-18 "回车变两格"悬案的完整链条.
+
+* 1.0.0 谁在什么时候排版
+
+两台引擎, 两个时刻, 缺一不可:
+
+| 时刻 | 引擎 | 读哪份配置 |
+|---+---+---|
+| 每一次按键(电缩进, 同步) | cc-mode | ~modules/config/edit/config.el~ |
+| 敲 =;= / 回车触发的实时格式化; ~C-c L f~ 整刷 | clangd → 内嵌 clang-format | 工程根 ~.clang-format~ |
+
+LSP 是异步的, 跟不上每次按键; 打字瞬间的缩进永远归 cc-mode 管.
+两台引擎对不齐 = 文本"跳舞": cc-mode 先缩 4, 几百毫秒后 clangd 又改成 2.
+snippet 是第三份底稿(展开瞬间插入文本), 随即被上两台接管.
+
+三方同调 = 感觉不到任何一方的存在; 不同调 = 悬案(见 §6).
+
+* 2.0.0 权威: 工程根 .clang-format
+
+C 工程风格的单一来源是工程根目录的 ~.clang-format~, 随工程进 git,
+不属于 Emacs 配置(以 testcproject 为例):
+
+#+BEGIN_SRC yaml
+BasedOnStyle:      LLVM        # 风格基底(内置 7 个, LLVM 最中性)
+IndentWidth:       4           # 缩进列宽
+TabWidth:          4           # TAB 宽
+UseTab:            Never       # 全空格
+BreakBeforeBraces: Stroustrup  # 函数/类型定义独占行, 控制流贴行
+IndentCaseLabels:  true        # case 相对 switch 缩进一级
+ColumnLimit:       0           # 不自动折行
+#+END_SRC
+
+为什么是它说了算: eglot 只转发格式化请求, clangd 只决定"何时",
+真正排版的是 clangd 内嵌的 clang-format 库, 它读这份文件 —— 所以换
+lsp-mode、上 VSCode、命令行 =clang-format=, 同一份文件照样生效.
+clang-format 内置 7 个基底(LLVM / GNU / Google / Chromium /
+Microsoft / Mozilla / WebKit)加特殊值 InheritsParentConfig;
+当前 7 行显式覆盖决定了实际风格, 基底只贡献无害残留.
+
+* 3.0.0 镜像: config/edit 的 C 段
+
+cc-mode 的键入期设置必须跟着权威同调, 对照表:
+
+| .clang-format | config/edit 与 snippet |
+|---+---|
+| ~IndentWidth: 4~ | ~c-basic-offset 4~(stroustrup 样式自带此值, 全局 setq 冗余留作保险) |
+| ~TabWidth: 4~ | ~tab-width 4~ |
+| ~UseTab: Never~ | ~indent-tabs-mode nil~ |
+| ~BreakBeforeBraces: Stroustrup~ | ~c-default-style "stroustrup"~ + fn/mainvoid/struct/enum/switch snippet |
+| ~IndentCaseLabels: true~ | ~case-label '+'~ hook(c-mode-common-hook) |
+
+删掉镜像的后果: 打字瞬间退回 Emacs 默认 gnu 风格(2 空格 + TAB),
+clangd 回来又一巴掌, 全天跳舞; 且无 ~.git~ 的散装 C 文件根本没有
+clangd 可依赖, 直接裸奔. ~indent-tabs-mode~ / ~tab-width~ 是
+setq-default 的全局文件卫生, 不只管 C, 不属于"C 风格"可删范围.
+
+* 4.0.0 改风格的标准流程
+
+#+BEGIN_EXAMPLE
+1. 改工程根 .clang-format(权威)
+2. 同调镜像: config/edit 对应项 + 受影响 snippet
+3. 存量刷: 打开文件 C-c L f(eglot-format-buffer)
+4. 验证: clang-format --style=file 试样比对
+#+END_EXAMPLE
+
+* 5.0.0 验证与批量
+
+| 命令 | 用途 |
+|---+---|
+| ~clang-format --style=file t.c~ | 单文件试排(文件必须放工程内才能找到 .clang-format) |
+| ~clang-format --style=file --dump-config t.c~ | 看全量 181 项最终生效值 |
+| ~find . -name "*.c" -exec clang-format -i {} +~ | 整仓刷(动手前保证 git 干净) |
+
+加参数的原则: 遇到具体不爽再查 ~--dump-config~ 加一行, 不做预防性配置.
+
+* 6.0.0 悬案存档: 回车变两格(2026-12-18)
+
+现象: 在 ~struct Point p = {1, 2};~ 后回车, 缩进变 2 格, 时好时坏.
+
+完整链条(用 ~after-change-functions~ 抓到的现行):
+1. clangd 连接后, eglot 提供"实时格式化"(敲 =;= / 回车触发);
+2. 工程没有 ~.clang-format~, clangd 退回 LLVM 默认风格 —— 2 空格;
+3. cc-mode 电缩进先给 4, clangd 异步又改 2, 文本跳舞;
+4. Emacs 31 的 ~statement~ 偏移为 0(对齐上一条语句), 错一行即级联错一片.
+
+时好时坏 = 竞态: RET 落在 clangd 连接完成前后有别.
+修复 = ~.clang-format~ 落地, 三方同调, 不再复现.
+
+同日姊妹悬案: switch 的 case 平齐还是缩进一级?
+snippet 写的是缩进一级, 两台引擎默认都是平齐 —— 统一到 snippet 一方:
+~IndentCaseLabels: true~ + config/edit 的 ~case-label '+'~ hook.
+
+* 7.0.0 其他语言
+
+~C-c L f~ 走 LSP 标准请求, 对所有语言通用; 风格源各归各:
+
+| 语言 | server | 风格来源 |
+|---+---+---|
+| Go | gopls | gofmt, 官方哲学: 唯一, 不可配置 |
+| Java | jdtls | Eclipse formatter 设置 |
+| Python | pylsp / pyright | black / ruff → pyproject.toml |
+| Rust | rust-analyzer | rustfmt → rustfmt.toml |
+
+Java 专属提醒: ~java-mode~ 也是 cc-mode, ~c-default-style~ 设成字符串会连它
+一起覆盖; 将来真写 Java 时改回 alist:
+~(setq c-default-style '((java-mode . "java") (awk-mode . "awk") (other . "stroustrup")))~.

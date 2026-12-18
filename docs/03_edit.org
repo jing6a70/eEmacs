@@ -98,6 +98,10 @@ u u u u     → 不用再按 C-x, 直接按 u 连续撤销
 - ~c-default-style "stroustrup"~ — C/C++ 用 Stroustrup(C++ 之父)风格
 - ~indent-tabs-mode nil~ — 缩进用空格不用 tab
 - ~tab-width 4~ / ~c-basic-offset 4~ — 缩进 4 列
+- ~case-label '+'~ — switch 的 case 相对 switch 再缩进一级
+
+工程风格的权威是工程根目录 ~.clang-format~, 以上只是键入期镜像;
+三方同调的完整架构见 [[file:17_codestyle.org][17_codestyle]].
 
 * 7.0.0 参见
 

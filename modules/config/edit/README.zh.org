@@ -3,6 +3,7 @@
 English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/config/edit/config.el~ —— 编辑行为与 C 风格.
+C 风格三方同调的完整架构: docs/17_codestyle.org.
 
 * 0.0.0 文档查阅
 
@@ -17,7 +18,8 @@ English version: [[file:README.org][README.org]].
 
 文件卫生(不备份、末尾换行、UTF-8、删除进回收站)、编辑便利(括号配对、选区即覆盖、
 dired 双窗直拷、repeat-mode)和持久化(recentf / savehist / save-place).
-C 家族用 Stroustrup(C++ 之父)风格, 4 列空格缩进.
+C 家族用 Stroustrup(C++ 之父)风格, 4 列空格缩进, case 相对 switch 再缩一级;
+工程风格的权威是工程根目录 ~.clang-format~, 本模块只是键入期镜像.
 
 * 2.0.0 配置详解
 
@@ -43,6 +45,9 @@ C 家族用 Stroustrup(C++ 之父)风格, 4 列空格缩进.
 (setq-default indent-tabs-mode nil)
 (setq-default tab-width 4)
 (setq c-basic-offset 4)
+;; case 相对 switch 缩进一级, 对齐工程 .clang-format 的 IndentCaseLabels: true.
+(add-hook 'c-mode-common-hook
+          (lambda () (c-set-offset 'case-label '+)))
 (put 'downcase-region 'disabled nil)
 #+END_SRC
 
@@ -58,6 +63,7 @@ C 家族用 Stroustrup(C++ 之父)风格, 4 列空格缩进.
 | ~save-place-mode~           | 开             | 关       | 恢复光标位置           |
 | ~repeat-mode~               | 开(28.1+)      | 关       | 重复命令免前缀键       |
 | ~c-default-style~           | ="stroustrup"= | =nil=    | C 用 Stroustrup 风格   |
+| ~case-label~ (偏移)         | =+=            | =0=      | case 缩进一级          |
 | ~indent-tabs-mode~          | =nil=          | =t=      | 空格, 不用 tab         |
 | ~tab-width~                 | =4=            | =8=      | 缩进 4 列              |
 | ~c-basic-offset~            | =4=            | =4=      | C/C++ 缩进步长         |
