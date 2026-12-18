@@ -49,8 +49,8 @@
     (display     . (dashboard treemacs))
     (tools       . (magit dape eat))
     (lang        . (lsp cc)))
-  "启用模块清单: (分类 . 模块名列表), 对应 modules/<分类>/<模块>/.
-类间与类内均按出现顺序加载; config 先于 lang(键位与补全后端的挂载有依赖).")
+  "Module manifest: (category . (module ...)), maps to modules/<category>/<module>/.
+Loaded in order; config must precede lang (key and capf wiring depends on it).")
 
 (defun eeq/module-category (module)
   "Return the category of MODULE per `eeq/module-manifest', or signal."

@@ -1,21 +1,10 @@
-;;; config.el --- Frame, windows and display behavior -*- lexical-binding: t; -*-
+;;; config.el --- view: frame, windows and display behavior -*- lexical-binding: t; -*-
 ;; /modules/config/view/config.el
 ;;
 ;; SYNOPSIS
-;;   Second entry of the config category in eeq/module-manifest.
-;;
-;; DESCRIPTION
-;;   Pure display behavior: no splash screen, no bell, bar cursor,
-;;   near-edge scrolling, line numbers, column and current-function in
-;;   the mode line, window undo (winner) and Shift-arrow switching,
-;;   dialog boxes off, and auto-reverting of externally changed files.
-;;   The minibuffer completion UI is NOT configured here -- that is
-;;   modules/completion/vertico/config.el (fido stays off; the two
-;;   fight over the same minibuffer).
-;;
-;; NOTES
-;;   menu-bar / tool-bar / scroll-bar and the font are handled even
-;;   earlier, in early-init.el, before the first frame exists.
+;;   Registered in eeq/module-manifest under (config . (... view ...)).
+;;   Display options here; custom functions in user-defined.el,
+;;   key bindings in user-keybind.el, both loaded via estart.el.
 
 ;;; Code:
 
@@ -53,13 +42,8 @@
 (when (version<= "29.1" emacs-version)
   (pixel-scroll-precision-mode 1))
 
-;; F2 打开 init.el(个人便利键; 各模块的键位就近写在各自 config.el 里)
-(defun eeq/open-init-file ()
-  "Open the init file."
-  (interactive)
-  (find-file (expand-file-name "init.el" user-emacs-directory)))
-
-(global-set-key (kbd "<f2>") #'eeq/open-init-file)
+(load (expand-file-name "estart.el"
+                        (file-name-directory load-file-name)))
 
 (provide 'config-view)
 ;;; config.el ends here

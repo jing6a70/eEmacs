@@ -50,6 +50,7 @@ emacs
 ## 文档
 
 - 功能概览：[ops.md](ops.md)
+- 模块架构：[docs/architecture.org](docs/architecture.org)
 - 提交信息规范：[docs/gcommit.org](docs/gcommit.org)
 - magit 配置与命令：[modules/tools/magit/README.zh.org](modules/tools/magit/README.zh.org)
 - magit 操作手册：[docs/ops.org](docs/ops.org)

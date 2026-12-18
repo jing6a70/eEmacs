@@ -68,6 +68,8 @@
   :after (embark consult)
   :hook (embark-collect-mode . consult-preview-at-point-mode))
 
+;; Global completion behavior: ignore case for file/buffer/other completion.
+;; Not inside any use-package because it applies to the completion system as a whole.
 (setq read-file-name-completion-ignore-case t
       read-buffer-completion-ignore-case t
       completion-ignore-case t)

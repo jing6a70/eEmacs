@@ -1,0 +1,196 @@
+#+TITLE: 模块架构说明
+
+> 本文介绍本配置的模块文件组织方式: config.el / estart.el / user-defined.el / user-keybind.el
+> 四文件各司其职, 以及 init.el 的清单加载机制.
+
+* 1.0.0 目录结构
+
+每个模块是一个目录, 按分类放在 ~modules/~ 下:
+
+#+BEGIN_EXAMPLE
+~/.emacs.d/
+├── init.el                    # 入口: 清单 + 加载器
+├── early-init.el              # 最早执行: 关 UI / 字体 / GC
+└── modules/
+    ├── config/                # 内置功能调优(elpa/view/edit/suppress/compat/theme/keybindings)
+    ├── completion/            # vertico / corfu / yasnippet
+    ├── editor/                # undo-tree / hungry-delete / multi-edit
+    ├── display/               # dashboard / treemacs
+    ├── tools/                 # magit / dape / eat
+    └── lang/                 # lsp / cc
+#+END_EXAMPLE
+
+* 2.0.0 模块内部文件分工
+
+每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
+
+#+BEGIN_EXAMPLE
+modules/<分类>/<模块>/
+├── config.el        ← use-package 包声明 + setq 配置
+├── estart.el        ← 入口, 加载下面两个文件
+├── user-defined.el  ← 自定义函数 (defun)
+├── user-keybind.el  ← 键位绑定 + hooks (引用自定义函数)
+├── README.org       ← 英文参考
+└── README.zh.org    ← 中文笔记
+#+END_EXAMPLE
+
+** 2.1.0 config.el — 包装配
+
+只写两样东西:
+1. =use-package= 声明(:ensure t / :bind / :custom / :config)
+2. 简单的 =setq= 配置
+
+#+BEGIN_SRC emacs-lisp
+;; 示例: modules/editor/undo-tree/config.el
+(use-package undo-tree
+  :ensure t
+  :init (global-undo-tree-mode 1)
+  :custom
+  (undo-tree-auto-save-history nil))
+
+;; 有自定义函数的模块, 末尾加一行:
+(load (expand-file-name "estart.el"
+                        (file-name-directory load-file-name)))
+#+END_SRC
+
+** 2.2.0 estart.el — 模块入口
+
+纯胶水文件, 只做一件事: 按序加载下面两个文件.
+
+#+BEGIN_SRC emacs-lisp
+;; 固定模板, 每个有自定义函数的模块都一样
+(load (expand-file-name "user-defined.el"
+                        (file-name-directory load-file-name)))
+(load (expand-file-name "user-keybind.el"
+                        (file-name-directory load-file-name)))
+#+END_SRC
+
+先加载函数(让符号有定义), 再加载绑定(绑定时函数已存在).
+
+** 2.3.0 user-defined.el — 自定义函数
+
+所有 =defun= / =defconst= / =defvar= 集中在这里, 命名前缀 =eeq/=.
+
+#+BEGIN_SRC emacs-lisp
+;; 示例: modules/editor/multi-edit/user-defined.el
+(defun eeq/occur-edit-symbol ()
+  "List all occurrences of the symbol at point and edit them in place."
+  (interactive)
+  ...)
+#+END_SRC
+
+** 2.4.0 user-keybind.el — 自定义函数的绑定
+
+**只放引用 user-defined.el 中自定义函数的绑定**, 不放原生插件的键位.
+
+原生插件的键位绑定有两类, 都留在 config.el:
+
+1. ~use-package :bind~ — 包自己的快捷键(如 magit 的 ~C-x g~, yasnippet 的 ~C-c y~)
+2. ~keymap-set~ / ~global-set-key~ — 手动给包命令绑的键(如 iedit 的 ~C-c s~)
+
+#+BEGIN_SRC emacs-lisp
+;; ✅ user-keybind.el: 只放自定义函数的绑定
+(keymap-set global-map "C-c e" #'eeq/occur-edit-symbol)
+
+;; ❌ user-keybind.el 不放包命令的绑定(这行属于 config.el)
+(keymap-set global-map "C-c s" #'iedit-mode)
+#+END_SRC
+
+**判别规则**: 绑定的目标是 =eeq/= 开头的自定义函数 → user-keybind.el;
+绑定的目标是包自带的命令 → config.el(或在 use-package 的 =:bind= 里).
+
+** hooks 同理**: 挂自定义函数的 =add-hook= 放 user-keybind.el;
+挂包自带函数的 hook 放 config.el 的 =:config= 里.
+
+#+BEGIN_SRC emacs-lisp
+;; 示例: modules/lang/cc/user-keybind.el
+(add-hook 'c-mode-hook #'eeq/clangd-start)  ;; ← 自定义函数 → 这里
+(with-eval-after-load 'cc-mode
+  (dolist (map '(c-mode-map c++-mode-map objc-mode-map))
+    (keymap-set (symbol-value map) "<f4>" #'eeq/eglot-switch-header)))
+#+END_SRC
+
+** 2.5.0 加载链
+
+#+BEGIN_EXAMPLE
+init.el (eeq/module-manifest)
+  → config.el (use-package + setq)
+      → estart.el
+          → user-defined.el  (函数先定义)
+          → user-keybind.el  (绑定后挂上)
+#+END_EXAMPLE
+
+* 3.0.0 哪些模块有四文件, 哪些只有 config.el
+
+| 模块 | config.el | estart.el | user-defined.el | user-keybind.el | 说明 |
+|---|---|---|---|---|---|
+| vertico | ✅ | — | — | — | 纯 use-package + setq |
+| corfu | ✅ | ✅ | ✅(1 fn) | ✅(3 hooks) | eeq/corfu-add-backends |
+| yasnippet | ✅ | — | — | — | 纯 use-package |
+| undo-tree | ✅ | — | — | — | 纯 use-package |
+| hungry-delete | ✅ | — | — | — | 纯 use-package |
+| multi-edit | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | eeq/occur-edit-symbol |
+| dashboard | ✅ | — | — | — | 纯 use-package |
+| treemacs | ✅ | ✅ | ✅(4 fn) | ✅(1 hook) | :bind 在 config.el(延迟加载) |
+| magit | ✅ | — | — | — | 纯 use-package |
+| dape | ✅ | ✅ | ✅(1 fn) | ✅(21 keys) | C-c d 前缀全表 |
+| eat | ✅ | — | — | — | 纯 use-package |
+| lsp | ✅ | ✅ | ✅(2 fn) | ✅(空) | 函数给 cc 模块调用 |
+| cc | ✅ | ✅ | ✅(4 fn) | ✅(hooks+keys) | clangd + F4 |
+| config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
+| config/elpa 等 | ✅ | — | — | — | 纯 setq |
+
+**规律**: 有 =defun eeq/= 的模块就有 estart.el; 没有 =defun= 的模块只有 config.el.
+
+* 4.0.0 init.el 的清单加载
+
+#+BEGIN_SRC emacs-lisp
+(defconst eeq/module-manifest
+  '((config      . (elpa view edit suppress compat
+                    theme-dracula))    ; ← 当前生效主题
+    (completion  . (vertico corfu yasnippet))
+    (editor      . (undo-tree hungry-delete multi-edit))
+    (display     . (dashboard treemacs))
+    (tools       . (magit dape eat))
+    (lang        . (lsp cc))))
+#+END_SRC
+
+加载器 =eeq/load-module= 按清单依次 =(require 'config-<模块> <路径>)=:
+- 清单登记但文件缺失 → 启动报错(手误立即暴露)
+- 模块内部 eval 失败 → =display-warning= 警告并继续(单个坏模块不拖垮整体)
+
+** 4.1.0 跨模块依赖
+
+cc 模块依赖 lsp 模块(用到 =eeq/eglot-ensure-with-server=), 在 config.el 里显式调用:
+
+#+BEGIN_SRC emacs-lisp
+;; modules/lang/cc/config.el 第一行
+(eeq/load-module 'lsp)    ; 幂等, 已加载则跳过
+#+END_SRC
+
+* 5.0.0 新增模块的步骤
+
+#+BEGIN_EXAMPLE
+1. 建目录: modules/<分类>/<模块名>/
+2. 写 config.el: use-package 声明 + setq
+3. 有自定义函数? 写 user-defined.el + user-keybind.el, 以及 estart.el
+4. init.el 的 eeq/module-manifest 登记一项
+5. 重启 Emacs
+#+END_EXAMPLE
+
+* 6.0.0 与 Doom Emacs 的对照
+
+| Doom | 本配置 |
+|---|---|
+| $DOOMDIR/init.el 的 doom! 块 | init.el 的 eeq/module-manifest |
+| ~/.emacs.d/modules/<分类>/<模块>/ | modules/<分类>/<模块>/ |
+| 模块的 config.el | config.el(use-package + setq) |
+| 模块的 autoload/ | user-defined.el(不懒加载, 更简单) |
+| $DOOMDIR/config.el(用户键位) | user-keybind.el(就近写在模块里) |
+| doom doctor | (未来可加) 每模块的 doctor.el |
+
+* 7.0.0 参见
+
+- [[file:00_ebuffer.org][00_ebuffer]] ~ [[file:13_eterm.org][13_eterm]]: 使用教程(按难度递增)
+- [[file:ops.org][ops.org]]: magit 操作手册
+- [[file:gcommit.org][gcommit.org]]: 提交信息规范
