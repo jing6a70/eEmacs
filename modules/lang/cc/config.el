@@ -56,9 +56,8 @@
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
-               (cons '(c-mode c-ts-mode c++-mode c++-ts-mode objc-mode)
-                     (eglot-alternatives '(("clangd" "--background-index")
-                                           "ccls")))))
+               '((c-mode c-ts-mode c++-mode c++-ts-mode objc-mode)
+                 . ("clangd" "--background-index"))))
 
 (load (expand-file-name "estart.el"
                         (file-name-directory load-file-name)))

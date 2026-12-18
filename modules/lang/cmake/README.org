@@ -53,8 +53,8 @@ file, and an automatic probe of ~build/~ *subdirectories* (verified
 against clangd 23).  With the Qt-style scheme the tree sits outside
 the project and is not named ~build/~, so the probe cannot see it --
 the root link below is the primary bridge.  (For legacy in-project
-~build/~ trees it is belt-and-braces; it also serves ccls, older
-clangd and other root-only tools.)
+~build/~ trees it is belt-and-braces; it also serves older clangd
+and other root-only tools.)
 
 | Situation | What happens (automatic, on C file open) |
 |---+---|

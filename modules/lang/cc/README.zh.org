@@ -22,7 +22,7 @@ git + cmake 工作流的构建粘合在 lang/cmake; git 本身在 tools/magit.
 
 | 内容                                                    | 住在哪                            |
 |---------------------------------------------------------+-----------------------------------|
-| clangd(或 ccls) 登记, ~--background-index~              | config.el                         |
+| clangd 登记, ~--background-index~                       | config.el                         |
 | ~eeq/clangd-start~ 挂进 c/c++/objc(含 tree-sitter 变体) | user-defined.el / user-keybind.el |
 | 头/源切换: ~F4~、~C-c l .~                              | user-defined.el / user-keybind.el |
 | 新文件骨架 + F4 创建缺失配对 + treemacs 右键 CProject(工程为 C/C++ 时给 New C Module / New C++ Class) | config.el + user-defined.el |

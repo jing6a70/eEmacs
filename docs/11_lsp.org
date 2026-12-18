@@ -42,7 +42,7 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 
 | 环节 | 自动行为 |
 |---+---|
-| 打开 .c 文件 | kit 目录里 =compile_commands.json= 存在 → 相对软链到工程根(对 ccls/旧 clangd/其它只认根目录的工具是加固) |
+| 打开 .c 文件 | kit 目录里 =compile_commands.json= 存在 → 相对软链到工程根(对旧 clangd/其它只认根目录的工具是加固) |
 | 哪里都没有数据库 | **每个工程只警告一次**, 提示按 =C-c m c= 一键生成 |
 | 按 =C-c m c= 之后 | cmake 写出数据库 → 自动软链 → 该工程下所有 eglot 会话**自动重连** |
 | CMakeLists.txt 改了 | 再按一次 =C-c m c=, cmake 原地重配置, 新库自动替换旧链 |

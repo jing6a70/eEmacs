@@ -28,7 +28,7 @@ factory default / brief description.
 
 | Piece | Where |
 |---+---|
-| clangd (or ccls) registration, ~--background-index~ | config.el |
+| clangd registration, ~--background-index~ | config.el |
 | ~eeq/clangd-start~ hooked into c/c++/objc (+ tree-sitter variants) | user-defined.el / user-keybind.el |
 | header <-> source switch: ~F4~, ~C-c l .~ | user-defined.el / user-keybind.el |
 | new-file skeletons + F4 creating the missing counterpart + the treemacs right-click CProject submenu (New C Module / New C++ Class on C/C++ projects) | config.el + user-defined.el |
