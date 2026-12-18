@@ -35,16 +35,29 @@
 | ~M-h~ | 看当前候选的文档(popupinfo) |
 | ~M-g~ | 跳到候选定义处 |
 
-* 4.0.0 候选从哪来(四层优先级)
+* 4.0.0 候选从哪来(来源标签 + 优先级)
 
-按深度排, 小的先命中:
+每个候选右侧带**来源标签**(后端自己的注记 + 标签, 如 =Text [lsp]=, =main [snip]=):
 
-| 深度 | 来源 | 什么时候有 |
+| 标签 | 来源 | 什么时候有 |
 |---+---+---|
-| 0 | LSP(clangd) | eglot 接管 buffer 时 |
-| 50 | yasnippet 片段 | 有匹配的片段时 |
-| 80 | cape-file(路径) | 输路径时(如 ~#include "~ 后面) |
-| 90 | cape-dabbrev(本 buffer 词) | buffer 里出现过的词 |
+| =[lsp]= | clangd 等 LSP server | eglot 接管 buffer 时 |
+| =[snip]= | yasnippet 片段 | 有匹配的片段时 |
+| =[file]= | cape-file 路径 | 输路径时(如 ~#include "~ 后面) |
+| =[buf]= | cape-dabbrev | 本 buffer 里出现过的词 |
+
+优先级按深度, 小的先命中:
+
+| 深度 | 内容 |
+|---+---|
+| 0 | eglot 接管时: **[lsp] 与 [snip] 合并进同一个弹窗**(=cape-wrap-super=; 选中片段照样走展开) |
+| 50 | 未接管时: [snip] 单独上 |
+| 80 | [file] |
+| 90 | [buf] |
+
+**空则让位**(别乱删): [snip] 与合并层在无匹配时返回 nil 而不是空集合 ——
+否则"先到先赢"会让 [file]/[buf] 永远轮不到. eglot 的集合是惰性请求+缓存,
+探测空不产生额外 LSP 请求.
 
 只挂在 ~prog-mode~ / ~text-mode~ / ~org-mode~ 里.
 
@@ -68,6 +81,7 @@
 |---+---+---|
 | 完全不弹窗 | 只打了 1 个字符(prefix 2); 或 =global-corfu-mode= 没开; 或无 CAPF 来源 |
 | C/C++ 里没候选 | clangd 没启动(LSP 未接管), 只剩 cape 的路径/dabbrev |
+| 候选右侧的 =[xxx]= 是什么 | 来源标签(lsp/snip/file/buf), 见 4.0.0; 想去掉改 =eeq/corfu--tagged= 的调用处 |
 | 弹窗卡顿 | =auto-prefix= 提到 3, =auto-delay= 提到 0.5, 或关 =corfu-auto= |
 | 文件路径候选太吵 | 从 =eeq/corfu-add-backends= 里去掉 =cape-file= |
 | 和 vertico 冲突吗 | 不冲突: vertico 管 minibuffer, corfu 管 buffer 内 |

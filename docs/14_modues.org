@@ -125,7 +125,7 @@ init.el (eeq/module-manifest)
 | 模块 | config.el | estart.el | user-defined.el | user-keybind.el | 说明 |
 |---|---|---|---|---|---|
 | vertico | ✅ | — | — | — | 纯 use-package + setq |
-| corfu | ✅ | ✅ | ✅(3 fn) | ✅(4 hooks) | eeq/corfu-add-backends; eglot capf 与片段合并 |
+| corfu | ✅ | ✅ | ✅(8 fn) | ✅(4 hooks) | 来源标签 + eglot capf 与片段合并 |
 | yasnippet | ✅ | — | — | — | 纯 use-package |
 | undo-tree | ✅ | — | — | — | 纯 use-package |
 | hungry-delete | ✅ | — | — | — | 纯 use-package |
