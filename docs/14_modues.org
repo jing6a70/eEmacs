@@ -137,7 +137,7 @@ init.el (eeq/module-manifest)
 | eat | ✅ | — | — | — | 纯 use-package |
 | eglot-lsp | ✅ | ✅ | ✅(1 fn) | ✅(空) | eeq/eglot-ensure-with-server: 语言模块公用 |
 | cmake | ✅ | ✅ | ✅(20 fn) | ✅(3 keys+2 hooks) | git+cmake 构建(compile_commands + C-c m + Qt 式带外 kit) |
-| cc | ✅ | ✅ | ✅(3 fn) | ✅(hooks+keys) | clangd + F4(构建粘合在 lang/cmake) |
+| cc | ✅ | ✅ | ✅(7 fn) | ✅(hooks+keys) | clangd + F4 + C-c n 文件对脚手架 |
 | config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 

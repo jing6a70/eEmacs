@@ -2,7 +2,7 @@
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
 > 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 23 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(user-keybind.el).
-> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 3 个; 与 docs/14 的模块表一致.
+> 函数计数: eglot-lsp 1 个、cmake 20 个、cc 7 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 四件套与加载链(estart.el)
 
@@ -211,7 +211,7 @@ estart.el 只做两件事, **顺序是契约**:
 - 职责: 跑 ctest; 没配置过则 configure + build + test 一条龙.
 - 实现解析: 与 build 完全同构, 唯一差异是命令串换成 3.3.3.
 
-* 4.0.0 cc: 3 个函数
+* 4.0.0 cc: 7 个函数
 
 ** 4.1.0 eeq/clangd-start ()                               ← c/c++/objc(+ts) hook 体
 
@@ -240,6 +240,34 @@ estart.el 只做两件事, **顺序是契约**:
   ~cc-search-directories '("." "../include" "../src")~ 覆盖同目录与经典 src/include 布局;
   ~ff-always-try-to-create nil~ 防止 ff 帮你开一个空的 main.h buffer.
 
+** 4.4.0 eeq/cc--guard-name (base)
+
+- 职责: 头文件保护宏名: ="my-sensor"= -> =MY_SENSOR_H=.
+- 实现解析: =replace-regexp-in-string= 把非字母数字换成下划线, =upcase= 后接 =_H=;
+  脚手架与手写片段(guard)共用同一命名约定.
+
+** 4.5.0 eeq/cc--write-pair (dir base header-ext source-ext ...)
+
+- 职责: 两个新文件真正落盘的公共路径(文件对唯一出口).
+- 实现解析: =make-directory dir t= 先保证目录存在(交互入口选的是已存在目录,
+  lisp 调用方未必); **绝不覆盖** —— =file-exists-p= 命中就只打开并提示;
+  =with-temp-file= 写入(临时 buffer, 不留切换痕迹); 布局: 头文件
+  =find-file-other-window= 且光标落在内容区(=search-forward "#define"= +
+  =forward-line 2=), 源文件留在当前窗口光标停在 include 之后 —— 写代码的手
+  落在工作文件上, 头文件在旁边等着补声明.
+
+** 4.6.0 eeq/c-new-module (name dir)                       ← ~C-c n m~
+
+- 职责: 一键生成 C 模块对: =NAME.h=(含保护宏) + =NAME.c=(include 已接线).
+- 实现解析: 纯字符串拼接模板(不走 yasnippet —— 文件级脚手架要的是确定性,
+  不是字段跳转), guard 由 4.4.0 算出; 4.5.0 落盘.
+
+** 4.7.0 eeq/cpp-new-class (name dir)                      ← ~C-c n c~
+
+- 职责: 一键生成 C++ 类对: =NAME.h= 保护宏 + 类骨架(public 构造/析构,
+  private 段), =NAME.cpp= 空定义壳. NAME 原样同时用作文件基名与类名.
+- 实现解析: 同 4.6.0, 差异只在两段模板文本.
+
 * 5.0.0 hook 与键位总表(user-keybind.el)
 
 ** 5.1.0 hook 挂载表
@@ -260,6 +288,7 @@ estart.el 只做两件事, **顺序是契约**:
 | ~F4~ | eeq/eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
 | ~C-c l .~ | eeq/eglot-switch-header | 挂进 eglot-lsp 的 ~eeq/eglot-view-keymap~(跨模块挂载: ~(defvar eeq/eglot-view-keymap)~ 声明后 ~keymap-set~) |
 | ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | eeq/cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
+| ~C-c n m~ / ~C-c n c~ | eeq/c-new-module / eeq/cpp-new-class | 全局; 文件对脚手架: C 模块 / C++ 类 |
 
 绑定**内置命令**的键(住在各 config.el, 不在 user-keybind.el):
 
