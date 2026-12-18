@@ -1,8 +1,8 @@
 #+TITLE: 模块架构说明
 
 > 本文介绍本配置的模块文件组织方式: 通用四件套 config.el / estart.el /
-> user-defined.el / user-keybind.el; lang 的 cc / eglot-lsp 模块改为拆分式布局
-> (2.6.0 / 2.7.0). 以及 init.el 的清单加载机制.
+> user-defined.el / user-keybind.el; lang 的 eglot-lsp / cmake / cc 模块改为拆分式布局
+> (2.6.0 - 2.8.0). 以及 init.el 的清单加载机制.
 
 * 1.0.0 目录结构
 
@@ -23,7 +23,7 @@
 
 * 2.0.0 模块内部文件分工
 
-除 cc / eglot-lsp 外, 每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
+除 lang 三模块外, 每个模块目录最多四类文件(纯 use-package 的模块只有 config.el):
 
 #+BEGIN_EXAMPLE
 modules/<分类>/<模块>/
@@ -69,11 +69,12 @@ modules/<分类>/<模块>/
 先加载函数(让符号有定义), 再加载绑定(绑定时函数已存在).
 cc 的 estart 顺序不同: 先加载四个 cc-*.el, 最后 ekeybind.el (见 2.6.0).
 eglot-lsp 的 estart 加载 eglot-lsp-start.el 与 ekeybind.el (见 2.7.0).
+cmake 的 estart 按序加载 cmake-*.el, 最后 ekeybind.el (见 2.8.0).
 
 ** 2.3.0 user-defined.el — 自定义函数
 
 所有 =defun= / =defconst= / =defvar= 集中在这里, 命名前缀 =eeq/=.
-cc / eglot-lsp 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前缀分别 =cc-= / =eglot-lsp-= (见 2.6.0 / 2.7.0).
+cc / eglot-lsp / cmake 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前缀分别 =cc-= / =eglot-lsp-= / =cmake-= (见 2.6.0 - 2.8.0).
 
 #+BEGIN_SRC emacs-lisp
 ;; 示例: modules/editor/multi-edit/user-defined.el
@@ -85,7 +86,7 @@ cc / eglot-lsp 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前�
 
 ** 2.4.0 user-keybind.el — 自定义函数的绑定
 
-**只放引用自定义函数的绑定**(cc 的键位文件是 ekeybind.el; eglot-lsp 的 ekeybind.el 目前为空), 不放原生插件的键位.
+**只放引用自定义函数的绑定**(cc / cmake 的键位文件是 ekeybind.el; eglot-lsp 的 ekeybind.el 目前为空), 不放原生插件的键位.
 
 原生插件的键位绑定有两类, 都留在 config.el:
 
@@ -100,12 +101,13 @@ cc / eglot-lsp 例外: 自定义函数按插件/职责拆到 <模块>-*.el, 前�
 (keymap-set global-map "C-c s" #'iedit-mode)
 #+END_SRC
 
-**判别规则**: 绑定的目标是 =eeq/= 开头的自定义函数 → user-keybind.el (cc 为 =cc-= 开头, 文件是 ekeybind.el);
+**判别规则**: 绑定的目标是 =eeq/= 开头的自定义函数 → user-keybind.el (cc / cmake 为 =cc-= / =cmake-= 开头, 文件是 ekeybind.el);
 绑定的目标是包自带的命令 → config.el(或在 use-package 的 =:bind= 里).
 
 ** hooks 同理**: 挂自定义函数的 =add-hook= 放 user-keybind.el;
 cc 例外: hook 写在各实现文件底部(如 cc-eglot.el), 不进 ekeybind.el;
 eglot-lsp 没有 mode hook, 共享键位在 config.el, ekeybind.el 为空;
+cmake 的 hook 也在实现文件底部(cmake-entry.el / cmake-runner.el);
 挂包自带函数的 hook 放 config.el 的 =:config= 里.
 
 #+BEGIN_SRC emacs-lisp
@@ -163,6 +165,29 @@ modules/lang/eglot-lsp/
 函数统一 =eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-keymap= / =eglot-lsp-view-keymap=.
 本模块没有 mode hook; hook 由语言模块挂在自己实现文件底部.
 
+** 2.8.0 cmake 模块: 按职责拆分
+
+cmake 的构建流程按职责分成多个文件:
+
+#+BEGIN_EXAMPLE
+modules/lang/cmake/
+├── config.el          ← use-package cmake-mode + 触发 estart
+├── estart.el          ← 按序加载 cmake-*.el, 最后 ekeybind.el
+├── cmake-locate.el    ← 工程 root / kit 解析 / 是否已 configure
+├── cmake-db.el        ← compile_commands.json 桥接
+├── cmake-command.el   ← configure / build / test 命令串
+├── cmake-eglot.el     ← configure 后重连 eglot
+├── cmake-runner.el    ← compile 与 compilation-finish; 底部挂 hook
+├── cmake-entry.el     ← C-c m 入口和 mode hooks
+└── ekeybind.el        ← C-c m 键位
+#+END_EXAMPLE
+
+函数和自定义变量统一 =cmake-= 前缀; 例如 =cmake-arch= / =cmake-configure-args=.
+estart 加载顺序是契约: cmake-locate → cmake-db → cmake-command → cmake-eglot →
+cmake-runner → cmake-entry → ekeybind.
+hook 在实现文件底部: mode hooks 在 cmake-entry.el, compilation-finish-functions
+在 cmake-runner.el.
+
 * 3.0.0 哪些模块有四文件, 哪些只有 config.el
 
 | 模块 | config.el | estart.el | user-defined.el | user-keybind.el | 说明 |
@@ -179,13 +204,13 @@ modules/lang/eglot-lsp/
 | dape | ✅ | ✅ | ✅(1 fn) | ✅(21 keys) | C-c d 前缀全表 |
 | eat | ✅ | — | — | — | 纯 use-package |
 | eglot-lsp | ✅ | ✅ | eglot-lsp-start.el(1 fn) | ekeybind.el(空) | eglot-lsp-ensure-with-server: 语言模块公用; 布局见 2.7.0 |
-| cmake | ✅ | ✅ | ✅(20 fn) | ✅(3 keys+2 hooks) | git+cmake 构建(compile_commands + C-c m + Qt 式带外 kit) |
+| cmake | ✅ | ✅ | cmake-*.el(20 fn + hooks) | ekeybind.el(keys) | git+cmake 构建(compile_commands + C-c m + Qt 式带外 kit); 布局见 2.8.0 |
 | cc | ✅ | ✅ | cc-*.el(13 fn + hooks) | ekeybind.el(keys) | clangd + F4(缺则建) + 空文件注骨架 + treemacs 右键 CProject; 布局见 2.6.0 |
 | config/view | ✅ | ✅ | ✅(1 fn) | ✅(1 key) | F2 |
 | config/elpa 等 | ✅ | — | — | — | 纯 setq |
 
 **规律**: 有 =defun eeq/= 的模块就有 estart.el; 没有 =defun= 的模块只有 config.el.
-cc 的函数前缀是 =cc-=, 但同样有 estart.el; eglot-lsp 的函数前缀是 =eglot-lsp-=.
+cc / cmake / eglot-lsp 的函数前缀分别是 =cc-= / =cmake-= / =eglot-lsp-=, 但同样有 estart.el.
 
 * 4.0.0 init.el 的清单加载
 
@@ -219,7 +244,7 @@ cc 模块依赖 eglot-lsp 模块(用到 =eglot-lsp-ensure-with-server=), 在 con
 1. 建目录: modules/<分类>/<模块名>/
 2. 写 config.el: use-package 声明 + setq
 3. 有自定义函数? 写 user-defined.el + user-keybind.el, 以及 estart.el
-   (lang 里的 cc / eglot-lsp 已改为拆分布局, 见 2.6.0 / 2.7.0)
+   (lang 里的 eglot-lsp / cmake / cc 已改为拆分布局, 见 2.6.0 - 2.8.0)
 4. init.el 的 eeq/module-manifest 登记一项
 5. 重启 Emacs
 #+END_EXAMPLE

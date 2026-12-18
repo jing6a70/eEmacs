@@ -1,31 +1,39 @@
 #+TITLE: lang 模块自定义函数手册(eglot-lsp / cmake / cc)
 
 > 前置: [[file:14_modues.org][14_modues]](模块架构)、[[file:11_lsp.org][11_lsp]](LSP 使用方法).
-> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook).
+> 覆盖 ~modules/lang/~ 三个模块的加载链(estart.el)、全部 34 个自定义函数(逐个: 职责 + 实现解析)、全部 hook 与键位(其余模块 user-keybind.el；cc / cmake 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook).
 > 函数计数: eglot-lsp 1 个、cmake 20 个、cc 13 个; 与 docs/14 的模块表一致.
 
 * 1.0.0 文件布局与加载链(estart.el)
 
-config.el 是装配文件(use-package + setq + 键位表), 它最后一行 ~(load estart.el)~,
-eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
+config.el 是装配文件(use-package + setq + 键位表), 它最后一行 ~(load estart.el)~.
+estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hook), 再挂键位.
+当前 lang 三模块的加载顺序:
 
+- eglot-lsp: ~eglot-lsp-start.el~ → ~ekeybind.el~
+- cmake: ~cmake-locate~ → ~cmake-db~ → ~cmake-command~ → ~cmake-eglot~ → ~cmake-runner~ → ~cmake-entry~ → ~ekeybind~
+- cc: ~cc-eglot~ → ~cc-yasnippet~ → ~cc-auto-insert~ → ~cc-treemacs~ → ~ekeybind~
+
+通用原则(不是某个具体模块的 estart):
 #+BEGIN_SRC emacs-lisp
-;; modules/lang/<mod>/estart.el 的全部内容(以 cmake 为例)
-(load ".../user-defined.el")   ;; 1. 先定义函数
-(load ".../user-keybind.el")   ;; 2. 后挂 hook / 键位
+(load ".../定义函数.el")   ;; 1. 先定义函数(及其 hook)
+(load ".../键位.el")       ;; 2. 后挂键位
 #+END_SRC
 
 为什么函数必须先于绑定加载:
 - ~#'fn~ 引用的函数在**调用时**才解析, 但 ~(keymap-set eglot-lsp-view-keymap ...)~
   引用的**变量值**是绑定当下就要的 — 顺序保证"被引用的东西都已存在";
-- 字节编译器按文件序读到 defun, 同模块跨文件引用配 ~declare-function "user-defined"~ 兜底,
-  跨模块引用归属到模块 feature(如 ~"config-eglot-lsp"~);
-- 命名约定: ~eeq/xxx--foo~(双横线)= 模块内部函数, ~eeq/xxx-foo~ = 对外命令.
-- cc 例外: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
-  ~cc-treemacs.el~, 统一 =cc-= 前缀; ~estart.el~ 按 cc-eglot → cc-yasnippet →
-  cc-auto-insert → cc-treemacs → ekeybind 的顺序加载, hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
-- eglot-lsp 例外: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eglot-lsp-=;
+- 字节编译器按文件序读到 defun, 同模块跨文件引用配 ~declare-function~ 兜底
+  (如 ~"cc-eglot"~ / ~"cmake-entry"~), 跨模块引用归属到模块 feature(如 ~"config-eglot-lsp"~);
+- 命名约定: ~eeq/xxx--foo~(双横线)= 模块内部函数, ~eeq/xxx-foo~ = 对外命令;
+  lang 三模块改用模块前缀 =cc-= / =cmake-= / =eglot-lsp-=.
+- cc: 自定义函数按插件拆到 ~cc-eglot.el~ / ~cc-yasnippet.el~ / ~cc-auto-insert.el~ /
+  ~cc-treemacs.el~, 统一 =cc-= 前缀; hook 写在各实现文件底部, 键位在 ~ekeybind.el~.
+- eglot-lsp: 共享启动函数在 ~eglot-lsp-start.el~, 前缀 =eglot-lsp-=;
   无 mode hook, ~ekeybind.el~ 为空(共享 keymap 和全局键位在 config.el).
+- cmake: 自定义函数按职责拆到 ~cmake-locate.el~ / ~cmake-db.el~ / ~cmake-command.el~ /
+  ~cmake-eglot.el~ / ~cmake-runner.el~ / ~cmake-entry.el~, 前缀 =cmake-=;
+  hook 在 cmake-entry.el / cmake-runner.el 底部, 键位在 ~ekeybind.el~.
 
 * 2.0.0 eglot-lsp: 基座(1 个函数)
 
@@ -45,15 +53,19 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 
 * 3.0.0 cmake: 20 个函数(五个分区)
 
+函数分布: ~cmake-locate.el~(定位)、~cmake-db.el~(DB 桥)、~cmake-command.el~(命令串)、
+~cmake-eglot.el~(eglot 重连)、~cmake-runner.el~(compile 与 configure-finished)、
+~cmake-entry.el~(C-c m 入口 + mode hooks); 键位在 ~ekeybind.el~.
+
 ** 3.1.0 分区一: 定位(纯文件系统查询, 7 个)
 
-*** 3.1.1 eeq/cmake--parent-dir (dir)
+*** 3.1.1 cmake--parent-dir (dir)
 
 - 职责: ~"/a/b/" -> "/a/"~, 到文件系统根返回 nil. 供 root 的向上走当"下一步".
 - 实现解析: ~(directory-file-name dir)~ 去尾斜杠 → ~file-name-directory~ 取父;
   ~"/"~ 处两者自等(~string=~) → 返回 nil 终止循环.
 
-*** 3.1.2 eeq/cmake--walk-limit ()
+*** 3.1.2 cmake--walk-limit ()
 
 - 职责: CMakeLists 向上查找的边界 = project.el 工程根(git 仓库根);
   无工程返回 nil.
@@ -61,7 +73,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
   ~ignore-errors~ 包整体 — tramp 远程、无工程等一切失败都安静地落到 nil;
   ~file-name-as-directory~ 统一带尾斜杠, 与 root 的 dir 形态一致才可比 ~string=~.
 
-*** 3.1.3 eeq/cmake--root ()
+*** 3.1.3 cmake--root ()
 
 - 职责: 离 ~default-directory~ 最近的、含 CMakeLists.txt 的祖先目录, 或 nil.
 - 实现解析: 三臂 ~cond~ 的 while, 每臂一个概念:
@@ -69,39 +81,39 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 #+BEGIN_SRC emacs-lisp
 (cond ((file-exists-p (expand-file-name "CMakeLists.txt" dir)) (setq found dir))
       ((and limit (string= dir limit)) (setq dir nil))   ; git 边界: 停
-      (t (setq dir (eeq/cmake--parent-dir dir))))
+      (t (setq dir (cmake--parent-dir dir))))
 #+END_SRC
 
   不用内置 ~locate-dominating-file~ 的原因: 它没有"停在工程根"的参数,
   在普通 make 工程里会一路 stat 到 ~/~; 有边界后非 CMake 工程只花几个 stat.
 
-*** 3.1.4 eeq/cmake--root-or-error ()
+*** 3.1.4 cmake--root-or-error ()
 
 - 职责: root 的严格版, 找不到就 ~user-error~.
 - 实现解析: ~user-error~ 不进 debugger、消息进 echo area, 是交互命令拒绝服务的标准姿势;
   ~or~ 短路 — user-error 抛出后第二个分支根本不求值.
 
-*** 3.1.5 eeq/cmake--build-dir (root)
+*** 3.1.5 cmake--build-dir (root)
 
 - 职责: 工程的构建目录, Qt 式带外: **工程上一级**的 ~build-<工程名>-<arch>~
   (如 =../build-foo-x86=), 同一检出可为多套指令集各开一棵树.
-- 实现解析: 显式设置的 ~eeq/cmake-arch~ **一锤定音**(用户指定的 kit, 存在与否
+- 实现解析: 显式设置的 ~cmake-arch~ **一锤定音**(用户指定的 kit, 存在与否
   都用它 — 否则交叉编译会被"现存目录优先"悄悄导回宿主目录); 宿主推导时四步
   发现, 每步一个概念: 精确 arch 匹配 → 父目录唯一 kit(~directory-files~ +
   ~regexp-quote~ 前缀匹配, 两个以上是歧义不是答案) → 旧式工程内目录(老工程
   原地继续, 直到它被清掉) → arch 命名默认值. ~catch/throw~ 当"带值跳出循环
   的 return"; 先选**名字**再一次 ~expand-file-name~, 避免中途重复绝对化.
 
-*** 3.1.6 eeq/cmake--arch-tag ()
+*** 3.1.6 cmake--arch-tag ()
 
 - 职责: build 目录名里的指令集标签(x86 / arm / riscv).
-- 实现解析: ~eeq/cmake-arch~ 非空直接用 — 该变量登记过 ~safe-local-variable~,
+- 实现解析: ~cmake-arch~ 非空直接用 — 该变量登记过 ~safe-local-variable~,
   所以工程根的 .dir-locals.el 整工程生效且无安全弹窗; 否则从内置
   ~system-configuration~ 简化(实测 Emacs 31 **没有** ~system-architecture~,
   用了就是运行时 bug): x86_64/i?86 -> x86, aarch64/arm -> arm, riscv* -> riscv,
   其余取原值.
 
-*** 3.1.7 eeq/cmake--configured-p (build)
+*** 3.1.7 cmake--configured-p (build)
 
 - 职责: build 目录里有 CMakeCache.txt = cmake 配置过.
 - 实现解析: 一个 ~file-exists-p~; 它是"fresh 与否"的唯一判据,
@@ -109,7 +121,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 
 ** 3.2.0 分区二: 数据库桥(compile_commands.json 可见性, 3 个)
 
-*** 3.2.1 eeq/cmake--link-db (root build)
+*** 3.2.1 cmake--link-db (root build)
 
 - 职责: 让 clangd 看得见 BUILD 里的 compile_commands.json; 返回非 nil = 可见.
 - 实现解析(四步, 每步一个保证):
@@ -123,35 +135,35 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
   4. ~condition-case ... (file-error (copy-file ...))~: 不支持软链的文件系统退化为复制.
   返回值是事实判断 ~(file-exists-p link)~, 而不是"我以为我做成了什么".
 
-*** 3.2.2 eeq/cmake--missing-db-message (root build)
+*** 3.2.2 cmake--missing-db-message (root build)
 
 - 职责: 缺库警告的文案. 独立成函数, 让 ensure-db 读起来只剩控制流.
 - 实现解析: ~format-message~ 支持源字符串内反斜杠续行, 拼接长文案不用拉成一长行; 文案指路 ~C-c m c~.
 
-*** 3.2.3 eeq/cmake--ensure-db (root)
+*** 3.2.3 cmake--ensure-db (root)
 
 - 职责: 文件打开 hook 用的"尽力让 DB 可见"; 不可见时**每工程警告一次**.
-- 实现解析: ~eeq/cmake--warned-roots~(哈希, 键 = root)记账;
+- 实现解析: ~cmake--warned-roots~(哈希, 键 = root)记账;
   刻意不在 hook 里跑 cmake — 打开文件的瞬间起进程太重, 警告只指路不干活.
 
 ** 3.3.0 分区三: 命令串(compile 到底跑什么, 3 个)
 
-*** 3.3.1 eeq/cmake--configure-command (build)
+*** 3.3.1 cmake--configure-command (build)
 
 - 职责: ~cmake -B <build> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON .~
 - 实现解析: ~shell-quote-argument~ 包路径 — build 目录带空格也安全.
-  ~eeq/cmake-configure-args~(~nil~ 默认)非空时**原样拼接**(不加 shell 引号,
+  ~cmake-configure-args~(~nil~ 默认)非空时**原样拼接**(不加 shell 引号,
   所以 ~ 与 $HOME 照常展开) — 交叉工具链走这条路: 工程根 .dir-locals.el 同时设
-  ~eeq/cmake-arch~ 与 =-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake=,
+  ~cmake-arch~ 与 =-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake=,
   两个变量都已登记 safe.
 
-*** 3.3.2 eeq/cmake--build-command (build &optional configuring)
+*** 3.3.2 cmake--build-command (build &optional configuring)
 
 - 职责: ~cmake --build <build>~; CONFIGURING 时前面链上 configure.
 - 实现解析: 一个 ~&optional configuring~ 统一了"命令文本"与"是否需要配置"两处知识 —
   调用方只算一次 ~configured-p~, 文本与 marker 旗标共享同一个答案.
 
-*** 3.3.3 eeq/cmake--test-command (build &optional configuring)
+*** 3.3.3 cmake--test-command (build &optional configuring)
 
 - 职责: ~ctest --test-dir <build> --output-on-failure~; CONFIGURING 时链上
   configure + build(复用 3.3.2 的 ~t~ 形态).
@@ -159,21 +171,21 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 
 ** 3.4.0 分区四: 运行器(compile 与 configure 之后的联动, 3 个 + 2 个 defvar-local)
 
-*** 3.4.1 eeq/cmake--configure-root / eeq/cmake--configure-build   (defvar-local)
+*** 3.4.1 cmake--configure-root / cmake--configure-build   (defvar-local)
 
 - 职责: 编译 buffer 上的"这是我发起的 configure"标记.
 - 实现解析: ~defvar-local~ 让所有 buffer 都能读(默认 nil)而只有被标记的编译 buffer 非 nil;
   这是与全局 hook ~compilation-finish-functions~ 配套的**协议** — hook 是全局的,
   靠 buffer-local 标记判断"这次编译归不归我管".
 
-*** 3.4.2 eeq/cmake--compile (root build command &optional configuring)
+*** 3.4.2 cmake--compile (root build command &optional configuring)
 
 - 职责: 真正起进程: 在 ROOT 里跑 COMMAND; CONFIGURING 时在编译 buffer 上落标记.
 - 实现解析: ~(let ((default-directory root)) ...)~ — compile 用当前
   default-directory 作为进程工作目录, 工程根在这里定, 不靠命令里 cd;
   ~compile~ 的返回值是编译 buffer(Emacs 31 实测), 所以标记能落回正确的 buffer.
 
-*** 3.4.3 eeq/cmake--configure-finished (buf msg)
+*** 3.4.3 cmake--configure-finished (buf msg)
 
 - 职责: 挂在 ~compilation-finish-functions~ 上: configure 成功后链库 + 重连 eglot.
 - 实现解析: ~(string-search "finished" msg)~ — compile 的收尾消息形如
@@ -181,7 +193,7 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
   ~when-let*~ 同时解包两个 buffer-local 标记, 标记不在(普通编译)则整段跳过;
   失败但没写出 DB 时给一次警告而非沉默.
 
-*** 3.4.4 eeq/cmake--reconnect-eglot (root)
+*** 3.4.4 cmake--reconnect-eglot (root)
 
 - 职责: 重连 ROOT 下所有 eglot 管理的 buffer 的 clangd 会话.
 - 实现解析: ~(fboundp 'eglot-managed-p)~ 在**循环外** — eglot 可能根本没加载
@@ -191,27 +203,27 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 
 ** 3.5.0 分区五: 入口(hook 体与 C-c m 命令, 4 个)
 
-*** 3.5.1 eeq/cmake-setup-buffer ()                       ← c-mode-hook 体
+*** 3.5.1 cmake-setup-buffer ()                       ← c-mode-hook 体
 
 - 职责: 打开 C 族文件时的预检, 两件事: 默认 ~compile-command~ + 保证 DB 可见.
 - 实现解析: ~ignore-errors~ 包整体 — hook 里永不向用户报错(挂了它整个 c-mode 都会遭殃);
   ~when-let* ((root ...))~ — 非 CMake 工程 root 为 nil, 整体变 no-op(只花一个 stat);
   ~setq-local~ — compile-command 是 buffer 局部值, 不污染其它工程的 buffer.
 
-*** 3.5.2 eeq/cmake-configure ()                          ← ~C-c m c~
+*** 3.5.2 cmake-configure ()                          ← ~C-c m c~
 
 - 职责: (重)配置工程并导出 DB; 成功后自动链库 + 重连.
-- 实现解析: 4 行: root-or-error → build-dir → configure 命令串 → ~(eeq/cmake--compile ... t)~.
+- 实现解析: 4 行: root-or-error → build-dir → configure 命令串 → ~(cmake--compile ... t)~.
   marker 恒为 t: configure 即使在已配置的 build 目录上重跑(cmake 原地重配置,
   改了 CMakeLists.txt 之后的正道)也都要收尾.
 
-*** 3.5.3 eeq/cmake-build ()                              ← ~C-c m b~
+*** 3.5.3 cmake-build ()                              ← ~C-c m b~
 
 - 职责: 构建; build 目录没配置过则先 configure(顺带导出 DB).
 - 实现解析: ~configuring~ 只算一次(~(not (configured-p build))~), 命令文本与
   marker 旗标共用 — 3.3.2 的设计在此兑现.
 
-*** 3.5.4 eeq/cmake-test ()                               ← ~C-c m t~
+*** 3.5.4 cmake-test ()                               ← ~C-c m t~
 
 - 职责: 跑 ctest; 没配置过则 configure + build + test 一条龙.
 - 实现解析: 与 build 完全同构, 唯一差异是命令串换成 3.3.3.
@@ -299,26 +311,26 @@ eglot-lsp 与 cmake 的 estart.el 只做两件事, **顺序是契约**:
 - 验证: 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
   buffer 残留/不覆盖); GUI 渲染请重启后右键实测。
 
-* 5.0.0 hook 与键位总表(其余模块 user-keybind.el；cc 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
+* 5.0.0 hook 与键位总表(其余模块 user-keybind.el；cc / cmake 的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
 
 ** 5.1.0 hook 挂载表
 
 | hook | 函数 | 挂载方 | 说明 |
 |---+---+---+---|
-| c-mode-hook / c++-mode-hook / objc-mode-hook | eeq/cmake-setup-buffer | cmake | 双挂解耦: cmake 自己挂上来, cc 不知道它存在 |
+| c-mode-hook / c++-mode-hook / objc-mode-hook | cmake-setup-buffer | cmake | 双挂解耦: cmake 自己挂上来, cc 不知道它存在 |
 | 同上 (+ c-ts / c++-ts, 有 tree-sitter 才挂) | cc-clangd-start | cc | ts 变体镜像 eglot-server-programs 的登记; ~fboundp 'c-ts-mode~ 防无 ts 构建 |
-| cmake-mode-hook | eeq/cmake-setup-buffer | cmake | CMakeLists.txt buffer 里 ~M-x compile~ 也直接可用 |
-| compilation-finish-functions | eeq/cmake--configure-finished | cmake | 全局 hook + buffer-local 标记协议, 见 3.4.1 |
+| cmake-mode-hook | cmake-setup-buffer | cmake | CMakeLists.txt buffer 里 ~M-x compile~ 也直接可用 |
+| compilation-finish-functions | cmake--configure-finished | cmake | 全局 hook + buffer-local 标记协议, 见 3.4.1 |
 
 ** 5.2.0 键位总表
 
-绑定**自定义函数**的键(user-keybind.el；cc 为 ekeybind.el):
+绑定**自定义函数**的键(user-keybind.el；cc / cmake 为 ekeybind.el):
 
 | 键 | 函数 | 生效范围 |
 |---+---+---|
 | ~F4~ | cc-eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
 | ~C-c l .~ | cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eglot-lsp-view-keymap~(跨模块挂载: ~(defvar eglot-lsp-view-keymap)~ 声明后 ~keymap-set~) |
-| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | eeq/cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
+| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
 
 绑定**内置命令**的键(住在各 config.el, 不在 user-keybind.el / ekeybind.el):
 
@@ -334,10 +346,10 @@ which-key 已全局开启, 按下 ~C-c L~ / ~C-c l~ / ~C-c m~ 后半屏自动列
 * 6.0.0 维护守则
 
 1. **加一条 cmake 命令**(比如 install): 3.3 加命令串 → 3.5 照 build/test 抄 4 行入口 →
-   user-keybind 的 ~C-c m~ 表加一键 → 本手册 + docs/14 的函数计数同步.
-2. **加一门语言**: 照 [[file:11_lsp.org][11_lsp]] 6.0.0 或 eglot-lsp README 的四步配方,
+   ekeybind 的 ~C-c m~ 表加一键 → 本手册 + docs/14 的函数计数同步.
+2. **加一门语言**: 照 [[file:11_lsp.org][11_lsp]] 6.0.0 或 eglot-lsp README 的配方,
    参考 cc 的 LSP 部分(cc-eglot.el + ekeybind.el)换 server.
-3. **改键**: 自定义函数的键只进 user-keybind.el(cc 为 ekeybind.el); 内置命令的键进 config.el —
+3. **改键**: 自定义函数的键只进 user-keybind.el(cc / cmake 为 ekeybind.el); 内置命令的键进 config.el —
    这是仓库的分工铁律(docs/14 §2).
 4. **验证**:
    #+BEGIN_SRC sh
@@ -345,5 +357,5 @@ which-key 已全局开启, 按下 ~C-c L~ / ~C-c l~ / ~C-c m~ 后半屏自动列
    emacs --batch -l ~/.emacs.d/init.el -l <你的冒烟脚本>
    # 单文件独立编译查告警
    emacs --batch -Q -L elpa/eglot-1.26 -L elpa/jsonrpc-1.0.30 \
-         -f batch-byte-compile modules/lang/cmake/user-defined.el
+         -f batch-byte-compile modules/lang/cmake/cmake-entry.el
    #+END_SRC

@@ -4,17 +4,84 @@ English version: [[file:README.org][README.org]].
 
 装配模块: ~modules/lang/cmake/config.el~ —— cmake-mode(MELPA)编辑 CMakeLists.txt, 加上 git + cmake 工作流的构建粘合.
 它自己挂 C 家族 mode 的 hook, 在非 CMake 工程里自动空转, 语言模块(lang/cc、未来的 lang/go ...)完全不用知道它存在.
-第 2.0.0 节置顶列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+配置项见 2.0.0; 文件组织见 3.0.0; 用法见 4.0.0.
 
 * 0.0.0 文档查阅
 
 | 来源 | 怎么打开 |
 |---+---|
-| 函数文档 | ~C-h f eeq/cmake-build~ |
-| 变量文档 | ~C-h v eeq/cmake--build-dir-names~ |
+| 函数文档 | ~C-h f cmake-build~ |
+| 变量文档 | ~C-h v cmake--build-dir-names~ |
 | cmake 手册 | ~M-x info RET m cmake-manual~(需要 cmake-docs 包) |
 
-* 1.0.0 构建目录方案(Qt 式带外构建)
+* 1.0.0 本模块的职责边界
+
+- 编辑 CMakeLists.txt: ~cmake-mode~.
+- 构建 / 测试 / compile_commands: ~cmake-configure~ / ~cmake-build~ / ~cmake-test~ 与 DB 桥.
+- 不在这里: LSP 在 lang/eglot-lsp + lang/cc; git 在 tools/magit.
+
+* 2.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~cmake-arch~ | nil | nil | kit 的指令集标签; nil = 从宿主推导(x86_64->x86, aarch64/arm->arm, riscv*->riscv); 用 .dir-locals 按工程设置 |
+| ~cmake-configure-args~ | nil | nil | 追加的 configure 旗标, 原样拼接(~ 与 $HOME 会展开); 如交叉工具链文件, 用 .dir-locals 设置 |
+| ~cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | 旧式工程内候选, 仅在已存在时才被采用 |
+| ~compile-command~ | ~cmake -B ... && cmake --build ...~ 或 ~cmake --build ...~ | ~make -k~ | buffer 级局部值, 只在 CMake 工程里生效 |
+
+注: 变量名现在是 ~cmake-arch~ / ~cmake-configure-args~; 旧项目 ~.dir-locals.el~ 里的 ~eeq/cmake-*~ 需要改.
+
+* 3.0.0 文件组织与加载链
+
+#+BEGIN_EXAMPLE
+modules/lang/cmake/
+├── config.el          ← use-package cmake-mode + 触发 estart
+├── estart.el          ← 按序加载下面几个 cmake-*.el, 最后 ekeybind.el
+├── cmake-locate.el    ← 工程 root / kit 解析 / 是否已 configure
+├── cmake-db.el        ← compile_commands.json 桥接
+├── cmake-command.el   ← configure / build / test 命令串
+├── cmake-eglot.el     ← configure 后重连 eglot
+├── cmake-runner.el    ← compile 与 compilation-finish; 底部挂 hook
+├── cmake-entry.el     ← C-c m 入口和 mode hooks
+└── ekeybind.el        ← C-c m 键位
+#+END_EXAMPLE
+
+函数和自定义变量统一 =cmake-= 前缀; 例如 =cmake-arch= / =cmake-configure-args=.
+estart 加载顺序是契约: cmake-locate → cmake-db → cmake-command → cmake-eglot →
+cmake-runner → cmake-entry → ekeybind.
+hook 在实现文件底部: mode hooks 在 cmake-entry.el, compilation-finish-functions
+在 cmake-runner.el; ekeybind.el 只放 C-c m 键位.
+
+** 3.1.0 加载期: 绑定与 hook 挂载图
+
+#+BEGIN_EXAMPLE
+init.el
+  └─ (eeq/load-module 'cmake)
+       └─ require config-cmake → modules/lang/cmake/config.el
+            ├─ use-package cmake-mode
+            └─ load estart.el
+                 ├─ cmake-locate.el
+                 ├─ cmake-db.el
+                 ├─ cmake-command.el
+                 ├─ cmake-eglot.el
+                 ├─ cmake-runner.el
+                 │    └─ (加载时) add-hook compilation-finish-functions
+                 │         → cmake--configure-finished
+                 ├─ cmake-entry.el
+                 │    └─ (加载时) add-hook:
+                 │         c-mode-hook / c++-mode-hook / objc-mode-hook /
+                 │         cmake-mode-hook (+ c-ts / c++-ts)
+                 │           → cmake-setup-buffer
+                 └─ ekeybind.el
+                      └─ C-c m c / C-c m b / C-c m t
+                           → cmake-configure / cmake-build / cmake-test
+#+END_EXAMPLE
+
+加载阶段只安装 hook 和键位, 不启动进程; 真正运行时见 4.5.
+
+* 4.0.0 功能与入口
+
+** 4.1 构建目录方案(Qt 式带外构建)
 
 构建树放在**工程上一级**, 命名 ~build-<工程名>-<arch>~ —— 同一份检出可以
 为多套指令集各开一棵树, 互不污染:
@@ -25,20 +92,20 @@ English version: [[file:README.org][README.org]].
 ~/src/build-foo-riscv/              交叉 kit(由 .dir-locals 选定)
 #+END_EXAMPLE
 
-解析规则(见 ~eeq/cmake--build-dir~): **显式设置的 ~eeq/cmake-arch~ 一锤定音**,
+解析规则(见 ~cmake--build-dir~): **显式设置的 ~cmake-arch~ 一锤定音**,
 目录存在与否都用它; 否则(从宿主推导)按序: (1) 父目录中精确匹配当前 arch 的
 kit; (2) 父目录中唯一的 ~build-<工程名>-*~; (3) 旧式工程内目录(~build/~ 等,
 老工程原地继续构建, 直到它被清掉); (4) arch 命名的默认值, 首次 configure 时创建.
 
-交叉编译不用改任何 lisp —— 工程根放一个 ~.dir-locals.el~(两个变量都已登记为 safe, 无确认弹窗):
+交叉编译不用改任何 lisp —— 工程根放一个 ~.dir-locals.el~(两个变量都已登记为 safe):
 
 #+BEGIN_SRC emacs-lisp
-((nil . ((eeq/cmake-arch . "riscv")
-         (eeq/cmake-configure-args
+((nil . ((cmake-arch . "riscv")
+         (cmake-configure-args
           . ("-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake")))))
 #+END_SRC
 
-* 2.0.0 编译数据库桥接
+** 4.2 编译数据库桥接
 
 clangd 找数据库有三条路: 工程根部的 ~compile_commands.json~、源文件的**父目录链**、
 以及 **build/ 子目录自动探测**(对 clangd 23 实测生效).  Qt 式方案下构建树在工程外
@@ -54,23 +121,91 @@ clangd 找数据库有三条路: 工程根部的 ~compile_commands.json~、源�
 configure 成功后自动软链数据库, 并把该工程下所有在跑的 eglot 会话**自动重连**,
 clangd 不用重启就吃到新 flags.
 
-* 3.0.0 键位
+** 4.3 键位
 
 | 键 | 命令 | 实际执行 |
 |---+---+---|
-| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build <kit>~(kit 没配置过则先 configure) |
-| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~(需要时先 build) |
+| ~C-c m c~ | ~cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~cmake-build~ | ~cmake --build <kit>~(kit 没配置过则先 configure) |
+| ~C-c m t~ | ~cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~(kit 没配置过则先 configure + build) |
 
-~<kit>~ 即 1.0.0 解析出的构建目录. ~M-x compile~ / ~M-x recompile~ /
+** 4.4 compile 默认值与 configure 收尾
+
+~<kit>~ 即 4.1 解析出的构建目录. ~M-x compile~ / ~M-x recompile~ /
 ~C-x p c~ 不用记: CMake 工程里 ~compile-command~ 已默认成 ~C-c m b~ 的命令行.
 编译报错用内置 ~M-g n~ / ~M-g p~ 跳转.
 
-* 4.0.0 配置项
+配置成功后, ~compilation-finish-functions~ 会把 DB 软链进工程根, 并重连该工程下
+正在运行的 eglot 会话; 这套收尾只在 ~cmake--compile~ 带 CONFIGURING 标记时生效.
 
-| 配置项 | 现值 | 出厂默认 | 说明 |
-|---+---+---+---|
-| ~eeq/cmake-arch~ | nil | nil | kit 的指令集标签; nil = 从宿主推导(x86_64->x86, aarch64/arm->arm, riscv*->riscv); 用 .dir-locals 按工程设置 |
-| ~eeq/cmake-configure-args~ | nil | nil | 追加的 configure 旗标, 原样拼接(~ 与 $HOME 会展开); 如交叉工具链文件, 用 .dir-locals 设置 |
-| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | 旧式工程内候选, 仅在已存在时才被采用 |
-| ~compile-command~ | ~cmake -B ... && cmake --build ...~ 或 ~cmake --build ...~ | ~make -k~ | buffer 级局部值, 只在 CMake 工程里生效 |
+** 4.5 实际调用图
+
+[A] 打开 C 文件 → 设置 compile-command + 链接 DB
+
+#+BEGIN_EXAMPLE
+find-file
+  └─ normal-mode → c-mode
+       └─ run-hooks c-mode-hook
+            └─ cmake-setup-buffer
+                 ├─ cmake--root
+                 ├─ cmake--build-dir
+                 ├─ setq-local compile-command ← cmake--build-command
+                 └─ cmake--ensure-db
+                      └─ cmake--link-db → compile_commands.json 软链
+#+END_EXAMPLE
+
+[B] C-c m c → configure → 收尾
+
+#+BEGIN_EXAMPLE
+C-c m c
+  └─ cmake-configure
+       ├─ cmake--root-or-error
+       ├─ cmake--build-dir
+       └─ cmake--compile ... (cmake--configure-command)
+            └─ compile (异步)
+                 └─ 结束时 compilation-finish-functions
+                      └─ cmake--configure-finished
+                           ├─ cmake--link-db
+                           └─ cmake--reconnect-eglot
+#+END_EXAMPLE
+
+C-c m b / C-c m t 与 B 同构: 都进入 ~cmake--compile~, 只有配置步骤和命令串不同.
+
+* 5.0.0 入口与绑定速查
+
+| 文件 | 职责 |
+|---+---|
+| cmake-locate.el | 工程 root / kit / configured? |
+| cmake-db.el | compile_commands.json 桥接 |
+| cmake-command.el | configure / build / test 命令串 |
+| cmake-eglot.el | configure 后重连 eglot |
+| cmake-runner.el | compile 与 compilation-finish |
+| cmake-entry.el | C-c m 入口与 mode hooks |
+| ekeybind.el | C-c m 键位 |
+
+| 入口 | 绑定/目标 |
+|---+---|
+| c-mode-hook / c++-mode-hook / objc-mode-hook / cmake-mode-hook (+ ts) | ~cmake-setup-buffer~ |
+| ~compilation-finish-functions~ | ~cmake--configure-finished~ |
+| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | ~cmake-configure~ / ~cmake-build~ / ~cmake-test~ |
+
+* 6.0.0 依赖与注意
+
+- ~cmake~ / ~ctest~: 外部可执行文件, 由 ~compile~ 调用.
+- ~cmake-mode~: MELPA 包, 由 config.el 的 use-package 安装.
+- ~project.el~: 用来把 CMakeLists.txt 的向上查找限制在工程根(通常是 git 仓库根).
+- eglot: 可选依赖; ~cmake--reconnect-eglot~ 用 ~fboundp~ 守卫, 模块不 require eglot-lsp / cc.
+- ~cmake-configure-args~ 会原样拼进 shell 命令, 只应在可信工程的 .dir-locals 中设置.
+- 旧名 ~eeq/cmake-arch~ / ~eeq/cmake-configure-args~ 已改为 ~cmake-arch~ / ~cmake-configure-args~.
+- 模块所有自定义函数与配置统一 =cmake-= 前缀; 实现文件底部挂 hook, ekeybind.el 只放键位.
+
+* 7.0.0 维护入口
+
+- 改 root / kit 解析: cmake-locate.el.
+- 改 compile_commands.json 桥接: cmake-db.el.
+- 改 configure/build/test 命令串: cmake-command.el.
+- 改 configure 后 eglot 重连: cmake-eglot.el.
+- 改 compile 与收尾: cmake-runner.el.
+- 改 C-c m 入口 / mode hooks: cmake-entry.el.
+- 改键位: ekeybind.el.
+- 改 cmake-mode 装配: config.el.

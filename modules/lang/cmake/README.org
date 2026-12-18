@@ -1,23 +1,94 @@
 #+TITLE: cmake
 
-English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+Chinese notes: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/lang/cmake/config.el~ -- cmake-mode (MELPA)
-for editing CMakeLists.txt, plus the git + cmake build glue.  It hooks
-itself into C-family modes and no-ops outside CMake projects, so
-language modules (lang/cc, future lang/go ...) stay ignorant of it.
-Section 2.0.0, pinned up front, lists every option: current value /
-factory default / brief description.
+Assembly module: ~modules/lang/cmake/config.el~ -- cmake-mode (MELPA) for editing
+CMakeLists.txt, plus the git + cmake build glue.  It hooks itself into C-family
+modes and no-ops outside CMake projects, so language modules (lang/cc, future
+lang/go ...) stay ignorant of it.
+Options: 2.0.0; file layout: 3.0.0; usage: 4.0.0.
 
 * 0.0.0 Documentation access
 
 | Source | How to open |
 |---+---|
-| Any function | ~C-h f eeq/cmake-build~ |
-| Any variable | ~C-h v eeq/cmake--build-dir-names~ |
+| Any function | ~C-h f cmake-build~ |
+| Any variable | ~C-h v cmake--build-dir-names~ |
 | cmake manual | ~M-x info RET m cmake-manual~ (needs the cmake-docs package) |
 
-* 1.0.0 The build directory scheme (Qt-style)
+* 1.0.0 What this module owns
+
+- Editing CMakeLists.txt: ~cmake-mode~.
+- Build / test / compile_commands: ~cmake-configure~ / ~cmake-build~ /
+  ~cmake-test~ and the DB bridge.
+- Not here: LSP is in lang/eglot-lsp + lang/cc; git is in tools/magit.
+
+* 2.0.0 Options
+
+| Option | Value | Default | Note |
+|---+---+---+---|
+| ~cmake-arch~ | nil | nil | kit tag; nil = derive from host (x86_64->x86, aarch64/arm->arm, riscv*->riscv); set per project via .dir-locals |
+| ~cmake-configure-args~ | nil | nil | extra configure flags, verbatim (~ and $HOME expand); e.g. a toolchain file, via .dir-locals |
+| ~cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | legacy in-project candidates, only honored if they exist |
+| ~compile-command~ | ~cmake -B ... && cmake --build ...~ or ~cmake --build ...~ | ~make -k~ | buffer-local, only in CMake projects |
+
+Note: the variable names are now ~cmake-arch~ / ~cmake-configure-args~;
+old ~eeq/cmake-*~ entries in a project's ~.dir-locals.el~ must be updated.
+
+* 3.0.0 File layout and load chain
+
+#+BEGIN_EXAMPLE
+modules/lang/cmake/
+├── config.el          ← use-package cmake-mode + triggers estart
+├── estart.el          ← loads cmake-*.el, then ekeybind.el
+├── cmake-locate.el    ← CMake root / kit resolution / configured?
+├── cmake-db.el        ← compile_commands.json bridge
+├── cmake-command.el   ← configure / build / test command strings
+├── cmake-eglot.el     ← reconnect eglot after a configure
+├── cmake-runner.el    ← compile and compilation-finish; hook at the bottom
+├── cmake-entry.el     ← C-c m entry points and mode hooks
+└── ekeybind.el        ← C-c m key bindings
+#+END_EXAMPLE
+
+All functions and custom variables use the ~cmake-~ prefix; examples are
+~cmake-arch~ / ~cmake-configure-args~.
+The load order is a contract: cmake-locate → cmake-db → cmake-command →
+cmake-eglot → cmake-runner → cmake-entry → ekeybind.
+Hooks sit at the bottom of the implementation files: mode hooks in
+cmake-entry.el, ~compilation-finish-functions~ in cmake-runner.el;
+ekeybind.el only holds C-c m key bindings.
+
+** 3.1.0 Load-time wiring: bindings and hooks
+
+#+BEGIN_EXAMPLE
+init.el
+  └─ (eeq/load-module 'cmake)
+       └─ require config-cmake → modules/lang/cmake/config.el
+            ├─ use-package cmake-mode
+            └─ load estart.el
+                 ├─ cmake-locate.el
+                 ├─ cmake-db.el
+                 ├─ cmake-command.el
+                 ├─ cmake-eglot.el
+                 ├─ cmake-runner.el
+                 │    └─ (load time) add-hook compilation-finish-functions
+                 │         → cmake--configure-finished
+                 ├─ cmake-entry.el
+                 │    └─ (load time) add-hook:
+                 │         c-mode-hook / c++-mode-hook / objc-mode-hook /
+                 │         cmake-mode-hook (+ c-ts / c++-ts)
+                 │           → cmake-setup-buffer
+                 └─ ekeybind.el
+                      └─ C-c m c / C-c m b / C-c m t
+                           → cmake-configure / cmake-build / cmake-test
+#+END_EXAMPLE
+
+Load time only installs hooks and key bindings; it starts no process.
+See 4.5 for the runtime calls.
+
+* 4.0.0 Behaviour and entry points
+
+** 4.1 The build directory scheme (Qt-style)
 
 Build trees live *outside* the project, one directory up, named
 ~build-<project>-<arch>~ (Qt Creator style): the same checkout can
@@ -29,8 +100,8 @@ hold parallel trees for several instruction sets.
 ~/src/build-foo-riscv/              cross kit (dir-locals selects it)
 #+END_EXAMPLE
 
-Resolution (see ~eeq/cmake--build-dir~): an explicitly set
-~eeq/cmake-arch~ is authoritative, existing or not; otherwise
+Resolution (see ~cmake--build-dir~): an explicitly set
+~cmake-arch~ is authoritative, existing or not; otherwise
 (1) the parent dir matching the current arch, (2) the only
 ~build-<project>-*~ in the parent, (3) a legacy in-project
 directory, (4) the arch-named default.  Old projects keep building
@@ -40,12 +111,12 @@ Cross builds need no lisp -- drop a ~.dir-locals.el~ in the project
 root (both variables are pre-cleared as safe):
 
 #+BEGIN_SRC emacs-lisp
-((nil . ((eeq/cmake-arch . "riscv")
-         (eeq/cmake-configure-args
+((nil . ((cmake-arch . "riscv")
+         (cmake-configure-args
           . ("-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake")))))
 #+END_SRC
 
-* 2.0.0 The compilation DB bridge
+** 4.2 The compilation DB bridge
 
 clangd finds the database three ways: the project root's
 ~compile_commands.json~, the parent-directory chain of each source
@@ -66,24 +137,99 @@ After a successful configure the DB is linked and every running eglot
 session under the project reconnects, so clangd picks up the flags
 without a restart.
 
-* 3.0.0 Keys
+** 4.3 Keys
 
 | Key | Command | Runs |
 |---+---+---|
-| ~C-c m c~ | ~eeq/cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | ~eeq/cmake-build~ | ~cmake --build <kit>~ (configures first when fresh) |
-| ~C-c m t~ | ~eeq/cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~ (builds first when fresh) |
+| ~C-c m c~ | ~cmake-configure~ | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | ~cmake-build~ | ~cmake --build <kit>~ (configures first when fresh) |
+| ~C-c m t~ | ~cmake-test~ | ~ctest --test-dir <kit> --output-on-failure~ (configures/builds first when fresh) |
 
-~<kit>~ is the resolved build directory of 1.0.0.  ~M-x compile~ /
+** 4.4 compile default and configure follow-up
+
+~<kit>~ is the resolved build directory of 4.1.  ~M-x compile~ /
 ~M-x recompile~ / ~C-x p c~ need no key: in CMake projects
 ~compile-command~ defaults to the ~C-c m b~ command line.
 Compilation errors jump with the built-in ~M-g n~ / ~M-g p~.
 
-* 4.0.0 Options
+After a successful configure, ~compilation-finish-functions~ links the DB into
+the project root and reconnects running eglot sessions under it.  This
+follow-up only applies to runs armed by ~cmake--compile~ with CONFIGURING.
 
-| Option | Value | Default | Note |
-|---+---+---+---|
-| ~eeq/cmake-arch~ | nil | nil | kit tag; nil = derive from host (x86_64->x86, aarch64/arm->arm, riscv*->riscv); set per project via .dir-locals |
-| ~eeq/cmake-configure-args~ | nil | nil | extra configure flags, verbatim (~ and $HOME expand); e.g. a toolchain file, via .dir-locals |
-| ~eeq/cmake--build-dir-names~ | build, Build, builddir, cmake-build-debug/release | ~(build ...)~ | legacy in-project candidates, only honored if they exist |
-| ~compile-command~ | ~cmake -B ... && cmake --build ...~ or ~cmake --build ...~ | ~make -k~ | buffer-local, only in CMake projects |
+** 4.5 Actual call graphs
+
+[A] Opening a C file → set compile-command + link the DB
+
+#+BEGIN_EXAMPLE
+find-file
+  └─ normal-mode → c-mode
+       └─ run-hooks c-mode-hook
+            └─ cmake-setup-buffer
+                 ├─ cmake--root
+                 ├─ cmake--build-dir
+                 ├─ setq-local compile-command ← cmake--build-command
+                 └─ cmake--ensure-db
+                      └─ cmake--link-db → compile_commands.json symlink
+#+END_EXAMPLE
+
+[B] C-c m c → configure → follow-up
+
+#+BEGIN_EXAMPLE
+C-c m c
+  └─ cmake-configure
+       ├─ cmake--root-or-error
+       ├─ cmake--build-dir
+       └─ cmake--compile ... (cmake--configure-command)
+            └─ compile (async)
+                 └─ on finish: compilation-finish-functions
+                      └─ cmake--configure-finished
+                           ├─ cmake--link-db
+                           └─ cmake--reconnect-eglot
+#+END_EXAMPLE
+
+C-c m b / C-c m t follow the same shape as B: both enter ~cmake--compile~; only
+the configure step and command string differ.
+
+* 5.0.0 Entry and binding index
+
+| File | Role |
+|---+---|
+| cmake-locate.el | root / kit / configured? |
+| cmake-db.el | compile_commands.json bridge |
+| cmake-command.el | configure / build / test command strings |
+| cmake-eglot.el | reconnect eglot after configure |
+| cmake-runner.el | compile and compilation-finish |
+| cmake-entry.el | C-c m entry points and mode hooks |
+| ekeybind.el | C-c m key bindings |
+
+| Entry | Binding / target |
+|---+---|
+| c-mode-hook / c++-mode-hook / objc-mode-hook / cmake-mode-hook (+ ts) | ~cmake-setup-buffer~ |
+| ~compilation-finish-functions~ | ~cmake--configure-finished~ |
+| ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | ~cmake-configure~ / ~cmake-build~ / ~cmake-test~ |
+
+* 6.0.0 Dependencies and notes
+
+- ~cmake~ / ~ctest~: external executables invoked by ~compile~.
+- ~cmake-mode~: MELPA package installed by use-package in config.el.
+- ~project.el~: bounds the upward CMakeLists.txt walk at the project root
+  (usually the git root).
+- eglot: optional; ~cmake--reconnect-eglot~ is ~fboundp~-guarded and the
+  module never requires eglot-lsp / cc.
+- ~cmake-configure-args~ is spliced into a shell command verbatim; only set
+  it in trusted projects' .dir-locals.
+- Old names ~eeq/cmake-arch~ / ~eeq/cmake-configure-args~ are now
+  ~cmake-arch~ / ~cmake-configure-args~.
+- All custom functions and settings use the ~cmake-~ prefix; hooks live at
+  the bottom of implementation files and ekeybind.el only holds keys.
+
+* 7.0.0 Maintenance points
+
+- root / kit resolution: cmake-locate.el.
+- compile_commands.json bridge: cmake-db.el.
+- configure/build/test command strings: cmake-command.el.
+- eglot reconnect after configure: cmake-eglot.el.
+- compile and follow-up: cmake-runner.el.
+- C-c m entry points / mode hooks: cmake-entry.el.
+- key bindings: ekeybind.el.
+- cmake-mode assembly: config.el.

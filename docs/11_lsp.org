@@ -49,9 +49,9 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 
 | 键 | 命令 | 实际执行 |
 |---+---+---|
-| ~C-c m c~ | eeq/cmake-configure | =cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON= |
-| ~C-c m b~ | eeq/cmake-build | =cmake --build build=(build 目录没配置过则先 configure) |
-| ~C-c m t~ | eeq/cmake-test | =ctest --output-on-failure=(需要时先 build) |
+| ~C-c m c~ | cmake-configure | =cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON= |
+| ~C-c m b~ | cmake-build | =cmake --build build=(build 目录没配置过则先 configure) |
+| ~C-c m t~ | cmake-test | =ctest --output-on-failure=(需要时先 build) |
 
 =M-x compile= / ~C-x p c~ 在 CMake 工程里**默认就是** =cmake --build build=(buffer 级 ~compile-command~), 不用改任何东西.
 

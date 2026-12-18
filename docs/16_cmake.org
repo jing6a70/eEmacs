@@ -1,7 +1,8 @@
 #+TITLE: Emacs CMake 工作流(编译 · 测试 · compile_commands)
 
 > 前置: [[file:09_project.org][09_project]](工程)、[[file:11_lsp.org][11_lsp]](LSP, clangd 侧背景).
-> 配置来源: ~modules/lang/cmake/config.el~ 及同目录 user-defined / user-keybind.
+> 配置来源: ~modules/lang/cmake/config.el~; 实现按职责拆在 cmake-locate / cmake-db / cmake-command /
+> cmake-eglot / cmake-runner / cmake-entry.el, 键位在 ekeybind.el.
 > 它自己挂 C 家族 mode 的 hook, 非 CMake 工程自动空转 —— cc / 未来 go 等语言模块完全不知道它存在.
 > 函数级逐个解析见 [[file:15_langfn.org][15_langfn]], 本章只讲用法与工作流.
 
@@ -34,9 +35,9 @@ clangd 通过工程根的软链接读到它. git 只管版本, 互不纠缠.
 
 | 键 | 命令 | 实际执行 |
 |---+---+---|
-| ~C-c m c~ | eeq/cmake-configure | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
-| ~C-c m b~ | eeq/cmake-build | ~cmake --build <kit>~; kit 未配置过则自动先 configure |
-| ~C-c m t~ | eeq/cmake-test | ~ctest --test-dir <kit> --output-on-failure~; 需要时先 configure + build |
+| ~C-c m c~ | cmake-configure | ~cmake -B <kit> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON~ |
+| ~C-c m b~ | cmake-build | ~cmake --build <kit>~; kit 未配置过则自动先 configure |
+| ~C-c m t~ | cmake-test | ~ctest --test-dir <kit> --output-on-failure~; 需要时先 configure + build |
 
 免按键: ~M-x compile~ / ~M-x recompile~ / ~C-x p c~ 在 CMake 工程里默认就是
 ~C-c m b~ 的命令行. 编译错误用内置 ~M-g n~ / ~M-g p~ 逐条跳转.
@@ -57,7 +58,7 @@ which-key 已全局开启: 按下 ~C-c m~ 半屏自动列出三个后续键, 不
 
 | 顺序 | 规则 |
 |---+---|
-| 0 | 显式 ~eeq/cmake-arch~ 一锤定音(见 5.0.0), 存在与否都用它 |
+| 0 | 显式 ~cmake-arch~ 一锤定音(见 5.0.0), 存在与否都用它 |
 | 1 | 父目录中**精确匹配当前 arch** 的 kit |
 | 2 | 父目录中**唯一**的 =build-<工程名>-*=; 两个以上视为歧义, 跳过 |
 | 3 | 旧式工程内目录(build/ 等): 老工程原地继续构建, 直到它被清掉 |
@@ -71,14 +72,17 @@ riscv* → ~riscv~.
 工程根放(两个变量都已登记 safe, 无任何确认弹窗):
 
 #+BEGIN_SRC emacs-lisp
-((nil . ((eeq/cmake-arch . "riscv")
-         (eeq/cmake-configure-args
+((nil . ((cmake-arch . "riscv")
+         (cmake-configure-args
           . ("-DCMAKE_TOOLCHAIN_FILE=~/x-tools/riscv.cmake")))))
 #+END_SRC
 
 之后这个工程里的 ~C-c m c/b/t~ 全部落到 =build-<工程名>-riscv=, configure
-带上工具链旗标(~configure-args~ 原样拼接, ~ 与 $HOME 会展开). 宿主工程的
+带上工具链旗标(~cmake-configure-args~ 原样拼接, ~ 与 $HOME 会展开). 宿主工程的
 kit 不受影响 —— 各管各的.
+
+注意: 变量名现在改为 ~cmake-arch~ / ~cmake-configure-args~; 旧项目
+.dir-locals.el 里的 ~eeq/cmake-*~ 不再生效, 需要替换.
 
 * 6.0.0 compile_commands.json: 为什么有个软链
 
@@ -107,7 +111,7 @@ cmake 命令行 —— 在 CMakeLists.txt 里也能直接 ~C-c m b~ 验证改动
 | 新 clone, 什么都没有 | 警告一次 → ~C-c m c~ → 全自动(软链 + 重连) |
 | kit 目录被我删了 | 根部软链悬空; 下次打开文件自动清掉它并重新警告一次 |
 | 想换回工程内 build/ | 手动建工程内 ~build/~ 并 configure 一次, 规则 3 会认领它 |
-| 想改 kit 目录名候选 | 旧式工程内候选是 ~eeq/cmake--build-dir-names~(defconst); Qt 式名字由 ~eeq/cmake-arch~ 决定 |
+| 想改 kit 目录名候选 | 旧式工程内候选是 ~cmake--build-dir-names~(defconst); Qt 式名字由 ~cmake-arch~ 决定 |
 | 为什么打开文件不自动 configure | hook 里起进程太重且可能要人盯着; 警告指路一次键完成, 是刻意的取舍 |
 | ctest 怎么加 | tests/ 子目录 + ~add_test~; ~C-c m t~ 自动接手(见 ~/Desktop/testcproject 历史版本) |
 
@@ -116,5 +120,5 @@ cmake 命令行 —— 在 CMakeLists.txt 里也能直接 ~C-c m b~ 验证改动
 - [[file:15_langfn.org][15_langfn]]: 本章每个函数的机制级解析
 - [[file:11_lsp.org][11_lsp]]: clangd 侧怎么消费数据库
 - 模块 README: modules/lang/cmake/README.zh.org(配置项表: arch / configure-args / 旧式候选)
-- ~C-h f eeq/cmake-build~ 等函数文档
+- ~C-h f cmake-build~ 等函数文档
 - cmake 手册: ~M-x info RET m cmake-manual~(需 cmake-docs 包)

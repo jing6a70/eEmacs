@@ -3,9 +3,10 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (lang . (eglot-lsp cmake cc)).
-;;   use-package here; custom functions in user-defined.el,
-;;   hooks and key bindings in user-keybind.el, both loaded via
-;;   estart.el.
+;;   use-package here; custom functions are split across cmake-locate.el /
+;;   cmake-db.el / cmake-command.el / cmake-runner.el / cmake-eglot.el /
+;;   cmake-entry.el; hooks sit at those files' bottoms; key bindings live
+;;   in ekeybind.el; all loaded via estart.el.
 ;;
 ;; DESCRIPTION
 ;;   The git + cmake workflow needs three things no language module
@@ -18,9 +19,9 @@
 ;;   magit's business (tools/magit).
 ;;
 ;; KEYS
-;;   C-c m c    eeq/cmake-configure   cmake -B build (exports the DB)
-;;   C-c m b    eeq/cmake-build       cmake --build build
-;;   C-c m t    eeq/cmake-test        ctest --output-on-failure
+;;   C-c m c    cmake-configure   cmake -B build (exports the DB)
+;;   C-c m b    cmake-build       cmake --build build
+;;   C-c m t    cmake-test        ctest --output-on-failure
 
 ;;; Code:
 
