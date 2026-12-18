@@ -2,7 +2,7 @@
 # name: ctor/dtor definitions (class name from this file's base)
 # key: cppdefs
 # --
-${1:`(file-name-base (buffer-file-name))`}::$1()
+${1:`(replace-regexp-in-string "[^a-zA-Z0-9]" "_" (file-name-base (buffer-file-name)))`}::$1()
 {
 }
 

@@ -2,7 +2,7 @@
 # name: C++ class skeleton (name from this file's base)
 # key: class
 # --
-class ${1:`(capitalize (file-name-base (buffer-file-name)))`}
+class ${1:`(capitalize (replace-regexp-in-string "[^a-zA-Z0-9]" "_" (file-name-base (buffer-file-name))))`}
 {
 public:
     $1();

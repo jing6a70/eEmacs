@@ -197,7 +197,7 @@ land in the right-clicked folder, silently -- guard, class
 skeleton, wired include and ctor/dtor definitions included."
   (interactive)
   (if-let* ((dir (eeq/cc--treemacs-click-dir)))
-      (let ((name (read-string "Class name (file base): " "Object")))
+      (let ((name (read-string "Class name (file base): " "Object-Class")))
         (message "Created: %s" (eeq/cc--new-pair dir name t)))
     (user-error "Right-click on a folder or project node")))
 
