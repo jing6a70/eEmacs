@@ -44,7 +44,7 @@ custom functions call ~(require 'treemacs)~ inside.
 
 | Function | Entry / purpose |
 |---+---|
-| ~treemacs-toggle~ | ~C-c t~; toggle treemacs, adding the current project if missing |
-| ~treemacs-add-current-project~ | ~C-c T~; add the current project to project.el and display it |
-| ~treemacs-remember-current-project~ | helper: register the current project in project.el |
-| ~treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; copy project.el projects into treemacs |
+| ~eeq/treemacs-toggle~ | ~C-c t~; toggle treemacs, adding the current project if missing |
+| ~eeq/treemacs-add-current-project~ | ~C-c T~; add the current project to project.el and display it |
+| ~eeq/treemacs-remember-current-project~ | helper: register the current project in project.el |
+| ~eeq/treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; copy project.el projects into treemacs |

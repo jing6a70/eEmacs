@@ -41,7 +41,7 @@ treemacs 本身仍按需加载: ekeybind.el 只绑全局键, 自定义函数内�
 
 | 函数 | 入口/用途 |
 |---+---|
-| ~treemacs-toggle~ | ~C-c t~; 开关 treemacs, 当前工程不存在时先加入 |
-| ~treemacs-add-current-project~ | ~C-c T~; 把当前工程加入 project.el 并显示 |
-| ~treemacs-remember-current-project~ | 辅助: 把当前工程登记到 project.el |
-| ~treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; 把 project.el 的工程同步进 treemacs |
+| ~eeq/treemacs-toggle~ | ~C-c t~; 开关 treemacs, 当前工程不存在时先加入 |
+| ~eeq/treemacs-add-current-project~ | ~C-c T~; 把当前工程加入 project.el 并显示 |
+| ~eeq/treemacs-remember-current-project~ | 辅助: 把当前工程登记到 project.el |
+| ~eeq/treemacs-sync-project-el~ | ~treemacs-post-buffer-init-hook~; 把 project.el 的工程同步进 treemacs |

@@ -20,12 +20,12 @@
 (declare-function treemacs "treemacs" (&optional arg))
 (defvar treemacs-post-buffer-init-hook)
 
-(defun treemacs-remember-current-project ()
+(defun eeq/treemacs-remember-current-project ()
   "Register the current buffer's project in project.el."
   (when-let* ((pr (project-current)))
     (project-remember-project pr)))
 
-(defun treemacs-sync-project-el ()
+(defun eeq/treemacs-sync-project-el ()
   "Add project.el's known projects to the treemacs workspace."
   (dolist (root (project-known-project-roots))
     (let ((path (treemacs-canonical-path root)))
@@ -34,14 +34,14 @@
           (treemacs-do-add-project-to-workspace
             path (treemacs--filename path)))))))
 
-(defun treemacs-add-current-project ()
+(defun eeq/treemacs-add-current-project ()
   "Add the current project to project.el and show it in treemacs."
   (interactive)
   (require 'treemacs)
-  (treemacs-remember-current-project)
+  (eeq/treemacs-remember-current-project)
   (treemacs-add-and-display-current-project))
 
-(defun treemacs-toggle (&optional arg)
+(defun eeq/treemacs-toggle (&optional arg)
   "Toggle treemacs; add the current project first if it is missing.
 The root comes from project.el (the git repo root), not `default-directory'."
   (interactive "P")
@@ -52,12 +52,12 @@ The root comes from project.el (the git repo root), not `default-directory'."
      ((eq (treemacs-current-visibility) 'visible)
       (treemacs arg))
      ((and root (not (treemacs-is-path root :in-workspace)))
-      (treemacs-remember-current-project)
+      (eeq/treemacs-remember-current-project)
       (treemacs-add-and-display-current-project))
      (t (treemacs arg)))))
 
 ;;; Hooks
 
-(add-hook 'treemacs-post-buffer-init-hook #'treemacs-sync-project-el)
+(add-hook 'treemacs-post-buffer-init-hook #'eeq/treemacs-sync-project-el)
 
 ;;; treemacs-project.el ends here

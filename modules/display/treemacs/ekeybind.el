@@ -8,10 +8,10 @@
 
 ;;; Code:
 
-(declare-function treemacs-toggle "treemacs-project" (&optional arg))
-(declare-function treemacs-add-current-project "treemacs-project" ())
+(declare-function eeq/treemacs-toggle "treemacs-project" (&optional arg))
+(declare-function eeq/treemacs-add-current-project "treemacs-project" ())
 
-(keymap-set global-map "C-c t" #'treemacs-toggle)
-(keymap-set global-map "C-c T" #'treemacs-add-current-project)
+(keymap-set global-map "C-c t" #'eeq/treemacs-toggle)
+(keymap-set global-map "C-c T" #'eeq/treemacs-add-current-project)
 
 ;;; ekeybind.el ends here
