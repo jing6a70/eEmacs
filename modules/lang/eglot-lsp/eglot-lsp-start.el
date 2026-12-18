@@ -8,12 +8,18 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eglot-ensure "eglot")
+
+;;; Variables
 
 (defvar eglot-lsp--warned-servers (make-hash-table :test #'equal)
   "Servers already reported missing this Emacs session.
 Opening twenty files in a project whose server is not installed must
 warn once, not twenty times.")
+
+;;; Public
 
 (defun eeq/eglot-lsp-ensure-with-server (server install-hint)
   "Start Eglot for the current buffer when SERVER is in PATH.
