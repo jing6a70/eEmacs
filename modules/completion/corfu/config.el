@@ -3,8 +3,9 @@
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (completion . (corfu ...)).
-;;   use-package and options here; custom functions in user-defined.el,
-;;   hooks in user-keybind.el, both loaded via estart.el.
+;;   use-package and options here; custom functions live in corfu-backends.el /
+;;   corfu-eglot.el, hooks sit at their bottoms, key bindings in ekeybind.el,
+;;   all loaded via estart.el.
 
 ;;; Code:
 

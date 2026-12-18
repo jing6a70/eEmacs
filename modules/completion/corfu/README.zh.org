@@ -22,7 +22,20 @@ English version: [[file:README.org][README.org]].
 - *yasnippet-capf*: 把 yasnippet 片段做成补全后端, 片段候选直接进 corfu 弹窗(cape 没有片段后端).
 
 后备后端只在 prog/text/org 三类 mode 挂载, 且按优先级排在 LSP(0) 之后:
-片段(50) -> 路径(80) -> 本 buffer 词(90).
+片段(50) -> 路径(80) -> 行(88) -> 本 buffer 词(90) -> 词典(93, 有词典文件才接).
+
+** 1.1.0 文件布局
+
+#+BEGIN_EXAMPLE
+modules/completion/corfu/
+├── config.el          ← corfu / cape / yasnippet-capf 装配
+├── estart.el          ← 加载 corfu-backends.el、corfu-eglot.el, 最后 ekeybind.el
+├── corfu-backends.el  ← 后备后端 + prog/text/org hooks
+├── corfu-eglot.el     ← eglot capf 合并 + eglot-managed-mode-hook
+└── ekeybind.el        ← 自定义函数键位(目前为空)
+#+END_EXAMPLE
+
+函数统一 ~corfu-~ 前缀. 声明放文件顶部; hooks 在 corfu-backends.el / corfu-eglot.el 底部; 键位在 ekeybind.el.
 
 * 2.0.0 配置详解
 
@@ -63,30 +76,30 @@ English version: [[file:README.org][README.org]].
 ** 2.2.0 后备后端
 
 #+BEGIN_SRC emacs-lisp
-(defun eeq/corfu-add-backends ()
+;; corfu-backends.el (节选)
+(defun corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
-  (add-hook 'completion-at-point-functions #'yasnippet-capf 50 t)
-  (add-hook 'completion-at-point-functions #'cape-file 80 t)
-  (add-hook 'completion-at-point-functions #'cape-dabbrev 90 t))
+  (add-hook 'completion-at-point-functions #'corfu--snippets-capf 50 t)
+  (add-hook 'completion-at-point-functions #'corfu--files-capf 80 t)
+  (add-hook 'completion-at-point-functions #'corfu--lines-capf 88 t)
+  (add-hook 'completion-at-point-functions #'corfu--words-capf 90 t))
 
-(use-package cape
-  :ensure t
-  :after corfu
-  :config
-  (add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
-  (add-hook 'text-mode-hook #'eeq/corfu-add-backends)
-  (add-hook 'org-mode-hook #'eeq/corfu-add-backends))
-
-(use-package yasnippet-capf
-  :ensure t
-  :after yasnippet)
+;; 以下 hook 在 corfu-backends.el 底部
+(add-hook 'prog-mode-hook #'corfu-add-backends)
+(add-hook 'text-mode-hook #'corfu-add-backends)
+(add-hook 'org-mode-hook #'corfu-add-backends)
 #+END_SRC
+
+corfu-eglot.el 另把 eglot 的 capf 换成 ~corfu-merge-eglot-capf~, hook 挂在
+~eglot-managed-mode-hook~ 上. 装 cape / yasnippet-capf 的 use-package 留在 config.el.
 
 | 变量             | 设定值        | 默认 | 简述                                            |
 |------------------+---------------+------+-------------------------------------------------|
 | ~yasnippet-capf~ | 深度 50       | 未挂 | 片段候选进弹窗                                  |
 | ~cape-file~      | 深度 80       | 未挂 | 路径候选                                        |
+| ~cape-line~      | 深度 88       | 未挂 | 整行候选                                        |
 | ~cape-dabbrev~   | 深度 90       | 未挂 | 本 buffer 的词候选                              |
+| ~cape-dict~      | 深度 93       | 未挂 | 词典候选, 词典文件存在时挂                      |
 | 挂载范围         | prog/text/org | 无   | 只在这三类 mode 生效; 深度小者优先, LSP(0) 最先 |
 
 * 3.0.0 常用命令

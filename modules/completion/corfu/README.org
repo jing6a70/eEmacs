@@ -27,7 +27,23 @@ factory default / brief description.
   candidates surface in the corfu popup (cape has no snippet backend).
 
 Fallback backends are attached only in prog/text/org modes and ranked after
-the LSP backend (depth 0): snippets (50) -> files (80) -> words (90).
+the LSP backend (depth 0): snippets (50) -> files (80) -> lines (88) ->
+words (90) -> dict (93, only when a dictionary file exists).
+
+** 1.1.0 File layout
+
+#+BEGIN_EXAMPLE
+modules/completion/corfu/
+├── config.el          ← corfu / cape / yasnippet-capf assembly
+├── estart.el          ← loads corfu-backends.el, corfu-eglot.el, then ekeybind.el
+├── corfu-backends.el  ← fallback backends + prog/text/org hooks
+├── corfu-eglot.el     ← eglot capf merge + eglot-managed-mode-hook
+└── ekeybind.el        ← custom-function key bindings (currently empty)
+#+END_EXAMPLE
+
+All custom functions use the ~corfu-~ prefix.  Declarations sit at the top;
+hooks sit at the bottom of corfu-backends.el / corfu-eglot.el; ekeybind.el
+only holds key bindings.
 
 * 2.0.0 Configuration reference
 
@@ -70,30 +86,31 @@ From ~modules/completion/corfu/config.el~:
 ** 2.2.0 Fallback backends
 
 #+BEGIN_SRC emacs-lisp
-(defun eeq/corfu-add-backends ()
+;; corfu-backends.el (excerpt)
+(defun corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
-  (add-hook 'completion-at-point-functions #'yasnippet-capf 50 t)
-  (add-hook 'completion-at-point-functions #'cape-file 80 t)
-  (add-hook 'completion-at-point-functions #'cape-dabbrev 90 t))
+  (add-hook 'completion-at-point-functions #'corfu--snippets-capf 50 t)
+  (add-hook 'completion-at-point-functions #'corfu--files-capf 80 t)
+  (add-hook 'completion-at-point-functions #'corfu--lines-capf 88 t)
+  (add-hook 'completion-at-point-functions #'corfu--words-capf 90 t))
 
-(use-package cape
-  :ensure t
-  :after corfu
-  :config
-  (add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
-  (add-hook 'text-mode-hook #'eeq/corfu-add-backends)
-  (add-hook 'org-mode-hook #'eeq/corfu-add-backends))
-
-(use-package yasnippet-capf
-  :ensure t
-  :after yasnippet)
+;; hooks live at the bottom of corfu-backends.el
+(add-hook 'prog-mode-hook #'corfu-add-backends)
+(add-hook 'text-mode-hook #'corfu-add-backends)
+(add-hook 'org-mode-hook #'corfu-add-backends)
 #+END_SRC
+
+corfu-eglot.el swaps eglot's capf for ~corfu-merge-eglot-capf~ and hooks it to
+~eglot-managed-mode-hook~.  The cape / yasnippet-capf use-package declarations
+stay in config.el.
 
 | Variable         | Value         | Default      | Brief                                                    |
 |------------------+---------------+--------------+----------------------------------------------------------|
 | ~yasnippet-capf~ | depth 50      | not attached | snippet candidates in the popup                          |
 | ~cape-file~      | depth 80      | not attached | file name candidates                                     |
+| ~cape-line~      | depth 88      | not attached | whole-line candidates                                    |
 | ~cape-dabbrev~   | depth 90      | not attached | words from the current buffers                           |
+| ~cape-dict~      | depth 93      | not attached | dictionary words, only when a dictionary file exists     |
 | scope            | prog/text/org | none         | active in these modes only; smaller depth wins, LSP is 0 |
 
 * 3.0.0 Frequently used commands
