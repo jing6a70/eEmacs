@@ -7,6 +7,8 @@
 
 ;;; Code:
 
+;;; Declarations
+
 ;; Declarations come before the definitions that use them.
 (declare-function eeq/eglot-lsp-ensure-with-server "config-eglot-lsp"
                   (server install-hint))
@@ -16,13 +18,15 @@
 (declare-function eglot-uri-to-path "eglot" (uri))
 (declare-function jsonrpc-request "jsonrpc" (server method params &rest args))
 
-;;; Starting clangd
+;;; Public
+
+;;;; Starting clangd
 
 (defun eeq/cc-clangd-start ()
   "Start Eglot with clangd for the current C-family buffer if it is installed."
   (eeq/eglot-lsp-ensure-with-server "clangd" "Install: sudo apt install clangd"))
 
-;;; Header <-> source switcher
+;;;; Header <-> source switcher
 
 (defun eeq/cc-clangd-switch-source-header ()
   "clangd's counterpart path for the current file, or nil.

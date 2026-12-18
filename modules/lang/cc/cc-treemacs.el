@@ -6,6 +6,8 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eeq/cc-insert-snippet "cc-yasnippet" (key))
 
 ;; Last arg t = FILEONLY: check-declare verifies the file, not a literal
@@ -16,6 +18,8 @@
 (declare-function treemacs-button-get "treemacs-core-utils" (button prop) t)
 (declare-function treemacs--parent-dir "treemacs-core-utils" (path) t)
 (defvar treemacs--mouse-project-list-functions) ; defined by treemacs
+
+;;; Internal
 
 (defun eeq/cc--c-project-p (root)
   "Non-nil when the directory ROOT looks like C/C++.
@@ -88,6 +92,8 @@ touched."
           (kill-buffer))))
     source))
 
+;;; Public
+
 (defun eeq/cc-treemacs-new-module ()
   "From the treemacs right-click menu: create a C module pair.
 Prompts for the base name (suggestion: Module); the pair lands in
@@ -110,7 +116,7 @@ skeleton, wired include and ctor/dtor definitions included."
         (message "Created: %s" (eeq/cc--new-pair dir name t)))
     (user-error "Right-click on a folder or project node")))
 
-;;; Registration
+;;; Hooks
 
 ;; treemacs right-click (GUI mouse-3): the Projects submenu gains a
 ;; CProject group offering "New C Module" / "New C++ Class".  treemacs

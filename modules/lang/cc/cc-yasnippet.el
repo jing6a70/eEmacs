@@ -7,11 +7,15 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function yas--all-templates "yasnippet" (tables))
 (declare-function yas--get-snippet-tables "yasnippet" (&optional mode))
 (declare-function yas--template-key "yasnippet" (template))
 (declare-function yas--template-content "yasnippet" (template))
 (declare-function yas-expand-snippet "yasnippet" (snippet &optional expand-env))
+
+;;; Public
 
 (defun eeq/cc-insert-snippet (key)
   "Expand the current major mode's snippet named KEY, no-op if none.

@@ -6,7 +6,11 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eeq/cc-insert-snippet "cc-yasnippet" (key))
+
+;;; Public
 
 (defun eeq/cc-insert-guard ()
   "auto-insert action for a fresh .h: the auto-named guard snippet."
