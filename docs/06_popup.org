@@ -59,7 +59,7 @@
 | 90 | [buf] |
 | 93 | [dict], 仅当词典文件存在 |
 
-**空则让位**(别乱删, 由 =corfu--tagged= 统一强制): 任何后端没有真实候选就
+**空则让位**(别乱删, 由 =eeq/corfu--tagged= 统一强制): 任何后端没有真实候选就
 返回 nil 而不是空集合 —— cape / yasnippet 的表都是惰性的, 不这样"先到先赢"会让
 更深的后端永远饿死. 同一处的另外两条契约: 后端报错只让位不炸链; 探测空不产生
 额外 LSP 请求(eglot 集合惰性请求+缓存, corfu 反正要触发).
@@ -89,10 +89,10 @@
 |---+---+---|
 | 完全不弹窗 | 只打了 1 个字符(prefix 2); 或 =global-corfu-mode= 没开; 或无 CAPF 来源 |
 | C/C++ 里没候选 | clangd 没启动(LSP 未接管), 只剩 cape 的路径/dabbrev |
-| 候选右侧的 =[xxx]= 是什么 | 来源标签(lsp/snip/file/line/buf/dict), 见 4.0.0; 想去掉改 =corfu--tagged= 的调用处 |
+| 候选右侧的 =[xxx]= 是什么 | 来源标签(lsp/snip/file/line/buf/dict), 见 4.0.0; 想去掉改 =eeq/corfu--tagged= 的调用处 |
 | 想要关键字补全后端 | 本 cape 版本没有 cape-keyword(上游未提供); clangd 在场时它也是冗余, 不接 |
 | 弹窗卡顿 | =auto-prefix= 提到 3, =auto-delay= 提到 0.5, 或关 =corfu-auto= |
-| 文件路径候选太吵 | 从 =corfu-add-backends= 里去掉 =cape-file= |
+| 文件路径候选太吵 | 从 =eeq/corfu-add-backends= 里去掉 =cape-file= |
 | 和 vertico 冲突吗 | 不冲突: vertico 管 minibuffer, corfu 管 buffer 内 |
 
 * 6.0.0 参见

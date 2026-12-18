@@ -41,7 +41,7 @@ modules/completion/corfu/
 └── ekeybind.el        ← custom-function key bindings (currently empty)
 #+END_EXAMPLE
 
-All custom functions use the ~corfu-~ prefix.  Declarations sit at the top;
+All custom functions use the ~eeq/corfu-~ prefix.  Declarations sit at the top;
 hooks sit at the bottom of corfu-backends.el / corfu-eglot.el; ekeybind.el
 only holds key bindings.
 
@@ -87,20 +87,20 @@ From ~modules/completion/corfu/config.el~:
 
 #+BEGIN_SRC emacs-lisp
 ;; corfu-backends.el (excerpt)
-(defun corfu-add-backends ()
+(defun eeq/corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
-  (add-hook 'completion-at-point-functions #'corfu--snippets-capf 50 t)
-  (add-hook 'completion-at-point-functions #'corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'corfu--lines-capf 88 t)
-  (add-hook 'completion-at-point-functions #'corfu--words-capf 90 t))
+  (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t))
 
 ;; hooks live at the bottom of corfu-backends.el
-(add-hook 'prog-mode-hook #'corfu-add-backends)
-(add-hook 'text-mode-hook #'corfu-add-backends)
-(add-hook 'org-mode-hook #'corfu-add-backends)
+(add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'text-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'org-mode-hook #'eeq/corfu-add-backends)
 #+END_SRC
 
-corfu-eglot.el swaps eglot's capf for ~corfu-merge-eglot-capf~ and hooks it to
+corfu-eglot.el swaps eglot's capf for ~eeq/corfu-merge-eglot-capf~ and hooks it to
 ~eglot-managed-mode-hook~.  The cape / yasnippet-capf use-package declarations
 stay in config.el.
 

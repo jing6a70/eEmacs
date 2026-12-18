@@ -35,7 +35,7 @@ modules/completion/corfu/
 └── ekeybind.el        ← 自定义函数键位(目前为空)
 #+END_EXAMPLE
 
-函数统一 ~corfu-~ 前缀. 声明放文件顶部; hooks 在 corfu-backends.el / corfu-eglot.el 底部; 键位在 ekeybind.el.
+函数统一 ~eeq/corfu-~ 前缀. 声明放文件顶部; hooks 在 corfu-backends.el / corfu-eglot.el 底部; 键位在 ekeybind.el.
 
 * 2.0.0 配置详解
 
@@ -77,20 +77,20 @@ modules/completion/corfu/
 
 #+BEGIN_SRC emacs-lisp
 ;; corfu-backends.el (节选)
-(defun corfu-add-backends ()
+(defun eeq/corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
-  (add-hook 'completion-at-point-functions #'corfu--snippets-capf 50 t)
-  (add-hook 'completion-at-point-functions #'corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'corfu--lines-capf 88 t)
-  (add-hook 'completion-at-point-functions #'corfu--words-capf 90 t))
+  (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t))
 
 ;; 以下 hook 在 corfu-backends.el 底部
-(add-hook 'prog-mode-hook #'corfu-add-backends)
-(add-hook 'text-mode-hook #'corfu-add-backends)
-(add-hook 'org-mode-hook #'corfu-add-backends)
+(add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'text-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'org-mode-hook #'eeq/corfu-add-backends)
 #+END_SRC
 
-corfu-eglot.el 另把 eglot 的 capf 换成 ~corfu-merge-eglot-capf~, hook 挂在
+corfu-eglot.el 另把 eglot 的 capf 换成 ~eeq/corfu-merge-eglot-capf~, hook 挂在
 ~eglot-managed-mode-hook~ 上. 装 cape / yasnippet-capf 的 use-package 留在 config.el.
 
 | 变量             | 设定值        | 默认 | 简述                                            |

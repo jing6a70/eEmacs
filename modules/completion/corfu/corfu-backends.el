@@ -16,7 +16,7 @@
 (declare-function cape-dict "cape")
 (defvar cape-dict-file)
 
-(defun corfu--tagged (label capf)
+(defun eeq/corfu--tagged (label capf)
   "Call CAPF and annotate its candidates with the source LABEL.
 Appends after whatever annotation the backend itself provides
 (eglot shows item details, snippets show their names).  Three
@@ -49,30 +49,30 @@ properties make the chain trustworthy, all enforced here:
               ;; the closure, not the symbol `tagged'.
               (append props (list :annotation-function tagged))))))))
 
-(defun corfu--snippets-capf ()
+(defun eeq/corfu--snippets-capf ()
   "Snippet candidates, tagged [snip]."
-  (corfu--tagged "snip" #'yasnippet-capf))
+  (eeq/corfu--tagged "snip" #'yasnippet-capf))
 
-(defun corfu--files-capf ()
+(defun eeq/corfu--files-capf ()
   "File-path candidates, tagged [file]."
-  (corfu--tagged "file" #'cape-file))
+  (eeq/corfu--tagged "file" #'cape-file))
 
-(defun corfu--words-capf ()
+(defun eeq/corfu--words-capf ()
   "Words from the current buffer, tagged [buf]."
-  (corfu--tagged "buf" #'cape-dabbrev))
+  (eeq/corfu--tagged "buf" #'cape-dabbrev))
 
-(defun corfu--lines-capf ()
+(defun eeq/corfu--lines-capf ()
   "Whole-line candidates from this buffer, tagged [line].
 Sits BEFORE dabbrev on purpose: every word of a buffer line is
 also a dabbrev match, so a line backend behind dabbrev would
 never fire at all."
-  (corfu--tagged "line" #'cape-line))
+  (eeq/corfu--tagged "line" #'cape-line))
 
-(defun corfu--dict-capf ()
+(defun eeq/corfu--dict-capf ()
   "Dictionary-word candidates, tagged [dict]."
-  (corfu--tagged "dict" #'cape-dict))
+  (eeq/corfu--tagged "dict" #'cape-dict))
 
-(defun corfu-add-backends ()
+(defun eeq/corfu-add-backends ()
   "Add the non-LSP completion backends to the current buffer.
 Chain order is priority (first non-nil wins):
 
@@ -80,20 +80,20 @@ Chain order is priority (first non-nil wins):
 
 [dict] is only wired when a dictionary file exists (see
 `cape-dict-file'): without it cape-dict errors, and with the
-error-proofing in `corfu--tagged' it would just waste a slot in
+error-proofing in `eeq/corfu--tagged' it would just waste a slot in
 the chain on every keystroke."
-  (add-hook 'completion-at-point-functions #'corfu--snippets-capf 50 t)
-  (add-hook 'completion-at-point-functions #'corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'corfu--lines-capf 88 t)
-  (add-hook 'completion-at-point-functions #'corfu--words-capf 90 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
+  (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t)
   (when (file-exists-p (or (bound-and-true-p cape-dict-file)
                            "/usr/share/dict/words"))
-    (add-hook 'completion-at-point-functions #'corfu--dict-capf 93 t)))
+    (add-hook 'completion-at-point-functions #'eeq/corfu--dict-capf 93 t)))
 
 ;;; Hooks
 
-(add-hook 'prog-mode-hook #'corfu-add-backends)
-(add-hook 'text-mode-hook #'corfu-add-backends)
-(add-hook 'org-mode-hook #'corfu-add-backends)
+(add-hook 'prog-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'text-mode-hook #'eeq/corfu-add-backends)
+(add-hook 'org-mode-hook #'eeq/corfu-add-backends)
 
 ;;; corfu-backends.el ends here
