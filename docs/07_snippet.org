@@ -91,6 +91,7 @@ $0
 | ~C-c y~ 列表是空的 | =yasnippet-snippets= 没加载, 或 =~/.emacs.d/snippets/= 里确实没有 |
 | 改了 =snippets/= 没生效 | ~M-x yas-reload-all~ |
 | TAB 展开 =main= 却弹出二选一 | 同 key 两份(库里 + 个人): 个人片段换 key(如 =mainv=)或删掉, 别与库重名 |
+| clangd 接管的 buffer 里看不到片段候选 | 已由 corfu 模块自动处理: =eglot-managed-mode-hook= 把 eglot 的 capf 换成与 yasnippet 合并的版本(=eeq/corfu-merge-eglot-capf=), 弹窗里 clangd 符号与片段并排 |
 | 展开后 TAB 不跳字段 | 光标不在片段内(看有无 =yas--= overlay) |
 | 片段里缩进乱 | 加 =# expand-env: ((yas-indent-line 'fixed))= |
 | =yas-global-mode= 是 nil | 忘了 =:demand t=, 或启动报错中断了加载 |
