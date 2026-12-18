@@ -4,9 +4,13 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-current-server "eglot")
 (declare-function eglot-reconnect "eglot" (server &optional interactive))
+
+;;; Internal
 
 (defun eeq/cmake--reconnect-eglot (root)
   "Reconnect eglot sessions in buffers under ROOT.

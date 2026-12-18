@@ -6,10 +6,16 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eeq/cmake--build-dir "cmake-locate" (root))
+
+;;; Variables
 
 (defvar cmake--warned-roots (make-hash-table :test #'equal)
   "CMake roots already warned once about a missing compilation DB.")
+
+;;; Internal
 
 (defun eeq/cmake--link-db (root build)
   "Make the compilation DB visible to clangd; non-nil when it is.

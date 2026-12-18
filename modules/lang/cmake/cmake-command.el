@@ -6,6 +6,8 @@
 
 ;;; Code:
 
+;;; Variables
+
 (defvar cmake-configure-args nil
   "Extra flags for cmake configure, as a list of strings.
 Joined verbatim (no shell quoting, so ~ and $HOME expand as usual)
@@ -18,6 +20,8 @@ paired with `cmake-arch' via .dir-locals.el:
 
 (put 'cmake-configure-args 'safe-local-variable
      (lambda (args) (and (listp args) (null (memq nil (mapcar #'stringp args))))))
+
+;;; Internal
 
 (defun eeq/cmake--configure-command (build)
   "Shell command configuring BUILD with the compilation DB exported.

@@ -6,6 +6,8 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eeq/cmake--root "cmake-locate" ())
 (declare-function eeq/cmake--root-or-error "cmake-locate" ())
 (declare-function eeq/cmake--build-dir "cmake-locate" (root))
@@ -18,6 +20,8 @@
                   (build &optional configuring))
 (declare-function eeq/cmake--compile "cmake-runner"
                   (root build command &optional configuring))
+
+;;; Public
 
 (defun eeq/cmake-setup-buffer ()
   "CMake preflight for the current buffer (hook body; never signals).

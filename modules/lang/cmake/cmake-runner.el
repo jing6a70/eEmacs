@@ -7,8 +7,12 @@
 
 ;;; Code:
 
+;;; Declarations
+
 (declare-function eeq/cmake--link-db "cmake-db" (root build))
 (declare-function eeq/cmake--reconnect-eglot "cmake-eglot" (root))
+
+;;; Variables
 
 (defvar-local cmake--configure-root nil
   "In a compilation buffer: project being configured.
@@ -17,6 +21,8 @@ when cmake finishes.  nil in every other buffer.")
 
 (defvar-local cmake--configure-build nil
   "In a compilation buffer: build directory of `cmake--configure-root'.")
+
+;;; Internal
 
 (defun eeq/cmake--compile (root build command &optional configuring)
   "Run COMMAND in ROOT via `compile'.

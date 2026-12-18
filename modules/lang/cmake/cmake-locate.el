@@ -7,9 +7,13 @@
 
 ;;; Code:
 
+;;; Declarations
+
 ;; Byte-compiler declarations only: project.el is reachable through autoloads.
 (declare-function project-current "project" (&optional maybe-prompt dir))
 (declare-function project-root "project" (project))
+
+;;; Variables
 
 (defconst cmake--build-dir-names
   '("build" "Build" "builddir" "cmake-build-debug" "cmake-build-release")
@@ -30,7 +34,7 @@ to auto-apply):
 
 (put 'cmake-arch 'safe-local-variable #'stringp)
 
-;;; Functions
+;;; Internal
 
 (defun eeq/cmake--arch-tag ()
   "Instruction-set tag for build directory names.
