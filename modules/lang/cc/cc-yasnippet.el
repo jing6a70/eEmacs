@@ -13,7 +13,7 @@
 (declare-function yas--template-content "yasnippet" (template))
 (declare-function yas-expand-snippet "yasnippet" (snippet &optional expand-env))
 
-(defun cc-insert-snippet (key)
+(defun eeq/cc-insert-snippet (key)
   "Expand the current major mode's snippet named KEY, no-op if none.
 The auto-insert actions and the C++ class creation flow call this
 dispatcher; the file's skeleton comes from a plain template file under

@@ -49,7 +49,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
     键 = server 名)把警告压成**每会话一次** — 二十个文件不该弹二十次;
   - ~(eglot-ensure)~ 本身是惰性的: 挂 ~post-command-hook~, 等命令循环空闲才连.
     所以批量冒烟里它永不触发, 要验证连接必须手动 ~(apply #'eglot--connect (eglot--guess-contact))~.
-- 键位: 无. 由各语言模块的启动函数调用(cc: ~cc-clangd-start~).
+- 键位: 无. 由各语言模块的启动函数调用(cc: ~eeq/cc-clangd-start~).
 
 * 3.0.0 cmake: 20 个函数(五个分区)
 
@@ -234,12 +234,12 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 ~cc-auto-insert.el~(两个 auto-insert 动作)、~cc-treemacs.el~(菜单 + 创建 + 扩展注册);
 加载顺序见 1.0.0, hook 在各实现文件底部, 键位在 ~ekeybind.el~.
 
-** 4.1.0 cc-clangd-start ()                               ← c/c++/objc(+ts) hook 体
+** 4.1.0 eeq/cc-clangd-start ()                               ← c/c++/objc(+ts) hook 体
 
 - 职责: 两行 — 调基座入口, 告诉它装 clangd 的办法.
 - 实现解析: 见 2.1.0; hook 挂载见 5.1.0.
 
-** 4.2.0 cc-clangd-switch-source-header ()
+** 4.2.0 eeq/cc-clangd-switch-source-header ()
 
 - 职责: 问 clangd 要当前文件的配对路径, 拿不到给 nil.
 - 实现解析: ~fboundp~ guard(eglot 未加载时 F4 不炸);
@@ -248,7 +248,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
   是真·必要定制(实测 eglot 源码全文无 switchSourceHeader);
   返回 "file:///..." URI 或空串, ~string-prefix-p "file://"~ 后 ~eglot-uri-to-path~ 转路径.
 
-** 4.3.0 cc-eglot-switch-header ()                        ← ~F4~ / ~C-c l .~
+** 4.3.0 eeq/cc-eglot-switch-header ()                        ← ~F4~ / ~C-c l .~
 
 - 职责: 调度器: clangd 优先 → 内置 ~ff-get-other-file~ 回退 → 明确报错.
 - 实现解析:
@@ -261,14 +261,14 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
   ~cc-search-directories '("." "../include" "../src")~ 覆盖同目录与经典 src/include 布局;
   ~ff-always-try-to-create nil~ 防止 ff 帮你开一个空的 main.h buffer.
 
-** 4.4.0 cc-insert-snippet (key)
+** 4.4.0 eeq/cc-insert-snippet (key)
 
 - 职责: 按当前 major mode 的片段 key 展开, 没有 key 则空操作.
 - 实现解析: cc-auto-insert.el 的两个动作都转调它; 新文件骨架的
   **内容全部住在 snippets/ 纯文本片段里**(guard / incw), 本函数只做查找 +
   =yas-expand-snippet=; 修改模板 = 改普通文本文件, lisp 永不承载 C/C++ 代码.
 
-** 4.5.0 cc-insert-guard / cc-insert-wired-include
+** 4.5.0 eeq/cc-insert-guard / eeq/cc-insert-wired-include
 
 - 职责: 两个 auto-insert 动作: 新 .h → =guard=(保护宏, 片段内 elisp 由文件名
   自动计算并消毒); 新 .c/.cpp → =incw=(include 本文件同名头).
@@ -296,7 +296,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 - 职责: 右键节点 → Projects 组里出现 **CProject**, 提供两个动作:
   "New C Module" / "New C++ Class"。
 - 目标解析: 动作落在**被右击的节点** —— 目录/工程根节点就是它本身,
-  文件节点取其父目录(=cc--treemacs-click-dir=, 用 :path +
+  文件节点取其父目录(=eeq/cc--treemacs-click-dir=, 用 :path +
   =file-directory-p= 判断, 不枚举节点状态)。右键子文件夹 → 文件对
   创建到那个文件夹里。
 - 出现条件: 被点工程是 C/C++ **或**被点目录本身是 **或**被点目录仍为空
@@ -318,7 +318,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 | hook | 函数 | 挂载方 | 说明 |
 |---+---+---+---|
 | c-mode-hook / c++-mode-hook / objc-mode-hook | cmake-setup-buffer | cmake | 双挂解耦: cmake 自己挂上来, cc 不知道它存在 |
-| 同上 (+ c-ts / c++-ts, 有 tree-sitter 才挂) | cc-clangd-start | cc | ts 变体镜像 eglot-server-programs 的登记; ~fboundp 'c-ts-mode~ 防无 ts 构建 |
+| 同上 (+ c-ts / c++-ts, 有 tree-sitter 才挂) | eeq/cc-clangd-start | cc | ts 变体镜像 eglot-server-programs 的登记; ~fboundp 'c-ts-mode~ 防无 ts 构建 |
 | cmake-mode-hook | cmake-setup-buffer | cmake | CMakeLists.txt buffer 里 ~M-x compile~ 也直接可用 |
 | compilation-finish-functions | cmake--configure-finished | cmake | 全局 hook + buffer-local 标记协议, 见 3.4.1 |
 
@@ -328,8 +328,8 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 
 | 键 | 函数 | 生效范围 |
 |---+---+---|
-| ~F4~ | cc-eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
-| ~C-c l .~ | cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eglot-lsp-view-keymap~(跨模块挂载: ~(defvar eglot-lsp-view-keymap)~ 声明后 ~keymap-set~) |
+| ~F4~ | eeq/cc-eglot-switch-header | c/c++/objc(+ts) 的 mode map(~with-eval-after-load 'cc-mode~, map 加载后才存在) |
+| ~C-c l .~ | eeq/cc-eglot-switch-header | 挂进 eglot-lsp 的 ~eglot-lsp-view-keymap~(跨模块挂载: ~(defvar eglot-lsp-view-keymap)~ 声明后 ~keymap-set~) |
 | ~C-c m c~ / ~C-c m b~ / ~C-c m t~ | cmake-configure / -build / -test | 全局, ~define-keymap~ 一次性建表 |
 
 绑定**内置命令**的键(住在各 config.el, 不在 ekeybind.el):

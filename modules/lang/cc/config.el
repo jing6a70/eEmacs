@@ -20,8 +20,8 @@
 
 ;; Same-module functions defined by cc-auto-insert.el; estart.el loads
 ;; it after this file, declares keep the byte-compiler quiet.
-(declare-function cc-insert-guard "cc-auto-insert")
-(declare-function cc-insert-wired-include "cc-auto-insert")
+(declare-function eeq/cc-insert-guard "cc-auto-insert")
+(declare-function eeq/cc-insert-wired-include "cc-auto-insert")
 
 (eeq/load-module 'eglot-lsp)
 
@@ -41,7 +41,7 @@
 ;; files (snippets/c-mode/: guard / incw / class / cppdefs) -- never
 ;; embedded in lisp strings.  auto-insert (built-in) just picks which
 ;; template a freshly created .h / .c / .cpp opens with; the generic
-;; dispatcher lives in cc-yasnippet.el (cc-insert-snippet).
+;; dispatcher lives in cc-yasnippet.el (eeq/cc-insert-snippet).
 (defvar auto-insert-query)              ; autoinsert.el defcustom
 (defvar auto-insert)                    ; autoinsert.el defcustom
 (setq auto-insert-query nil)           ; no y-or-n on every new file
@@ -51,9 +51,9 @@
 ;; silent-loss window on quit.
 (setq auto-insert t)
 (auto-insert-mode 1)
-(define-auto-insert "\\.h\\'" #'cc-insert-guard)
-(define-auto-insert "\\.c\\'" #'cc-insert-wired-include)
-(define-auto-insert "\\.cpp\\'" #'cc-insert-wired-include)
+(define-auto-insert "\\.h\\'" #'eeq/cc-insert-guard)
+(define-auto-insert "\\.c\\'" #'eeq/cc-insert-wired-include)
+(define-auto-insert "\\.cpp\\'" #'eeq/cc-insert-wired-include)
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs

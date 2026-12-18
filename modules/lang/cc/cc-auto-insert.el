@@ -6,14 +6,14 @@
 
 ;;; Code:
 
-(declare-function cc-insert-snippet "cc-yasnippet" (key))
+(declare-function eeq/cc-insert-snippet "cc-yasnippet" (key))
 
-(defun cc-insert-guard ()
+(defun eeq/cc-insert-guard ()
   "auto-insert action for a fresh .h: the auto-named guard snippet."
-  (cc-insert-snippet "guard"))
+  (eeq/cc-insert-snippet "guard"))
 
-(defun cc-insert-wired-include ()
+(defun eeq/cc-insert-wired-include ()
   "auto-insert action for a fresh .c/.cpp: include of the own header."
-  (cc-insert-snippet "incw"))
+  (eeq/cc-insert-snippet "incw"))
 
 ;;; cc-auto-insert.el ends here

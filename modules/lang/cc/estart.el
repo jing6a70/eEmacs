@@ -4,7 +4,7 @@
 ;;
 ;; Order is a contract: definitions (and their hooks) first, key bindings last.
 ;; cc-yasnippet.el must precede cc-auto-insert.el and cc-treemacs.el
-;; (both call cc-insert-snippet).
+;; (both call eeq/cc-insert-snippet).
 
 ;;; Code:
 

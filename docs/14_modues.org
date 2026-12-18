@@ -90,7 +90,7 @@ modules/<分类>/<模块>/
 
 #+BEGIN_SRC emacs-lisp
 ;; hook 示例: modules/lang/cc/cc-eglot.el 底部
-(add-hook 'c-mode-hook #'cc-clangd-start)
+(add-hook 'c-mode-hook #'eeq/cc-clangd-start)
 #+END_SRC
 
 ** 2.4.0 ekeybind.el — 自定义函数的绑定
@@ -137,7 +137,7 @@ modules/lang/cc/
 
 函数统一 =cc-= 前缀. estart 的加载顺序是契约:
 cc-eglot → cc-yasnippet → cc-auto-insert → cc-treemacs → ekeybind.
-cc-auto-insert 与 cc-treemacs 都调用 cc-insert-snippet, 所以 cc-yasnippet 必须先加载.
+cc-auto-insert 与 cc-treemacs 都调用 eeq/cc-insert-snippet, 所以 cc-yasnippet 必须先加载.
 hook 写在各实现文件底部, ekeybind.el 只放键位; treemacs 的扩展点注册在 cc-treemacs.el 底部.
 
 ** 2.7.0 eglot-lsp 模块: 按职责拆分

@@ -18,13 +18,13 @@
 
 ;;; Starting clangd
 
-(defun cc-clangd-start ()
+(defun eeq/cc-clangd-start ()
   "Start Eglot with clangd for the current C-family buffer if it is installed."
   (eeq/eglot-lsp-ensure-with-server "clangd" "Install: sudo apt install clangd"))
 
 ;;; Header <-> source switcher
 
-(defun cc-clangd-switch-source-header ()
+(defun eeq/cc-clangd-switch-source-header ()
   "clangd's counterpart path for the current file, or nil.
 Nil when eglot is not running, the request fails, or clangd has no
 better idea than the built-in heuristic."
@@ -36,7 +36,7 @@ better idea than the built-in heuristic."
         (when (and (stringp path) (string-prefix-p "file://" path))
           (eglot-uri-to-path path))))))
 
-(defun cc-eglot-switch-header ()
+(defun eeq/cc-eglot-switch-header ()
   "Switch between the C/C++ header and its source file.
 Prefer clangd's own switchSourceHeader (it knows the build layout);
 otherwise fall back to the built-in `ff-get-other-file', which -- with
@@ -44,7 +44,7 @@ ff-always-try-to-create on (config.el) -- CREATES the missing
 counterpart and lets auto-insert fill in its skeleton; the error
 message only fires when even that has nowhere to go."
   (interactive)
-  (if-let* ((path (cc-clangd-switch-source-header)))
+  (if-let* ((path (eeq/cc-clangd-switch-source-header)))
       (find-file path)
     (unless (buffer-file-name)
       (user-error "This buffer is not visiting a file"))
@@ -57,11 +57,11 @@ message only fires when even that has nowhere to go."
 
 ;; The tree-sitter variants mirror eglot-server-programs' registration and
 ;; only exist when Emacs was built with tree-sitter (hence the fboundp).
-(add-hook 'c-mode-hook #'cc-clangd-start)
-(add-hook 'c++-mode-hook #'cc-clangd-start)
-(add-hook 'objc-mode-hook #'cc-clangd-start)
+(add-hook 'c-mode-hook #'eeq/cc-clangd-start)
+(add-hook 'c++-mode-hook #'eeq/cc-clangd-start)
+(add-hook 'objc-mode-hook #'eeq/cc-clangd-start)
 (when (fboundp 'c-ts-mode)
-  (add-hook 'c-ts-mode-hook #'cc-clangd-start)
-  (add-hook 'c++-ts-mode-hook #'cc-clangd-start))
+  (add-hook 'c-ts-mode-hook #'eeq/cc-clangd-start)
+  (add-hook 'c++-ts-mode-hook #'eeq/cc-clangd-start))
 
 ;;; cc-eglot.el ends here
