@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="20" role="img" aria-label="模块: 22 / 6 分类">
+  <title>模块: 22 / 6 分类</title>
+  <linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient>
+  <clipPath id="r"><rect width="98" height="20" rx="3"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="32" height="20" fill="#555"/>
+    <rect x="32" width="66" height="20" fill="#2563EB"/>
+    <rect width="98" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="110">
+    <g transform="scale(.1)">
+      <text x="160" y="140" textLength="220">模块</text>
+      <text x="650" y="140" textLength="560">22 / 6 分类</text>
+    </g>
+  </g>
+</svg>
