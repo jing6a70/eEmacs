@@ -13,7 +13,7 @@
 ├── init.el                    # 入口: 清单 + 加载器
 ├── early-init.el              # 最早执行: 关 UI / 字体 / GC
 └── modules/
-    ├── config/                # 内置功能调优(elpa/view/edit/suppress/compat/theme)
+    ├── config/                # 内置功能调优(elpa/view/org/edit/suppress/compat/theme)
     ├── completion/            # vertico / corfu / yasnippet
     ├── editor/                # undo-tree / hungry-delete / multi-edit
     ├── display/               # dashboard / treemacs / ace-window
@@ -134,13 +134,21 @@ modules/lang/cc/
 ├── cc-eglot.el       ← clangd 启动 + 头/源切换 (底部: mode hooks)
 ├── cc-yasnippet.el   ← snippet 查找与展开
 ├── cc-auto-insert.el ← guard / incw 两个 auto-insert 动作
-├── cc-treemacs.el    ← treemacs CProject 菜单 + 文件对创建 (底部: 扩展注册)
+├── treemacs/         ← CProject 纯类定义(零加载期副作用)
+│   ├── cc-treemacs-com.el   ← 基类: pair/click 领域 + lang 接口(纯虚: source-exts/click-pair/delete) + 共享契约/引擎
+│   ├── cc-treemacs-clang.el ← C 子类(:include): 实现接口(匹配 .h/.c + 扩展名声明 + C 的删除)
+│   └── cc-treemacs-cpp.el   ← C++ 子类(:include): 实现接口(匹配 .h+C++源 + 骨架覆写 + C++ 的删除)
+├── cc-treemacs.el    ← 装配: 单例实例化 + 注册 + 公开命令 + 菜单 (底部: 扩展注册)
+│                       (本特性唯一有加载期副作用的文件)
 └── ekeybind.el       ← 自定义函数的快捷键
 #+END_EXAMPLE
 
 函数统一 =eeq/cc-= 前缀. estart 的加载顺序是契约:
-cc-eglot → cc-yasnippet → cc-auto-insert → cc-treemacs → ekeybind.
-cc-auto-insert 与 cc-treemacs 都调用 eeq/cc-insert-snippet, 所以 cc-yasnippet 必须先加载.
+cc-eglot → cc-yasnippet → cc-auto-insert → treemacs/(com → clang → cpp) → cc-treemacs → ekeybind.
+cc-auto-insert 与 cc-treemacs 都涉及 eeq/cc-insert-snippet(C++ 骨架覆写), 所以 cc-yasnippet 必须先加载.
+treemacs/ 三个类文件是**纯定义**(相互顺序无关), 基类先行由子类顶部的兄弟 =require= 自强制
+(com 末尾 provide, 孤立编译也自给自足); 所有加载期副作用(单例/注册/命令/菜单/钩子)
+集中在 =cc-treemacs.el= 一个文件 —— 定义与装配分离, 即 C 的 .h 与 .c 之分.
 hook 写在各实现文件底部, ekeybind.el 只放键位; treemacs 的扩展点注册在 cc-treemacs.el 底部.
 
 ** 2.7.0 eglot-lsp 模块: 按职责拆分

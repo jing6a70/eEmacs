@@ -39,7 +39,7 @@
 ;; 主题: 全部列在下面, 生效的那个不注释、其余 ;; 注释掉, 换主题 = 交换注释;
 ;;   新增主题 = 复制一个 modules/config/theme-<名>/ 模块 + 在此登记一行.
 (defconst eeq/module-manifest
-  '((config      . (elpa view edit suppress compat
+  '((config      . (elpa view org edit suppress compat
                     theme-dracula))          ; ← 当前生效
     ;; theme-doom-one
     ;; theme-modus

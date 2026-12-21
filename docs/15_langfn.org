@@ -12,7 +12,7 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 
 - eglot-lsp: ~eglot-lsp-start.el~ → ~ekeybind.el~
 - cmake: ~cmake-locate~ → ~cmake-db~ → ~cmake-command~ → ~cmake-eglot~ → ~cmake-runner~ → ~cmake-entry~ → ~ekeybind~
-- cc: ~cc-eglot~ → ~cc-yasnippet~ → ~cc-auto-insert~ → ~cc-treemacs~ → ~ekeybind~
+- cc: ~cc-eglot~ → ~cc-yasnippet~ → ~cc-auto-insert~ → ~treemacs/(com → clang → cpp)~ → ~cc-treemacs~ → ~ekeybind~
 
 通用原则(不是某个具体模块的 estart):
 #+BEGIN_SRC emacs-lisp
@@ -234,7 +234,10 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 * 4.0.0 cc: 13 个函数
 
 函数分布: ~cc-eglot.el~(启动 + 切换 + mode hooks)、~cc-yasnippet.el~(片段分发)、
-~cc-auto-insert.el~(两个 auto-insert 动作)、~cc-treemacs.el~(菜单 + 创建 + 扩展注册);
+~cc-auto-insert.el~(两个 auto-insert 动作)、~treemacs/~(CProject 纯类定义:
+com = pair/click 领域对象 + lang 基类 + 创建引擎, clang = C 子类,
+cpp = C++ 子类覆写骨架钩子)、~cc-treemacs.el~(CProject 装配: 单例实例化 +
+注册 + 公开命令 + 菜单 + 钩子, 本特性唯一的加载期副作用所在);
 加载顺序见 1.0.0, hook 在各实现文件底部, 键位在 ~ekeybind.el~.
 
 ** 4.1.0 eeq/cc-clangd-start ()                               ← c/c++/objc(+ts) hook 体
@@ -296,23 +299,82 @@ estart.el 只负责按序加载, **顺序是契约**: 先定义函数(及其 hoo
 
 ** 4.8.0 treemacs 右键菜单的 CProject 子菜单(GUI)
 
-- 职责: 右键节点 → Projects 组里出现 **CProject**, 提供两个动作:
-  "New C Module" / "New C++ Class"。
+- 职责: 右键节点 → Projects 组里出现 **CProject**, 提供两个创建动作
+  "New C Module" / "New C++ Class", 外加**按语言**出现的删除动作
+  "Delete C Module: NAME.h + NAME.c" / "Delete C++ Class: NAME.h +
+  NAME.cpp"(点在该语言单元的一半上时)。
 - 目标解析: 动作落在**被右击的节点** —— 目录/工程根节点就是它本身,
-  文件节点取其父目录(=eeq/cc--treemacs-click-dir=, 用 :path +
-  =file-directory-p= 判断, 不枚举节点状态)。右键子文件夹 → 文件对
-  创建到那个文件夹里。
+  文件节点取其父目录(=eeq/cc--click-at-point= 一次捕获 path/dir/root,
+  用 :path + =file-directory-p= 判断, 不枚举节点状态)。右键子文件夹 →
+  文件对创建到那个文件夹里。
 - 出现条件: 被点工程是 C/C++ **或**被点目录本身是 **或**被点目录仍为空
   (往空文件夹里建模块 = 引导一个新 C 工程; 三个都不满足则给一条不可点
   的说明, 与 treemacs 自身空 project.el 菜单的置灰形态一致)。
 - **静默创建**(不打开, 打开留给用户): 每个新文件先按 treemacs =cf= 的
   方式(write-region 空文件)落盘, 再 =find-file-noselect= 离屏访问 →
-  auto-insert 填 guard/include → C++ 再展开 class/cppdefs →
+  auto-insert 填 guard/include → 骨架钩子**按语言分发**(C 落基类空操作,
+  guard/include 即全部; C++ 命中 cpp 子类的覆写, 展开 class/cppdefs) →
   =save-buffer= 落盘 → =kill-buffer=。全程零窗口, 侧栏文件监视立刻
   可见; 模板内容全在 snippets/ 纯文本文件, lisp 仅指挥; 已有文件绝不
   动手。
-- 验证: 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
-  buffer 残留/不覆盖); GUI 渲染请重启后右键实测。
+- **按语言删除**(与创建对称): 被点节点是某语言单元的一半时, 该语言追加
+  自己的删除项(=eeq/cc--lang-click-pair=: 全配对按该语言的
+  =source-exts= 直接解析(只认该语言的扩展名); 目录节点/孤文件不追加, 孤文件归 treemacs 自带
+  删除管)。=Foo.h + Foo.c= → "Delete C Module: Foo.h + Foo.c";
+  =Foo.h + Foo.cpp= → "Delete C++ Class: Foo.h + Foo.cpp";
+  头文件同时配着 .c 和 .cpp 时**两项都出**, 各删各的单元, 标签明示
+  全部文件。执行 =eeq/cc-treemacs-delete-c-module= /
+  =-delete-cpp-class= → 子类的 =eeq/cc--lang-delete= → 基类共享契约
+  =eeq/cc--pair-delete-flow=(**全有或全无**: =check-clean= 未保存先
+  =user-error= 中止; 确认列出全部文件名; 先杀干净 buffer; 走系统回收站
+  (全局 =delete-by-moving-to-trash=, 同 treemacs 自带删除); 删除后由
+  命令显式 =treemacs-refresh=, 文件监视只是兜底。
+- 验证: 创建 12 项批量测试全过(目标解析两分支/三种门条件/落位/内容/零
+  buffer 残留/不覆盖); treemacs/ + cc-treemacs.el 共 36 项全过 ——
+  配对解析 11(直接按语言: 头/源两向/.hpp 变体/双源各认各的/孤文件/
+  跨语言不认领/label/**裸基类调纯虚 → cl-no-applicable-method**), 菜单 8(三态 +
+  语言项数据驱动 + 双源时每语言一项), 删除契约 9(未保存中止/拒删孤文件
+  与目录/确认后真删并杀 buffer/刷新调用), 语言子类 9(注册表顺序/父子
+  类型/菜单项/C 无骨架/C++ 分发 class+cppdefs 且头文件在前/source-exts
+  分发/删 C++ 单元不动 C 单元); byte-compile 零警告; GUI 渲染请
+  重启后右键实测。
+
+** 4.9.0 treemacs/ + cc-treemacs.el 的对象模型(机制注记)
+
+- **定义与装配分离**(C 的 .h/.c 之分, 文件粒度): =treemacs/= 三个类文件
+  是**纯定义** —— 除末尾 provide 外零 toplevel 副作用, 相互顺序无关;
+  =cc-treemacs.el= 是唯一有加载期副作用的装配文件: 单例创建/注册进
+  =eeq/cc--treemacs-langs=/公开命令(创建两条 + 删除两条)/菜单构建器/
+  底部钩子。"对象在哪创建、钩子在哪挂载"从此只有一个答案。
+- 文件布局(基类 + 语言子类): =treemacs/cc-treemacs-com.el= 是基类 ——
+  领域值对象 =eeq/cc--pair=(文件对, 槽 =files= **头文件永远在前**)与
+  =eeq/cc--click=(一次右键的位置, 槽 path/dir/root), 语言基类
+  =eeq/cc--lang=(数据槽 name/menu-label/source-ext/default-name/
+  command/delete-command), 统一创建流程(=lang-pair-create=)与引擎
+  (=eeq/cc--new-pair=), 以及删除的**共享契约**(=pair-delete-flow=,
+  五步直线)。
+  **接口是纯虚的**: =lang-source-exts= / =lang-click-pair= /
+  =lang-delete= 三个泛型在基类只有声明没有函数体 —— 对裸基类实例调用
+  立即 =cl-no-applicable-method=(等价于 C++ 抽象类不可实例化)。
+  =cc-treemacs-clang.el= / =cc-treemacs-cpp.el= 是
+  =(clang/cpp :include eeq/cc--lang)= 子类, 各自**实现这三个接口**:
+  C 匹配 =.h/.c=, C++ 匹配 =.h + ("cpp" "cc" "cxx")=; 创建侧 C 不覆写
+  骨架钩子(基类空操作即 C 的内容), C++ 覆写 header/source 两个。
+  未来语言(go/rust)= 新类型文件 + 装配里两行(实例化+注册), 零逻辑复制。
+- **基类指针指向子类实例**: =eeq/cc--treemacs-langs=(装配文件里)是
+  基类引用表, 每项指向一个子类单例; 菜单与命令只对接口说话, 派发
+  经泛型方法表按实际类型走。
+- **删除按语言派发, 契约共享在基类**: 右键点在 .h 上时它是 C 还是 C++
+  只有配对才知道 —— 所以菜单**按语言各出一项**(双源时两项, 用户选删
+  哪个语言的单元, 标签明示全部文件), 派发经 =lang-delete= 走各子类的
+  扩展名集合; 而五步契约在基类只有一份, 子类零复制。
+- 为何不是 EIEIO: 本模块的对象是小的不可变值对象 + 一层继承, 不是
+  多继承/可变状态/单例那类场景; treemacs 自身领域就是 struct 习语
+  (基类 declare 的 =treemacs-project->path= 即其访问器), 跟宿主同
+  习语最少意外。代价: 泛型分发慢于普通调用 —— 右键一次, 无所谓。
+- 为何不全程对象化: 纯谓词 =eeq/cc--c-project-p=(输入是字符串)与
+  创建引擎 =eeq/cc--new-pair= 刻意保持普通函数 —— 对象只用在真正
+  换来可读性的地方。
 
 * 5.0.0 hook 与键位总表(lang 三模块的 hook 在各实现文件底部, 键位在 ekeybind.el; eglot-lsp 无自定义键位/hook)
 

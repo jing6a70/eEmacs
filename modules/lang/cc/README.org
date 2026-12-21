@@ -29,7 +29,7 @@ description.
 
 - clangd registration: config.el; startup and header/source switch: cc-eglot.el (keys in ekeybind.el).
 - new-file skeletons: config.el + cc-yasnippet.el + cc-auto-insert.el.
-- treemacs CProject menu and creation: cc-treemacs.el.
+- treemacs CProject menu, creation and deletion: the ~treemacs/~ class library (com base + clang/cpp subclasses, pure definitions) + ~cc-treemacs.el~ (the single assembly file: instances, commands, menu, hook).
 - build/test: lang/cmake; git: tools/magit (not here).
 
 * 2.0.0 Options
@@ -56,19 +56,48 @@ modules/lang/cc/
 ├── cc-eglot.el        ← clangd startup + switch; mode hooks at the bottom
 ├── cc-yasnippet.el    ← eeq/cc-insert-snippet: snippet lookup and expansion
 ├── cc-auto-insert.el ← eeq/cc-insert-guard / eeq/cc-insert-wired-include
-├── cc-treemacs.el     ← CProject menu + pair creation; registration at the bottom
+├── treemacs/          ← pure class definitions (zero load-time side effects; order-irrelevant among themselves)
+│   ├── cc-treemacs-com.el    ← base: pair/click domain + the lang interface (pure virtuals: source-exts / click-pair / delete) + shared contract/engine
+│   ├── cc-treemacs-clang.el  ← C subclass (:include): implements the interface -- .h/.c matching + exts claim + C's delete
+│   └── cc-treemacs-cpp.el    ← C++ subclass (:include): implements the interface -- .h + C++ sources matching + skeleton overrides + C++'s delete
+├── cc-treemacs.el     ← assembly/logic: singleton instantiation + registration + public commands + menu; hook at the bottom
+│                        (the only file of this feature with load-time side effects)
 ├── ekeybind.el        ← custom-function key bindings only
 ├── README.org
 └── README.zh.org
 #+END_EXAMPLE
 
 All custom functions use the ~eeq/cc-~ prefix.  The load order is a contract:
-~cc-eglot.el → cc-yasnippet.el → cc-auto-insert.el → cc-treemacs.el → ekeybind.el~.
-~cc-yasnippet~ must precede the latter two because both ~cc-auto-insert~ and
-~cc-treemacs~ call ~eeq/cc-insert-snippet~.
+~cc-eglot → cc-yasnippet → cc-auto-insert → treemacs/(com → clang → cpp) → cc-treemacs → ekeybind~.
+~cc-yasnippet~ must precede cc-auto-insert and cc-treemacs (the C++ skeleton
+overrides call ~eeq/cc-insert-snippet~).
+The three treemacs/ class files are PURE definitions (zero toplevel side
+effects past the trailing provide, mutually order-irrelevant; base-first is
+still self-enforcing via the sibling ~require~ in each subclass --
+provide/require is elisp's #include, so an estart ordering mistake fails
+loudly and each file compiles or evals in isolation).
+Every load-time-evaluated form of this feature lives in ONE file,
+~cc-treemacs.el~: the singletons, their registration, the public commands,
+the menu builder, the deferred treemacs hook.
 Declarations sit at the top of each file; mode hooks are at the bottom of
 cc-eglot.el, the treemacs registration at the bottom of cc-treemacs.el, and
 ekeybind.el only holds key bindings.
+
+The treemacs/ domain is modeled as cl-defstruct value objects with
+cl-defmethod generics: ~eeq/cc--pair~ (the file pair, header always first)
+and ~eeq/cc--click~ (one right-click's location: path/dir/root) -- the same
+idiom treemacs models its own domain in (treemacs-project).  The language
+side is INHERITANCE: the ~eeq/cc--lang~ base class carries the data slots
+(name/menu-label/source-ext/default-name/command/delete-command) and the
+whole create flow; the subclasses (clang: C, cpp: C++) :include it and
+each declare their own share: on the CREATE side the skeleton hooks (C
+overrides nothing -- the base no-ops ARE C's content; C++ overrides the
+header/source hooks), on the DELETE side the source-exts and lang-delete
+(the pair resolved directly through the language's own
+extensions, then the base's
+shared contract).  The plain predicate
+~eeq/cc--c-project-p~ and the creation engine ~eeq/cc--new-pair~
+deliberately stay plain functions: objects only where they buy reading flow.
 
 ** 3.1.0 Load-time wiring: bindings and hooks
 
@@ -94,9 +123,27 @@ init.el
                  │           → eeq/cc-clangd-start
                  ├─ cc-yasnippet.el    → define eeq/cc-insert-snippet
                  ├─ cc-auto-insert.el → define eeq/cc-insert-guard / eeq/cc-insert-wired-include
-                 ├─ cc-treemacs.el
-                 │    ├─ define eeq/cc--c-project-p / cc--treemacs-* / eeq/cc--new-pair /
-                 │    │         eeq/cc-treemacs-new-module / eeq/cc-treemacs-new-class
+                 ├─ treemacs/cc-treemacs-com.el   ← base class (pure definitions)
+                 │    └─ define structs eeq/cc--pair / eeq/cc--click / eeq/cc--lang
+                 │         + generics eeq/cc--pair-* / eeq/cc--click-* / eeq/cc--lang-*
+                 │         (incl. the pure declarations lang-source-exts /
+                 │          lang-delete, the delete contract pair-delete-flow,
+                 │          the creation engine eeq/cc--new-pair)
+                 ├─ treemacs/cc-treemacs-clang.el ← C subclass (pure definitions)
+                 │    └─ define eeq/cc--clang (:include) + source-exts ("c")
+                 │         + lang-click-pair (C's .h/.c matching)
+                 │         + lang-delete (C's delete)
+                 ├─ treemacs/cc-treemacs-cpp.el   ← C++ subclass (pure definitions)
+                 │    └─ define eeq/cc--cpp (:include) + override lang-skeleton-header/source
+                 │         + source-exts ("cpp" "cc" "cxx")
+                 │         + lang-click-pair (C++'s matching) + lang-delete (C++'s delete)
+                 ├─ cc-treemacs.el                ← assembly (the only load-time side effects)
+                 │    ├─ defvar registry eeq/cc--treemacs-langs
+                 │    ├─ defconst singletons eeq/cc--lang-c / eeq/cc--lang-cpp
+                 │    │         + add-to-list registration (order = menu order)
+                 │    ├─ define eeq/cc--treemacs-cproject-menu (menu builder)
+                 │    ├─ define eeq/cc-treemacs-new-module / -new-class /
+                 │    │         -delete-c-module / -delete-cpp-class (public commands)
                  │    └─ (deferred) with-eval-after-load 'treemacs-mouse-interface
                  │         └─ add-to-list treemacs--mouse-project-list-functions
                  │              ("CProject" . eeq/cc--treemacs-cproject-menu)
@@ -142,11 +189,35 @@ file) share this mechanism.
 
 On right-click, treemacs calls the registered ~eeq/cc--treemacs-cproject-menu~.
 When the project is C/C++, the clicked folder is C/C++, or the folder is
-empty, it returns two menu items; otherwise it returns one inert note.
-Clicking runs ~eeq/cc-treemacs-new-module~ or ~eeq/cc-treemacs-new-class~, which
-calls ~eeq/cc--new-pair~ to create .h/.c (or .cpp) silently on disk;
-~find-file-noselect~ triggers auto-insert, and the C++ case additionally
-expands class/cppdefs.  Opening the files is left to the user.
+empty, it returns one New item per registered language plus one Delete
+item per language with a claim on disk; otherwise it returns one inert note.
+Clicking runs ~eeq/cc-treemacs-new-module~ or ~eeq/cc-treemacs-new-class~;
+both go through the base's ~eeq/cc--lang-pair-create~, which calls
+~eeq/cc--new-pair~ to create .h/.c (or .cpp) silently on disk.
+~find-file-noselect~ triggers auto-insert for the guard / wired include,
+and the skeleton hooks dispatch on the language: C falls through to the
+base no-ops (that IS C's content), C++ hits the cpp subclass overrides
+and expands class/cppdefs.  Opening the files is left to the user.
+
+When the clicked node is one half of a language's on-disk unit
+\(~eeq/cc--lang-click-pair~: resolved directly through the
+language's own ~source-exts~ -- a clicked source must be one of
+the language's, a clicked header gathers that language's sources\), the language's own delete item
+joins the menu -- symmetric with creation: "Delete C Module: Foo.h +
+Foo.c" (clang) / "Delete C++ Class: Foo.h + Foo.cpp" (cpp); when a
+header pairs with .c AND .cpp sources BOTH items appear, each
+deleting exactly its own unit, the label naming every file.
+Clicking runs ~eeq/cc-treemacs-delete-c-module~ /
+~-delete-cpp-class~ → the subclass's ~eeq/cc--lang-delete~ → the
+base's shared contract.  That contract is all-or-nothing
+\(~eeq/cc--pair-delete-flow~\): a modified buffer visiting either
+file aborts before any question (save or discard by hand); clean
+buffers are killed first; the confirmation lists every file name;
+files go to the system trash (`delete-by-moving-to-trash', the same
+destination as treemacs' own delete); a successful delete gets an
+explicit treemacs-refresh from the command, the file watch only as
+backup.  Lone files and directory nodes never see the item --
+a single file is treemacs' own delete business.
 
 ** 4.5 Actual call graphs
 
@@ -196,29 +267,49 @@ new empty .h/.c/.cpp
                       └─ snippets/c-mode/guard or incw
 #+END_EXAMPLE
 
-[D] treemacs right-click → CProject → create files
+[D] treemacs right-click → CProject → create/delete the pair
 
 #+BEGIN_EXAMPLE
 treemacs right-click
   └─ walk treemacs--mouse-project-list-functions
        └─ ("CProject" . eeq/cc--treemacs-cproject-menu)
             └─ eeq/cc--treemacs-cproject-menu
-                 ├─ eeq/cc--treemacs-click-dir
-                 ├─ eeq/cc--treemacs-project-root
-                 └─ eeq/cc--c-project-p
-                      ├─ condition holds → New C Module / New C++ Class
-                      └─ otherwise → Not a C/C++ location
+                 ├─ eeq/cc--click-at-point   ; captured once: path / dir / root
+                 ├─ eeq/cc--click-c-location-p
+                 │    (project C / clicked dir C / dir empty -- any opens)
+                 └─ eeq/cc--lang-click-pair per language (own exts only)
+                      ├─ gate open → one item per registered language
+                      │    (New C Module / New C++ Class)
+                      │    + one delete item per language with a claim
+                      │      on disk (Delete C Module / Delete C++ Class)
+                      └─ gate closed → Not a C/C++ location
                            (the CProject submenu itself always exists)
 
 click New C Module / New C++ Class
   └─ eeq/cc-treemacs-new-module / eeq/cc-treemacs-new-class
-       └─ eeq/cc--new-pair
-            ├─ write-region "" file
-            ├─ find-file-noselect → auto-insert → guard/incw
-            ├─ C++ header: eeq/cc-insert-snippet "class"
-            ├─ C++ source: eeq/cc-insert-snippet "cppdefs"
-            ├─ save-buffer
-            └─ kill-buffer
+       └─ eeq/cc--lang-pair-create eeq/cc--lang-c / eeq/cc--lang-cpp
+            └─ eeq/cc--new-pair (base engine, header lands first)
+                 ├─ write-region "" file
+                 ├─ find-file-noselect → auto-insert → guard/incw
+                 ├─ skeleton hooks dispatch on the language:
+                 │    C   → base no-ops (guard/incw is all there is)
+                 │    C++ → cpp subclass override: header "class" / source "cppdefs"
+                 ├─ save-buffer
+                 └─ kill-buffer
+
+click Delete C Module / Delete C++ Class
+  └─ eeq/cc-treemacs-delete-c-module / -delete-cpp-class
+       └─ eeq/cc--lang-delete (subclass-defined, dispatch per language)
+            ├─ eeq/cc--click-at-point + eeq/cc--lang-click-pair
+            │    ; captured again at click time (disk may change under
+            │      the menu), resolved directly through the
+            │      language's own source-exts
+            └─ eeq/cc--pair-delete-flow  ; the base's shared contract
+                 ├─ eeq/cc--pair-check-clean ; modified → user-error, all-or-nothing
+                 ├─ yes-or-no-p (pair-label lists every file)
+                 ├─ eeq/cc--pair-kill-buffers
+                 ├─ eeq/cc--pair-trash (delete-by-moving-to-trash → system trash)
+                 └─ (returns t) → command's treemacs-refresh (file watch = fallback)
 #+END_EXAMPLE
 
 * 5.0.0 Entry and binding index
@@ -228,7 +319,7 @@ click New C Module / New C++ Class
 | cc-eglot.el | clangd startup, header/source switch |
 | cc-yasnippet.el | snippet lookup/expansion |
 | cc-auto-insert.el | auto-insert actions |
-| cc-treemacs.el | CProject menu and creation |
+| treemacs/ (class definitions) + cc-treemacs.el (assembly) | CProject menu, creation, deletion |
 | ekeybind.el | key bindings |
 
 Function-level notes: docs/15_langfn.org.  Entries and bindings:
@@ -266,6 +357,6 @@ Function-level notes: docs/15_langfn.org.  Entries and bindings:
 - clangd startup/switch: cc-eglot.el.
 - snippet lookup: cc-yasnippet.el; template content: snippets/c-mode/.
 - auto-insert actions: cc-auto-insert.el; rules: config.el.
-- treemacs menu/creation: cc-treemacs.el.
+- CProject class definitions / skeleton overrides: treemacs/cc-treemacs-{com,clang,cpp}.el; assembly (singletons, registration, commands, menu, hook): cc-treemacs.el.
 - key bindings: ekeybind.el.
 - assembly/dependencies: config.el.

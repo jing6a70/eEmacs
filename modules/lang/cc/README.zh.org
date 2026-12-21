@@ -22,7 +22,7 @@ English version: [[file:README.org][README.org]].
 
 - clangd 登记在 ~config.el~; 启动与头/源切换在 ~cc-eglot.el~, 键位在 ~ekeybind.el~.
 - 新文件骨架: ~config.el~ + ~cc-yasnippet.el~ + ~cc-auto-insert.el~.
-- treemacs CProject 菜单与创建: ~cc-treemacs.el~.
+- treemacs CProject 菜单与创建/删除: ~treemacs/~ 纯类定义(com 基类 + clang/cpp 子类) + ~cc-treemacs.el~ 装配(实例化/注册/命令/菜单/钩子).
 - 构建/测试在 lang/cmake, git 在 tools/magit(均不在本模块).
 
 * 2.0.0 配置项
@@ -48,16 +48,38 @@ modules/lang/cc/
 ├── cc-eglot.el        ← clangd 启动 + 头/源切换; 底部挂 mode hooks
 ├── cc-yasnippet.el    ← eeq/cc-insert-snippet: 片段查找与展开
 ├── cc-auto-insert.el ← eeq/cc-insert-guard / eeq/cc-insert-wired-include
-├── cc-treemacs.el     ← CProject 菜单 + 文件对创建; 底部注册扩展点
+├── treemacs/          ← 纯类定义(零加载期副作用, 文件间顺序无关)
+│   ├── cc-treemacs-com.el    ← 基类: pair/click 领域 + lang 接口(纯虚: source-exts/click-pair/delete) + 共享契约/引擎
+│   ├── cc-treemacs-clang.el  ← C 子类(:include): 实现接口 —— 匹配 .h/.c + 声明扩展名 + C 的删除
+│   └── cc-treemacs-cpp.el    ← C++ 子类(:include): 实现接口 —— 匹配 .h+C++源 + 骨架覆写 + C++ 的删除
+├── cc-treemacs.el     ← 装配/逻辑: 单例实例化 + 注册 + 公开命令 + 菜单 + 底部钩子挂载
+│                        (本特性唯一有加载期副作用的文件)
 ├── ekeybind.el        ← 自定义函数快捷键(只放键位)
 ├── README.org
 └── README.zh.org
 #+END_EXAMPLE
 
 所有自定义函数统一 ~eeq/cc-~ 前缀. 加载顺序是契约:
-~cc-eglot.el → cc-yasnippet.el → cc-auto-insert.el → cc-treemacs.el → ekeybind.el~.
-~cc-yasnippet~ 必须先于后两者, 因为 ~cc-auto-insert~ 和 ~cc-treemacs~ 都调用 ~eeq/cc-insert-snippet~.
-声明统一放在文件顶部; ~cc-eglot.el~ 的 mode hook 在文件底部, ~cc-treemacs.el~ 的 treemacs 注册在文件底部, ~ekeybind.el~ 只放键位.
+~cc-eglot → cc-yasnippet → cc-auto-insert → treemacs/(com → clang → cpp) → cc-treemacs → ekeybind~.
+~cc-yasnippet~ 必须先于 cc-auto-insert 与 cc-treemacs(C++ 骨架覆写调用 ~eeq/cc-insert-snippet~).
+treemacs/ 三个类文件是**纯定义**(除末尾 provide 外零 toplevel 副作用, 相互顺序无关;
+基类先行仍由子类里的兄弟 =require= 自强制 —— provide/require 即 elisp 的 #include,
+estart 顺序错立刻报错, 孤立编译/求值单个文件也自给自足);
+所有"加载即求值"的装配集中在 ~cc-treemacs.el~ 一个文件: 单例创建/注册/公开命令/菜单构建器/钩子.
+声明统一放在文件顶部; ~cc-eglot.el~ 的 mode hook 在文件底部, ~cc-treemacs.el~ 的 treemacs
+注册在文件底部, ~ekeybind.el~ 只放键位.
+
+treemacs/ + cc-treemacs.el 的领域建模为 =cl-defstruct= 值对象 + =cl-defmethod= 泛型:
+=eeq/cc--pair=(文件对, 头文件永远在前)与 =eeq/cc--click=(一次右键的位置: path/dir/root),
+与 treemacs 自身 =treemacs-project= 的习语一致; 语言侧是**继承**:
+=eeq/cc--lang= 基类持有数据槽(name/menu-label/source-ext/default-name/
+command/delete-command)
+与全部创建流程, 子类 =(clang/cpp :include eeq/cc--lang)= 各自声明:
+**创建**侧覆写骨架钩子(C 无需覆写 —— 基类空操作即 C 的内容; C++ 覆写
+header/source 两个钩子); **删除**侧声明 source-exts 与 lang-delete
+(直接按自己的扩展名解析出单元, 再走基类共享契约).
+纯谓词 =eeq/cc--c-project-p= 与创建引擎 =eeq/cc--new-pair= 刻意保持普通函数
+—— 对象只用在真正换来可读性的地方.
 
 ** 3.1.0 加载期: 绑定与 hook 挂载图
 
@@ -83,9 +105,26 @@ init.el
                  │           → eeq/cc-clangd-start
                  ├─ cc-yasnippet.el    → define eeq/cc-insert-snippet
                  ├─ cc-auto-insert.el → define eeq/cc-insert-guard / eeq/cc-insert-wired-include
-                 ├─ cc-treemacs.el
-                 │    ├─ define eeq/cc--c-project-p / cc--treemacs-* / eeq/cc--new-pair /
-                 │    │         eeq/cc-treemacs-new-module / eeq/cc-treemacs-new-class
+                 ├─ treemacs/cc-treemacs-com.el   ← 基类(纯定义)
+                 │    └─ define 结构体 eeq/cc--pair / eeq/cc--click / eeq/cc--lang
+                 │         + 泛型 eeq/cc--pair-* / eeq/cc--click-* / eeq/cc--lang-*
+                 │         (含纯声明 lang-source-exts / lang-delete, 删除契约
+                 │          pair-delete-flow, 创建引擎 eeq/cc--new-pair)
+                 ├─ treemacs/cc-treemacs-clang.el ← C 子类(纯定义)
+                 │    └─ define eeq/cc--clang(:include) + source-exts ("c")
+                 │         + lang-click-pair(C 的 .h/.c 匹配)
+                 │         + lang-delete(C 的删除)
+                 ├─ treemacs/cc-treemacs-cpp.el   ← C++ 子类(纯定义)
+                 │    └─ define eeq/cc--cpp(:include) + 覆写 lang-skeleton-header/source
+                 │         + source-exts ("cpp" "cc" "cxx")
+                 │         + lang-click-pair(C++ 的匹配) + lang-delete(C++ 的删除)
+                 ├─ cc-treemacs.el                ← 装配(唯一的加载期副作用)
+                 │    ├─ defvar 注册表 eeq/cc--treemacs-langs
+                 │    ├─ defconst 单例 eeq/cc--lang-c / eeq/cc--lang-cpp
+                 │    │         + add-to-list 注册(顺序即菜单顺序)
+                 │    ├─ define eeq/cc--treemacs-cproject-menu(菜单构建器)
+                 │    ├─ define eeq/cc-treemacs-new-module / -new-class /
+                 │    │         -delete-c-module / -delete-cpp-class(公开命令)
                  │    └─ (延迟) with-eval-after-load 'treemacs-mouse-interface
                  │         └─ add-to-list treemacs--mouse-project-list-functions
                  │              ("CProject" . eeq/cc--treemacs-cproject-menu)
@@ -119,8 +158,12 @@ F4 创建缺失配对、treemacs 新建文件、普通新建空文件三条路�
 
 ** 4.4 treemacs CProject
 
-右键节点时, treemacs 会调用已注册的 ~eeq/cc--treemacs-cproject-menu~; 满足"工程是 C/C++ / 被点目录是 C/C++ / 目录为空"之一时返回两个菜单项, 否则返回一条不可用说明.
-点击后执行 ~eeq/cc-treemacs-new-module~ 或 ~eeq/cc-treemacs-new-class~, 再调用 ~eeq/cc--new-pair~ 在磁盘上静默创建 .h/.c(或 .cpp), 用 ~find-file-noselect~ 触发 auto-insert, C++ 再展开 class/cppdefs; 打开文件留给用户.
+右键节点时, treemacs 会调用已注册的 ~eeq/cc--treemacs-cproject-menu~; 满足"工程是 C/C++ / 被点目录是 C/C++ / 目录为空"之一时返回: 每个注册语言一项创建菜单 + 每个在盘上有主张的语言一项删除菜单, 否则返回一条不可用说明.
+点击后执行 ~eeq/cc-treemacs-new-module~ 或 ~eeq/cc-treemacs-new-class~, 各自经 ~eeq/cc--lang-pair-create~ 走基类的统一流程, 由 ~eeq/cc--new-pair~ 在磁盘上静默创建 .h/.c(或 .cpp): auto-insert 填 guard/连线 include, 骨架钩子按语言分发 —— C 落基类空操作(guard/include 即全部内容), C++ 命中 cpp 子类的覆写展开 class/cppdefs; 打开文件留给用户.
+
+被右击的节点是**某语言单元的一半**时(由 ~eeq/cc--lang-click-pair~ 判断: 只认该语言的 ~source-exts~, 点源文件反向找头文件, 直接解析), 该语言的菜单追加自己的删除项 —— 与创建对称: "Delete C Module: Foo.h + Foo.c"(clang) / "Delete C++ Class: Foo.h + Foo.cpp"(cpp), 头文件同时配着 .c 和 .cpp 时**两项都出**, 各删各的单元, 标签明示全部文件. 执行 ~eeq/cc-treemacs-delete-c-module~ / ~-delete-cpp-class~ → 子类 ~eeq/cc--lang-delete~ → 基类共享契约.
+删除的安全契约(**全有或全无**, 共享在基类 ~eeq/cc--pair-delete-flow~): 任一文件有未保存 buffer → 先报错不动手; 干净 buffer 先杀再删; ~yes-or-no-p~ 确认时列出全部文件名; 删除走系统回收站(全局 ~delete-by-moving-to-trash~, 与 treemacs 自带删除一致); 删除成功后命令显式 ~treemacs-refresh~, 文件监视只是兜底.
+无配对的孤文件与目录节点不追加删除项 —— 单文件删除是 treemacs 自带的事.
 
 ** 4.5 实际调用图
 
@@ -170,29 +213,48 @@ F4 (c-mode-map 等)
                       └─ snippets/c-mode/guard 或 incw
 #+END_EXAMPLE
 
-[D] treemacs 右键 → CProject → 创建文件
+[D] treemacs 右键 → CProject → 创建/删除文件对
 
 #+BEGIN_EXAMPLE
 treemacs 右键
   └─ 遍历 treemacs--mouse-project-list-functions
        └─ ("CProject" . eeq/cc--treemacs-cproject-menu)
             └─ eeq/cc--treemacs-cproject-menu
-                 ├─ eeq/cc--treemacs-click-dir
-                 ├─ eeq/cc--treemacs-project-root
-                 └─ eeq/cc--c-project-p
-                      ├─ 条件成立 → 返回 New C Module / New C++ Class
-                      └─ 条件不成立 → 返回 Not a C/C++ location
+                 ├─ eeq/cc--click-at-point   ; 一次捕获: path / dir / root
+                 ├─ eeq/cc--click-c-location-p
+                 │    (工程 C / 被点目录 C / 目录空, 任一即开)
+                 └─ eeq/cc--lang-click-pair 逐语言解析(只认该语言扩展名)
+                      ├─ 门开 → eeq/cc--treemacs-langs 里每个语言一项
+                      │         (New C Module / New C++ Class)
+                      │         + 各语言删除项: 有盘上主张的语言一项
+                      │           (Delete C Module / Delete C++ Class)
+                      └─ 门关 → Not a C/C++ location
                            (CProject 子菜单本身始终存在)
 
 点击 New C Module / New C++ Class
   └─ eeq/cc-treemacs-new-module / eeq/cc-treemacs-new-class
-       └─ eeq/cc--new-pair
-            ├─ write-region "" file
-            ├─ find-file-noselect → auto-insert → guard/incw
-            ├─ C++ 头文件: eeq/cc-insert-snippet "class"
-            ├─ C++ 源文件: eeq/cc-insert-snippet "cppdefs"
-            ├─ save-buffer
-            └─ kill-buffer
+       └─ eeq/cc--lang-pair-create eeq/cc--lang-c / eeq/cc--lang-cpp
+            └─ eeq/cc--new-pair (基类引擎, 头文件先落)
+                 ├─ write-region "" file
+                 ├─ find-file-noselect → auto-insert → guard/incw
+                 ├─ 骨架钩子按语言分发:
+                 │    C   → 基类空操作 (guard/incw 即全部)
+                 │    C++ → cpp 子类覆写: 头文件 "class" / 源文件 "cppdefs"
+                 ├─ save-buffer
+                 └─ kill-buffer
+
+点击 Delete C Module / Delete C++ Class
+  └─ eeq/cc-treemacs-delete-c-module / -delete-cpp-class
+       └─ eeq/cc--lang-delete (子类定义, 按语言派发)
+            ├─ eeq/cc--click-at-point + eeq/cc--lang-click-pair
+            │    ; 执行时重新捕获(菜单到点击之间文件可能已变),
+            │      只认该语言 source-exts, 直接解析
+            └─ eeq/cc--pair-delete-flow   ; 基类共享契约, 五步直线
+                 ├─ eeq/cc--pair-check-clean ; 未保存 → user-error, 全有或全无
+                 ├─ yes-or-no-p (pair-label 列出全部文件名)
+                 ├─ eeq/cc--pair-kill-buffers
+                 ├─ eeq/cc--pair-trash (delete-by-moving-to-trash → 回收站)
+                 └─ (返回 t) → 命令 treemacs-refresh (文件监视只是兜底)
 #+END_EXAMPLE
 
 * 5.0.0 入口与绑定速查
@@ -202,7 +264,7 @@ treemacs 右键
 | cc-eglot.el       | clangd 启动、头/源切换   |
 | cc-yasnippet.el   | snippet 分发             |
 | cc-auto-insert.el | auto-insert 动作         |
-| cc-treemacs.el    | CProject 菜单与创建      |
+| treemacs/(类定义) + cc-treemacs.el(装配) | CProject 菜单、创建、删除 |
 | ekeybind.el       | 键位                     |
 
 函数级说明见 docs/15_langfn.org. 入口与绑定:
@@ -230,6 +292,6 @@ treemacs 右键
 - 改 clangd 启动/切换: cc-eglot.el.
 - 改 snippet 查找: cc-yasnippet.el; 改模板内容: snippets/c-mode/.
 - 改 auto-insert 动作: cc-auto-insert.el; 改规则: config.el.
-- 改 treemacs 菜单/创建: cc-treemacs.el.
+- 改 CProject 类定义/骨架覆写: treemacs/cc-treemacs-{com,clang,cpp}.el; 改装配(单例/注册/命令/菜单/钩子): cc-treemacs.el.
 - 改快捷键: ekeybind.el.
 - 改装配/依赖: config.el.

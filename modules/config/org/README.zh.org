@@ -1,0 +1,24 @@
+#+TITLE: org 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/config/org/config.el~ —— 内置 Org 的两个出厂默认修正(纯 setq, 无三方包).
+第 1.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(org-startup) | ~M-x customize-group RET org-startup~ |
+| 变量文档 | ~C-h v org-hide-emphasis-markers~ |
+| 源码(org) | ~M-x find-library RET org~ |
+
+* 1.0.0 配置项
+
+| 配置项 | 现值 | 出厂默认 | 说明 |
+|---+---+---+---|
+| ~org-hide-emphasis-markers~ | ~t~ | ~nil~ | 阅读时 ~**粗体**~/~=verbatim=~ 不显示标记符; 光标进入该处标记重现, 编辑不受影响 |
+| ~org-startup-folded~ | ~'overview~ | ~showeverything~(Org 9.8 起) | org 文件打开只展开到**大纲**; ~TAB~ 进出小节, ~M-g i~(consult-imenu)跳标题 |
+
+org 版本: 内置 9.8.7(Emacs 31 自带, 未用 ELPA 覆盖).
+agenda / capture / GTD / 导出: 本模块**刻意不配** —— 那是方向决策, 不是默认修正.

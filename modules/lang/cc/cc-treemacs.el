@@ -1,96 +1,103 @@
-;;; cc-treemacs.el --- C/C++: treemacs CProject submenu -*- lexical-binding: t; -*-
+;;; cc-treemacs.el --- CProject assembly: instances, commands, menu, hook -*- lexical-binding: t; -*-
 ;; /modules/lang/cc/cc-treemacs.el
 ;;
-;; The treemacs right-click menu extension: the menu builder, registration at
-;; the bottom of this file, plus the silent .h/.c/.cpp pair creation it offers.
+;; THE ASSEMBLY FILE of the treemacs CProject extension -- the only
+;; file of this feature with load-time side effects.  Everything it
+;; assembles is defined elsewhere, in the pure class library
+;; treemacs/:
+;;
+;;   treemacs/cc-treemacs-com.el    base class: pair/click domain,
+;;                                 eeq/cc--lang + the create flow + engine
+;;   treemacs/cc-treemacs-clang.el  C subclass (type only)
+;;   treemacs/cc-treemacs-cpp.el    C++ subclass (type + skeleton overrides)
+;;
+;; What loading THIS file does, in order: instantiate the two
+;; language singletons and register them, define the public
+;; commands, define the menu builder, and mount the deferred
+;; treemacs hook at the bottom.  Answering "where do the objects
+;; live / where does the hook mount" = this file, top to bottom.
 
 ;;; Code:
 
-;;; Declarations
+(require 'cl-lib)                             ; part of the base idiom
 
-(declare-function eeq/cc-insert-snippet "cc-yasnippet" (key))
+;; The class library first (elisp's #include: each class file
+;; provides its feature; loading through estart.el makes these
+;; requires no-ops, in isolation they load the files directly).
+(require 'cc-treemacs-com
+         (expand-file-name "treemacs/cc-treemacs-com.el"
+                           (file-name-directory
+                            (or load-file-name buffer-file-name
+                                default-directory))))
+(require 'cc-treemacs-clang
+         (expand-file-name "treemacs/cc-treemacs-clang.el"
+                           (file-name-directory
+                            (or load-file-name buffer-file-name
+                                default-directory))))
+(require 'cc-treemacs-cpp
+         (expand-file-name "treemacs/cc-treemacs-cpp.el"
+                           (file-name-directory
+                            (or load-file-name buffer-file-name
+                                default-directory))))
 
-;; Last arg t = FILEONLY: check-declare verifies the file, not a literal
-;; defun.  These are cl-defstruct accessors / define-inline helpers.
-(declare-function treemacs-project-at-point "treemacs-workspaces" () t)
-(declare-function treemacs-project->path "treemacs-workspaces" (project) t)
-(declare-function treemacs-node-at-point "treemacs-core-utils" ())
-(declare-function treemacs-button-get "treemacs-core-utils" (button prop) t)
-(declare-function treemacs--parent-dir "treemacs-core-utils" (path) t)
+(declare-function treemacs-refresh "treemacs-interface" () t)
 (defvar treemacs--mouse-project-list-functions) ; defined by treemacs
+
+;;; The languages: instantiation and registration
+
+;; The base-pointer table: entries are eeq/cc--lang (base) references
+;; pointing at the subclass singletons below; the menu and the
+;; commands speak to the interface only, dispatch happens per entry.
+(defvar eeq/cc--treemacs-langs nil
+  "Registered eeq/cc--lang (base) objects, in menu order.
+Each entry points at a subclass instance (clang/cpp); dispatch
+goes through the pure-virtual interface.")
+
+(defconst eeq/cc--lang-c
+  (make-eeq/cc--clang
+   :name "C"
+   :menu-label "New C Module"
+   :source-ext "c"
+   :default-name "Module"
+   :command #'eeq/cc-treemacs-new-module
+   :delete-command #'eeq/cc-treemacs-delete-c-module)
+  "The one C language object, in the CProject menu.")
+
+(add-to-list 'eeq/cc--treemacs-langs eeq/cc--lang-c 'append)
+
+(defconst eeq/cc--lang-cpp
+  (make-eeq/cc--cpp
+   :name "C++"
+   :menu-label "New C++ Class"
+   :source-ext "cpp"
+   :default-name "Object-Class"
+   :command #'eeq/cc-treemacs-new-class
+   :delete-command #'eeq/cc-treemacs-delete-cpp-class)
+  "The one C++ language object, in the CProject menu.")
+
+(add-to-list 'eeq/cc--treemacs-langs eeq/cc--lang-cpp 'append)
 
 ;;; Internal
 
-(defun eeq/cc--c-project-p (root)
-  "Non-nil when the directory ROOT looks like C/C++.
-CMakeLists.txt alone counts (the usual case in this setup);
-otherwise any C-family source/header directly in it does."
-  (or (file-exists-p (expand-file-name "CMakeLists.txt" root))
-      (directory-files root nil "\\.\\(c\\|cc\\|cpp\\|h\\|hpp\\)\\'")))
-
-(defun eeq/cc--treemacs-project-root ()
-  "Path of the project under point in the treemacs buffer, or nil.
-Called from the right-click menu builder, where point already sits
-on the clicked node."
-  (when-let* ((project (treemacs-project-at-point)))
-    (treemacs-project->path project)))
-
-(defun eeq/cc--treemacs-click-dir ()
-  "The directory targeted by the treemacs right-click.
-The clicked node itself when it is a directory (subfolder or
-project root); the clicked FILE's parent directory otherwise.
-nil when point is not on a node."
-  (when-let* ((node (treemacs-node-at-point)))
-    (let ((path (treemacs-button-get node :path)))
-      (if (file-directory-p path)
-          path
-        (treemacs--parent-dir path)))))
-
 (defun eeq/cc--treemacs-cproject-menu ()
   "Build the CProject submenu items, at right-click time.
-Offered when the clicked project is C/C++, when the clicked folder
-itself is, or when the clicked folder is still empty (creating a
-module there is how you bootstrap one).  Otherwise an inert note
--- the same fallback shape treemacs itself uses for its empty
-project.el submenu."
-  (if-let* ((dir (eeq/cc--treemacs-click-dir))
-            (_ (or (when-let* ((root (eeq/cc--treemacs-project-root)))
-                     (eeq/cc--c-project-p root))
-                   (eeq/cc--c-project-p dir)
-                   (directory-empty-p dir))))
-      (list (vector "New C Module" #'eeq/cc-treemacs-new-module)
-            (vector "New C++ Class" #'eeq/cc-treemacs-new-class))
+The registered languages' New actions appear when the clicked
+project is C/C++, when the clicked folder itself is, or when the
+clicked folder is still empty.  One Delete item joins them per
+language that has a claim on disk under the click (both can
+appear when a header pairs with .c AND .cpp sources).  Otherwise
+an inert note -- the same fallback shape treemacs itself uses for
+its empty project.el submenu."
+  (if-let* ((click (eeq/cc--click-at-point))
+            (_ (eeq/cc--click-c-location-p click)))
+      (append
+       (mapcar #'eeq/cc--lang-menu-item eeq/cc--treemacs-langs)
+       (delete nil
+               (mapcar (lambda (lang)
+                         (when-let* ((pair (eeq/cc--lang-click-pair lang click)))
+                           (eeq/cc--lang-delete-item lang pair)))
+                       eeq/cc--treemacs-langs)))
     (list (vector "Not a C/C++ location" #'ignore))))
-
-(defun eeq/cc--new-pair (dir name cpp?)
-  "Create DIR/NAME.h and DIR/NAME.c (or .cpp when CPP?), silently.
-The pair lands on disk with full skeletons but is NEVER displayed:
-each fresh file is visited off-screen (find-file-noselect), filled
-by auto-insert (guard / wired include), the class skeleton and the
-ctor/dtor definitions expand on top in the C++ case, then the
-buffer is saved and killed.  Opening is left to the user; treemacs'
-file watch lists the pair immediately.  Existing files are never
-touched."
-  (let* ((header (expand-file-name (concat name ".h") dir))
-         (source (expand-file-name
-                  (concat name (if cpp? ".cpp" ".c")) dir)))
-    (dolist (file (list header source))
-      (unless (file-exists-p file)
-        (make-directory (file-name-directory file) t)
-        (write-region "" nil file nil 0)
-        (with-current-buffer (find-file-noselect file)
-          ;; auto-insert filled guard / incw on the off-screen visit
-          (cond ((and cpp? (equal file header))
-                 (goto-char (point-min))
-                 (when (search-forward "#define" nil t)
-                   (forward-line 2))
-                 (eeq/cc-insert-snippet "class"))
-                ((and cpp? (equal file source))
-                 (goto-char (point-max))
-                 (eeq/cc-insert-snippet "cppdefs")))
-          (save-buffer)
-          (kill-buffer))))
-    source))
 
 ;;; Public
 
@@ -100,9 +107,8 @@ Prompts for the base name (suggestion: Module); the pair lands in
 the right-clicked folder (a file node means its parent), silently
 -- guard and wired include included, opening left to the user."
   (interactive)
-  (if-let* ((dir (eeq/cc--treemacs-click-dir)))
-      (let ((name (read-string "Module name (file base): " "Module")))
-        (message "Created: %s" (eeq/cc--new-pair dir name nil)))
+  (if-let* ((click (eeq/cc--click-at-point)))
+      (eeq/cc--lang-pair-create eeq/cc--lang-c click)
     (user-error "Right-click on a folder or project node")))
 
 (defun eeq/cc-treemacs-new-class ()
@@ -111,17 +117,45 @@ Prompts for the class name (suggestion: Object); NAME.h and NAME.cpp
 land in the right-clicked folder, silently -- guard, class
 skeleton, wired include and ctor/dtor definitions included."
   (interactive)
-  (if-let* ((dir (eeq/cc--treemacs-click-dir)))
-      (let ((name (read-string "Class name (file base): " "Object-Class")))
-        (message "Created: %s" (eeq/cc--new-pair dir name t)))
+  (if-let* ((click (eeq/cc--click-at-point)))
+      (eeq/cc--lang-pair-create eeq/cc--lang-cpp click)
+    (user-error "Right-click on a folder or project node")))
+
+(defun eeq/cc-treemacs-delete-c-module ()
+  "From the treemacs right-click menu: delete a C module pair.
+Either half works (NAME.h or NAME.c); the confirmation names
+every file.  All-or-nothing: unsaved changes abort before
+anything is asked, clean buffers are killed first, files go to
+the system trash (like treemacs' own delete), and the view
+refresh is explicit on top of the file watch."
+  (interactive)
+  (if-let* ((click (eeq/cc--click-at-point)))
+      (when (eeq/cc--lang-delete eeq/cc--lang-c click)
+        (treemacs-refresh))
+    (user-error "Right-click on a folder or project node")))
+
+(defun eeq/cc-treemacs-delete-cpp-class ()
+  "From the treemacs right-click menu: delete a C++ class pair.
+Either half works (NAME.h or NAME.cpp/.cc/.cxx); the confirmation
+names every file.  All-or-nothing: unsaved changes abort before
+anything is asked, clean buffers are killed first, files go to
+the system trash (like treemacs' own delete), and the view
+refresh is explicit on top of the file watch."
+  (interactive)
+  (if-let* ((click (eeq/cc--click-at-point)))
+      (when (eeq/cc--lang-delete eeq/cc--lang-cpp click)
+        (treemacs-refresh))
     (user-error "Right-click on a folder or project node")))
 
 ;;; Hooks
 
 ;; treemacs right-click (GUI mouse-3): the Projects submenu gains a
-;; CProject group offering "New C Module" / "New C++ Class".  treemacs
-;; loads lazily, hence the after-load; the variable is its designed
-;; extension point for this.
+;; CProject group: one New action per registered language plus one
+;; contextual Delete per language with a claim under the click.
+;; treemacs loads lazily, hence the after-load; the variable is its
+;; designed extension point for this.  The hook body runs when treemacs'
+;; mouse interface loads -- the one deferred side effect of this
+;; file; everything above evaluated at load time already.
 (with-eval-after-load 'treemacs-mouse-interface
   (add-to-list 'treemacs--mouse-project-list-functions
                '("CProject" . eeq/cc--treemacs-cproject-menu)))

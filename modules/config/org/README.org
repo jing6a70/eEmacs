@@ -1,0 +1,26 @@
+#+TITLE: org
+
+中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/config/org/config.el~ -- two factory-default
+fixes for the built-in Org (plain setq, no packages).  Section 1.0.0
+lists every option: current value / factory default / brief note.
+
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (org-startup) | ~M-x customize-group RET org-startup~ |
+| Any variable | ~C-h v org-hide-emphasis-markers~ |
+| Source | ~M-x find-library RET org~ |
+
+* 1.0.0 Options
+
+| Option | Current | Factory default | Note |
+|---+---+---+---|
+| ~org-hide-emphasis-markers~ | ~t~ | ~nil~ | ~**bold**~/~=verbatim=~ render without the markers; they reappear at point while editing |
+| ~org-startup-folded~ | ~'overview~ | ~showeverything~ (since Org 9.8) | org files open folded to the outline; TAB enters a section, M-g i (consult-imenu) jumps headings |
+
+Org version: built-in 9.8.7 (bundled with Emacs 31, no ELPA override).
+Agenda / capture / GTD / export: deliberately NOT configured here --
+a direction decision, not a default fix.
