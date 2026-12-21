@@ -16,7 +16,7 @@
     ├── config/                # 内置功能调优(elpa/view/edit/suppress/compat/theme)
     ├── completion/            # vertico / corfu / yasnippet
     ├── editor/                # undo-tree / hungry-delete / multi-edit
-    ├── display/               # dashboard / treemacs
+    ├── display/               # dashboard / treemacs / ace-window
     ├── tools/                 # magit / dape / eat
     └── lang/                 # eglot-lsp / cmake / cc
 #+END_EXAMPLE

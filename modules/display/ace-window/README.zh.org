@@ -1,0 +1,55 @@
+#+TITLE: ace-window 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/display/ace-window/config.el~ —— ace-window 0.10.0(GNU ELPA / MELPA, 依赖 avy 一并自动安装).
+纯 use-package 模块(无自定义代码), 全部保持出厂默认, 每个默认与改法见 2.0.0.
+讲解文档: docs/01_window.org(3.0.0 节).
+
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 选项面板(ace-window) | ~M-x customize-group RET ace-window~ |
+| 函数文档 | ~C-h f ace-window~ |
+| 变量文档 | ~C-h v aw-keys~ |
+| 源码(ace-window) | ~M-x find-library RET ace-window~ |
+
+* 1.0.0 键位
+
+| 键 | 函数 | 说明 |
+|---+---+---|
+| ~M-o~ | ~ace-window~ | 各窗口左上角浮现红色数字, 按对应数字直达; 恰好 2 个窗口时自动等价 ~C-x o~ |
+| ~C-u M-o~ | 同上 | 改为**交换**当前与目标窗口的 buffer |
+| ~C-u C-u M-o~ | 同上 | 改为**删除**目标窗口 |
+
+* 2.0.0 配置项(全部保持出厂默认)
+
+| 配置项 | 出厂默认 | 说明 |
+|---+---+---|
+| ~aw-keys~ | ~'(?1 ?2 ?3 ?4 ?5 ?6 ?7 ?8 ?9)~ | 提示字符. 窗口按"上到下, 左到右"编号, 左上角永远是 1, 记住布局后可盲按. 想用主键位行: 改 ~'(?a ?s ?d ?f ?g ?h ?j ?k ?l)~ |
+| ~aw-scope~ | ~'global~ | 全部 frame 的窗口一起选. 只选当前 frame: 改 ~'frame~ |
+| ~aw-background~ | ~t~ | 选择瞬间灰化其余窗口突出提示(avy 风格). 嫌闪烁改 ~nil~ |
+| ~aw-dispatch-when-more-than~ | ~2~ | 窗口数 ≤ 2 时退化为 ~other-window~, 不弹提示 |
+| ~aw-dispatch-always~ | ~nil~ | 改 ~t~ 后任何窗口数都弹提示, 随时可用 3.0.0 的 dispatch 动作 |
+| ~ace-window-display-mode~ | 关 | 打开后提示字符**常驻** mode-line(类 winum 的窗口编号), 不想背布局就开 |
+
+* 3.0.0 dispatch(提示浮现后按动作键 → 再按目标窗口字符; ~C-g~ 取消)
+
+| 键 | 函数 | 作用 |
+|---+---+---|
+| ~x~ | ~aw-delete-window~ | 删除目标窗口 |
+| ~m~ | ~aw-swap-window~ | 当前与目标窗口交换 buffer |
+| ~M~ | ~aw-move-window~ | 当前 buffer 移到目标窗口(当前窗口改显上一个 buffer) |
+| ~c~ | ~aw-copy-window~ | 当前窗口复制到目标(含 buffer / 滚动位置 / 光标) |
+| ~j~ | ~aw-switch-buffer-in-window~ | 跳到目标窗口并选 buffer |
+| ~u~ | ~aw-switch-buffer-other-window~ | 在目标窗口选 buffer, 光标留在当前 |
+| ~e~ | ~aw-execute-command-other-window~ | 在目标窗口执行任意键序列 |
+| ~n~ | ~aw-flip-window~ | 跳回**刚才**所在的窗口(ring 历史) |
+| ~F~ | ~aw-split-window-fair~ | 按宽高比智能分割目标窗口 |
+| ~v~ | ~aw-split-window-vert~ | 目标窗口竖分 |
+| ~b~ | ~aw-split-window-horz~ | 目标窗口横分 |
+| ~o~ | ~delete-other-windows~ | 只留目标窗口 |
+| ~?~ | ~aw-show-dispatch-help~ | 回显区列出全部动作键 |
+
+提示期间按 ~z~(~aw-make-frame-char~)会新开一个 frame 并把它当作目标.

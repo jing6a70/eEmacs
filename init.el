@@ -46,7 +46,7 @@
     ;; theme-tsdh
     (completion  . (vertico corfu yasnippet))
     (editor      . (undo-tree hungry-delete multi-edit))
-    (display     . (dashboard treemacs))
+    (display     . (dashboard treemacs ace-window))
     (tools       . (magit dape eat))
     (lang        . (eglot-lsp cmake cc)))
   "Module manifest: (category . (module ...)), maps to
@@ -113,6 +113,7 @@ and continues (one broken module must not abort the rest)."
                            eeq/saved-file-name-handler-alist)))
             (message "Apex Emacs ready in %s (%d GCs)"
                      (emacs-init-time) gcs-done)))
+
 
 (provide 'init)
 ;;; init.el ends here

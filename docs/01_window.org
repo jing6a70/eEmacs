@@ -1,8 +1,8 @@
 #+TITLE: Emacs 窗口操作
 
-> 前置: [[file:00_ebuffer.org][00_ebuffer]](缓冲区基础).
+> 前置: [[file:00_buffer.org][00_buffer]](缓冲区基础).
 > 窗口 = frame 里的一个"视口", 用来显示 buffer. 多个窗口可以显示同一个 buffer, 也可以各显示各的.
-> 配置来源: ~modules/config/view/config.el~(winner-mode / windmove).
+> 配置来源: ~modules/config/view/config.el~(winner-mode / windmove), ~modules/display/ace-window/config.el~(直达), ~modules/config/edit/config.el~(repeat-mode).
 
 * 1.0.0 概念
 
@@ -31,6 +31,7 @@ frame 是屏幕上的一个 Emacs 窗口(操作系统意义上的); **window** �
 | ~C-x 1~ | delete-other-windows | 只留当前 |
 | ~C-x 0~ | delete-window | 关当前窗口(buffer 还活着) |
 | ~C-x o~ | other-window | 光标跳下一个窗口 |
+| ~M-o~ | ace-window | **直达**任意窗口(见 3.0.0) |
 | ~Shift+→~ | windmove-right | 光标跳右窗口 |
 | ~Shift+←~ | windmove-left | 光标跳左窗口 |
 | ~Shift+↑~ | windmove-up | 光标跳上窗口 |
@@ -38,9 +39,39 @@ frame 是屏幕上的一个 Emacs 窗口(操作系统意义上的); **window** �
 | ~C-c ←~ | winner-undo | **撤销**刚才的窗口布局变化 |
 | ~C-c →~ | winner-redo | **重做**窗口布局 |
 
-**推荐肌肉记忆**: 用 ~Shift+方向键~ 代替 ~C-x o~——快得多,不用记"下一个是哪个方向".
+**推荐肌肉记忆**: 用 ~Shift+方向键~ 代替 ~C-x o~——快得多,不用记"下一个是哪个方向"; 窗口 ≥ 3 个改用 ~M-o~ 直达(见 3.0.0). 另外 repeat-mode 已开: ~C-x o~ 之后**连按 ~o~** 继续循环, ~C-x }~ 之后连按 ~}~ 继续调大小.
 
-* 3.0.0 布局撤销(winner-mode)
+* 3.0.0 任意窗口直达(ace-window)
+
+窗口一多, ~C-x o~ 就不知道要按几次、会停在哪. ace-window **一个键直达**:
+
+#+BEGIN_EXAMPLE
+1. 按 ~M-o~
+2. 每个窗口左上角浮现红色数字(按"上到下, 左到右"编号, 左上角永远是 1)
+3. 按下目标窗口的数字, 光标直接过去
+#+END_EXAMPLE
+
+恰好两个窗口时 ~M-o~ 自动退化成 ~C-x o~, 不弹提示.
+记住布局后可以不看数字盲按——左上角永远是 1, 它右边是 2, 以此类推.
+
+**中途换动作**: 提示浮现后先按动作键、再按目标窗口的数字; 反悔 ~C-g~:
+
+| 键 | 作用 |
+|---+---|
+| ~x~ | 删除目标窗口 |
+| ~m~ | 当前与目标窗口**交换** buffer |
+| ~M~ | 当前 buffer **移动**到目标窗口 |
+| ~c~ | 当前窗口**复制**到目标(含滚动位置和光标) |
+| ~j~ | 跳到目标窗口选 buffer |
+| ~n~ | 跳回**刚才**所在的窗口 |
+| ~v~ / ~b~ | 目标窗口竖分 / 横分 |
+| ~o~ | 只留目标窗口(等价 ~C-x 1~) |
+| ~?~ | 回显区列出全部动作键 |
+
+带前缀的等价用法: ~C-u M-o~ 后选 = 交换, ~C-u C-u M-o~ 后选 = 删除.
+完整 dispatch 表(含 ~F~ 智能分割、~e~ 在目标执行命令、~z~ 新 frame)见模块 README.
+
+* 4.0.0 布局撤销(winner-mode)
 
 你配了 =winner-mode=, 它记住每一步窗口布局:
 
@@ -53,7 +84,7 @@ frame 是屏幕上的一个 Emacs 窗口(操作系统意义上的); **window** �
 
 没有 winner 你就只能重新分; 有了它, 窗口布局随便试, 随时后悔.
 
-* 4.0.0 与 buffer 的关系
+* 5.0.0 与 buffer 的关系
 
 | 操作 | 效果 |
 |---+---+---|
@@ -61,8 +92,10 @@ frame 是屏幕上的一个 Emacs 窗口(操作系统意义上的); **window** �
 | ~C-x k~ | 关**buffer**, 显示它的窗口自动显示别的 buffer |
 | 两个窗口显示同一 buffer | 改一处, 两处同步变(buffer 是共享内容) |
 
-* 5.0.0 参见
+* 6.0.0 参见
 
 - ~M-x info RET m emacs RET m Windows~(Emacs 手册 Windows 章)
+- ~C-h f ace-window~(直达与 dispatch 的原理)
 - ~C-h f winner-mode~(布局撤销的原理)
 - ~M-x find-library RET windmove~(源码)
+- 模块 README: modules/display/ace-window/README.zh.org

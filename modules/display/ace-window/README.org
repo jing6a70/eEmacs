@@ -1,0 +1,56 @@
+#+TITLE: ace-window
+
+中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/display/ace-window/config.el~ -- ace-window 0.10.0
+(GNU ELPA / MELPA; avy arrives automatically as its dependency).  Pure
+use-package module, no custom code; every factory default kept, each with
+its deviation recipe in 2.0.0.  Walkthrough: docs/01_window.org, 3.0.0.
+
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Customize (ace-window) | ~M-x customize-group RET ace-window~ |
+| Function doc | ~C-h f ace-window~ |
+| Variable doc | ~C-h v aw-keys~ |
+| Source | ~M-x find-library RET ace-window~ |
+
+* 1.0.0 Keys
+
+| Key | Function | Note |
+|---+---+---|
+| ~M-o~ | ~ace-window~ | a red digit appears at each window's top-left corner; type one to jump.  With exactly two windows this equals ~C-x o~ |
+| ~C-u M-o~ | ditto | **swap** the buffers of current and target window |
+| ~C-u C-u M-o~ | ditto | **delete** the target window |
+
+* 2.0.0 Options (all factory defaults kept)
+
+| Option | Default | Note |
+|---+---+---|
+| ~aw-keys~ | ~'(?1 ... ?9)~ | label chars; windows number top-down, left-to-right, the top-left one always 1 |
+| ~aw-scope~ | ~'global~ | candidates from all frames; ~'frame~ limits to the current one |
+| ~aw-background~ | ~t~ | dim the other windows while choosing (avy style); ~nil~ to stop the flashing |
+| ~aw-dispatch-when-more-than~ | ~2~ | with ≤ 2 windows fall back to ~other-window~ |
+| ~aw-dispatch-always~ | ~nil~ | ~t~ shows labels for any window count, so dispatch is always reachable |
+| ~ace-window-display-mode~ | off | keeps the label char in the mode line (winum-like); enable if you refuse to memorize layouts |
+
+* 3.0.0 Dispatch (press an action key while labels show, then the target char; ~C-g~ cancels)
+
+| Key | Function | Action |
+|---+---+---|
+| ~x~ | ~aw-delete-window~ | delete the target window |
+| ~m~ | ~aw-swap-window~ | swap buffers of current and target |
+| ~M~ | ~aw-move-window~ | move current buffer to target (current shows the previous buffer) |
+| ~c~ | ~aw-copy-window~ | copy current window (buffer, start, point) to target |
+| ~j~ | ~aw-switch-buffer-in-window~ | select a buffer in the target window |
+| ~u~ | ~aw-switch-buffer-other-window~ | select a buffer in target, keep point here |
+| ~e~ | ~aw-execute-command-other-window~ | run a key sequence in target |
+| ~n~ | ~aw-flip-window~ | back to the window you came from (ring history) |
+| ~F~ | ~aw-split-window-fair~ | split target by aspect ratio |
+| ~v~ | ~aw-split-window-vert~ | vertical split at target |
+| ~b~ | ~aw-split-window-horz~ | horizontal split at target |
+| ~o~ | ~delete-other-windows~ | keep only the target window |
+| ~?~ | ~aw-show-dispatch-help~ | list all action keys in the echo area |
+
+Pressing ~z~ while labels show makes a new frame and uses it as the target (~aw-make-frame-char~).
