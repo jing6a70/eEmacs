@@ -47,7 +47,7 @@
     (completion  . (vertico corfu yasnippet))
     (editor      . (undo-tree hungry-delete multi-edit))
     (display     . (dashboard treemacs ace-window))
-    (tools       . (magit dape eat))
+    (tools       . (magit dape vterm))
     (lang        . (eglot-lsp cmake cc)))
   "Module manifest: (category . (module ...)), maps to
 modules/<category>/<module>/.  Loaded in order; config must precede

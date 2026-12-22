@@ -7,6 +7,11 @@
 ;; 启动阶段拉高 GC 阈值 => init.el启动完成后恢复
 (setq gc-cons-threshold most-positive-fixnum)
 
+;; Emacs 默认无条件优先加载 .elc: 旧的编译产物会压过新改的源码
+;; (2026-12 实际发生过: 过期 init.elc 里还是旧 manifest, 而源码已改).
+;; 让 load 永远选两者中较新的; 平时无编译产物, 自然走源码.
+(setq load-prefer-newer t)
+
 ;; 提前关闭 UI,避免启动时界面闪烁
 (menu-bar-mode -1)
 
