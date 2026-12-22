@@ -26,6 +26,9 @@ flycheck_*.el
 elpa/
 eln-cache/
 
+# snippets 是独立 git 仓库,不由本仓库管理
+/snippets/
+
 forge-database.sqlite*
 transient/
 

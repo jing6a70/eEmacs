@@ -1,3 +1,0 @@
-[submodule "snippets"]
-	path = snippets
-	url = ssh://forgejo@magicostar.com/jingpeng/eSnippets.git
