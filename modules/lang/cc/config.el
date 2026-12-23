@@ -38,7 +38,7 @@
 (setq ff-always-try-to-create t)
 
 ;; New-file skeletons, with ALL template content in plain snippet
-;; files (snippets/c-mode/: guard / incw / class / cppdefs) -- never
+;; files (snippets/c-mode/: cstd_preprocessor_guard_c90 / incw / class / cppdefs) -- never
 ;; embedded in lisp strings.  auto-insert (built-in) just picks which
 ;; template a freshly created .h / .c / .cpp opens with; the generic
 ;; dispatcher lives in cc-yasnippet.el (eeq/cc-insert-snippet).

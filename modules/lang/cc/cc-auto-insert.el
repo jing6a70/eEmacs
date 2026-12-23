@@ -14,7 +14,7 @@
 
 (defun eeq/cc-insert-guard ()
   "auto-insert action for a fresh .h: the auto-named guard snippet."
-  (eeq/cc-insert-snippet "guard"))
+  (eeq/cc-insert-snippet "cstd_preprocessor_guard_c90"))
 
 (defun eeq/cc-insert-wired-include ()
   "auto-insert action for a fresh .c/.cpp: include of the own header."
