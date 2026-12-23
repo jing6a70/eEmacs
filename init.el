@@ -92,12 +92,8 @@ and continues (one broken module must not abort the rest)."
 
 ;;; 收尾
 
-;; 启动emacs server => 如果发现systemd已启动则跳过
-(require 'server)
-(unless (or noninteractive
-            (daemonp)
-            (server-running-p))
-  (server-start))
+;; 不启动 emacs server: 不用守护进程, 每个 emacs 独立运行.
+;; (systemd 的 emacs.service 已 disable; 需要临时恢复用 M-x server-start)
 
 ;; 启动完成: 恢复 GC 与文件名处理器, 并报告耗时(优化要可观测).
 ;; 恢复 file-name-handler-alist 用"合并"而非覆盖: 模块加载期间若有包

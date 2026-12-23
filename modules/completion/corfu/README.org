@@ -78,7 +78,7 @@ From ~modules/completion/corfu/config.el~:
 | ~global-corfu-mode~     | on            | off     | in-buffer popup in every buffer                                                     |
 | ~corfu-auto~            | =t=           | =nil=   | popup appears as you type, no key needed                                            |
 | ~corfu-auto-delay~      | =0.25=        | =nil=   | wait 0.25s after the last keystroke                                                 |
-| ~corfu-auto-prefix~     | =2=           | =nil=   | at least 2 characters before popping; each popup asks the LSP, lower means chattier |
+| ~corfu-auto-prefix~     | =3=           | =nil=   | at least 3 characters before popping; each popup asks the LSP, lower means chattier |
 | ~corfu-cycle~           | =t=           | =nil=   | wrap around at the end of the candidates                                            |
 | ~corfu-popupinfo-mode~  | on            | off     | documentation next to the candidates                                                |
 | ~corfu-popupinfo-delay~ | =(0.6 . 0.4)= | =nil=   | docs after 0.6s, follow switches after 0.4s; shorter values hammer clangd hover     |
@@ -108,7 +108,7 @@ stay in config.el.
 |------------------+---------------+--------------+----------------------------------------------------------|
 | ~yasnippet-capf~ | depth 50      | not attached | snippet candidates in the popup                          |
 | ~cape-file~      | depth 80      | not attached | file name candidates                                     |
-| ~cape-line~      | depth 88      | not attached | whole-line candidates                                    |
+| ~cape-line~      | depth 88      | not attached | whole-line candidates; gated: word under point ≥ 5 chars  |
 | ~cape-dabbrev~   | depth 90      | not attached | words from the current buffers                           |
 | ~cape-dict~      | depth 93      | not attached | dictionary words, only when a dictionary file exists     |
 | scope            | prog/text/org | none         | active in these modes only; smaller depth wins, LSP is 0 |

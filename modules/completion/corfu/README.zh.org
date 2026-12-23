@@ -68,7 +68,7 @@ modules/completion/corfu/
 | ~global-corfu-mode~     | 开            | 关    | 所有缓冲区启用行内补全弹窗                                             |
 | ~corfu-auto~            | =t=           | =nil= | 输入时自动弹出, 不必按键                                               |
 | ~corfu-auto-delay~      | =0.25=        | =nil= | 停止输入 0.25 秒后弹窗                                                 |
-| ~corfu-auto-prefix~     | =2=           | =nil= | 输满 2 个字符才开始弹; 每次弹窗都会向 LSP 要候选, 调小更费             |
+| ~corfu-auto-prefix~     | =3=           | =nil= | 输满 3 个字符才开始弹; 每次弹窗都会向 LSP 要候选, 调小更费             |
 | ~corfu-cycle~           | =t=           | =nil= | 候选到末尾后回到开头                                                   |
 | ~corfu-popupinfo-mode~  | 开            | 关    | 候选旁边显示文档                                                       |
 | ~corfu-popupinfo-delay~ | =(0.6 . 0.4)= | =nil= | 文档 0.6 秒后弹出, 切换候选 0.4 秒后跟随; 调短会频繁向 clangd 要 hover |
@@ -97,7 +97,7 @@ corfu-eglot.el 另把 eglot 的 capf 换成 ~eeq/corfu-merge-eglot-capf~, hook �
 |------------------+---------------+------+-------------------------------------------------|
 | ~yasnippet-capf~ | 深度 50       | 未挂 | 片段候选进弹窗                                  |
 | ~cape-file~      | 深度 80       | 未挂 | 路径候选                                        |
-| ~cape-line~      | 深度 88       | 未挂 | 整行候选                                        |
+| ~cape-line~      | 深度 88       | 未挂 | 整行候选; 光标处已输入 ≥ 5 字符才出手        |
 | ~cape-dabbrev~   | 深度 90       | 未挂 | 本 buffer 的词候选                              |
 | ~cape-dict~      | 深度 93       | 未挂 | 词典候选, 词典文件存在时挂                      |
 | 挂载范围         | prog/text/org | 无   | 只在这三类 mode 生效; 深度小者优先, LSP(0) 最先 |
