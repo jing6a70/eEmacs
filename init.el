@@ -40,7 +40,7 @@
 ;;   新增主题 = 复制一个 modules/config/theme-<名>/ 模块 + 在此登记一行.
 (defconst eeq/module-manifest
   '((config      . (elpa view org edit suppress compat
-                    theme-dracula))          ; ← 当前生效
+                    theme-dracula msb))       ; ← 当前生效
     ;; theme-doom-one
     ;; theme-modus
     ;; theme-tsdh

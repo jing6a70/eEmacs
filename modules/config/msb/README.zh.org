@@ -1,0 +1,27 @@
+#+TITLE: msb
+
+中文使用笔记.  English reference: [[file:README.org][README.org]].
+
+装配模块: ~modules/config/msb/config.el~.  一级鼠标增强, 纯内置:
+~context-menu-mode~ + ~msb-mode~.
+
+* 0.0.0 你得到了什么
+
+| 操作 | 之前 | 之后 |
+|---+---+---|
+| 右键 (mouse-3) | 选区/扩选/删除 | 上下文菜单(随模式和点击处内容变) |
+| ~S-F10~ | (无) | 同一个菜单, 键盘版 |
+| ~C-mouse-1~ | 平铺的 buffer 名列表 | 分组、可定制的 buffer 菜单 |
+
+* 1.0.0 菜单定制
+
+| 目标 | 入口 |
+|---+---|
+| 上下文菜单条目 | ~(add-hook 'context-menu-functions #'my/fn)~; ~C-h v context-menu-functions~ |
+| buffer 菜单分组 | ~M-x customize-group RET msb~ |
+| 行为源码 | ~M-x find-library RET msb~ / ~context-menu~ |
+
+* 2.0.0 移除
+
+删掉 init.el ~eeq/module-manifest~ 里的 ~msb~ 一项和本目录即可,
+无其他引用.

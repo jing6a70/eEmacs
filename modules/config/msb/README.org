@@ -1,0 +1,27 @@
+#+TITLE: msb
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/config/msb/config.el~.  Level-1 mouse-menu
+enhancement, built-ins only: ~context-menu-mode~ + ~msb-mode~.
+
+* 0.0.0 What you get
+
+| Input | Before | After |
+|---+---+---|
+| Right-click (mouse-3) | select / extend / delete region | context menu (mode + content aware) |
+| ~S-F10~ | (nothing) | same context menu, keyboard |
+| ~C-mouse-1~ | flat buffer-name list | grouped, customizable buffer menu |
+
+* 1.0.0 Customizing the menus
+
+| Target | How |
+|---+---|
+| Context-menu entries | ~(add-hook 'context-menu-functions #'my/fn)~; ~C-h v context-menu-functions~ |
+| Buffer menu grouping | ~M-x customize-group RET msb~ |
+| Behavior source | ~M-x find-library RET msb~ / ~context-menu~ |
+
+* 2.0.0 Removal
+
+Delete the ~msb~ entry in ~eeq/module-manifest~ (init.el) and this
+directory.  Nothing else references the module.
