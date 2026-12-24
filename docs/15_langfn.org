@@ -401,7 +401,7 @@ cpp = C++ 子类覆写骨架钩子)、~cc-treemacs.el~(CProject 装配: 单例�
 
 | 键 | 命令 | 归属 |
 |---+---+---|
-| ~C-c l~ | LSP 总入口(原 C-c L act map 按原结构并入): ~s~ consult-imenu ~c~ consult-flymake ~i~ inlay-hints ~n~ 重命名 ~a~ code-action ~o~ 整理 import ~F~ 格式化整 buffer ~w~ 格式化区域 ~h~ eldoc ~e~ 事件缓冲 ~E~ server stderr ~L~ 连接列表 ~k~ 关闭 server ~R~ 重连 ~H~ 层级分析(Hc 调用链/Ht 类型) ~g~ 跳转家族(gg 跳定义/gG 另窗跳定义/gb 跳回/gf 跳进/gd 声明/gi 实现/gt 类型/gr 引用/ga 模糊找)(~"."~ 头源切换由 cc 挂入, ~l~ 整行补全由 corfu 挂入) | eglot-lsp/config.el |
+| ~C-c l~ | LSP 总入口(原 C-c L act map 按原结构并入): ~s~ consult-imenu ~c~ consult-flymake ~i~ inlay-hints ~n~ 重命名 ~a~ code-action ~o~ 整理 import ~F~ 格式化整 buffer ~w~ 格式化区域 ~h~ eldoc ~e~ 事件缓冲 ~E~ server stderr ~L~ 连接列表 ~k~ 关闭 server ~R~ 重连 ~H~ 层级分析(Hc 调用链/Ht 类型) ~g~ 跳转家族(gg 跳定义/gG 另窗跳定义/gb 跳回/gf 跳进/gd 声明/gi 实现/gt 类型/gr 引用/ga 模糊找/gn 下个错误/gp 上个错误)(~"."~ 头源切换由 cc 挂入, ~l~ 整行补全由 corfu 挂入) | eglot-lsp/config.el |
 | ~M-9~ | flymake-show-project-diagnostics | eglot-lsp/config.el |
 
 which-key 已全局开启, 按下 ~C-c l~ / ~C-c m~ 后半屏自动列出全部后续键, 不用背.

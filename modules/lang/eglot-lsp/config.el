@@ -100,7 +100,9 @@
           "r" 'xref-find-references
           "a" 'xref-find-apropos
           "b" 'xref-go-back
-          "f" 'xref-go-forward)))
+          "f" 'xref-go-forward
+          "n" 'flymake-goto-next-error
+          "p" 'flymake-goto-prev-error)))
 
 (keymap-set global-map "C-c l" eglot-lsp-view-keymap)
 (keymap-set global-map "M-9" 'flymake-show-project-diagnostics)
