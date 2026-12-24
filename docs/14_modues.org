@@ -163,7 +163,7 @@ modules/lang/eglot-lsp/
 └── ekeybind.el        ← 自定义函数键位(目前为空; 共享键位在 config.el)
 #+END_EXAMPLE
 
-函数统一 =eeq/eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-keymap= / =eglot-lsp-view-keymap=.
+函数统一 =eeq/eglot-lsp-= 前缀; 共享 keymap 变量是 =eglot-lsp-view-keymap=.
 本模块没有 mode hook; hook 由语言模块挂在自己实现文件底部.
 
 ** 2.8.0 cmake 模块: 按职责拆分

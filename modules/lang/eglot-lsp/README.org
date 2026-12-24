@@ -24,9 +24,8 @@ File layout: 1.1.0; call graph: 1.2.0; options: 1.3.0; adding a language: 2.0.0.
 | Export | Used for |
 |---+---|
 | ~eeq/eglot-lsp-ensure-with-server~ | the one entry point a language module calls to start its server (warns once per session when absent) |
-| ~eglot-lsp-keymap~ (~C-c L~) | shared "act on code" prefix; language modules may mount extra keys into it |
-| ~eglot-lsp-view-keymap~ (~C-c l~) | shared "view code" prefix; cc mounts ~.~ (header/source switch) here |
-| ~C-c L~ / ~C-c l~ / ~M-9~ keys | all live in config.el and are global; language modules never rebind them |
+| ~eglot-lsp-view-keymap~ (~C-c l~) | the single LSP prefix (the old C-c L "act" map was merged into it); language modules may mount extra keys into it; cc mounts ~.~ (header/source switch), corfu mounts ~l~ (whole-line insert) |
+| ~C-c l~ / ~M-9~ keys | all live in config.el and are global; language modules never rebind them |
 
 ** 1.1.0 File layout
 
@@ -40,8 +39,8 @@ modules/lang/eglot-lsp/
 └── README.zh.org
 #+END_EXAMPLE
 
-All custom functions use the ~eeq/eglot-lsp-~ prefix; the shared keymap variables
-are ~eglot-lsp-keymap~ and ~eglot-lsp-view-keymap~.
+All custom functions use the ~eeq/eglot-lsp-~ prefix; the shared keymap variable
+is ~eglot-lsp-view-keymap~.
 This module has no mode hooks: a language module installs its own hook at the
 bottom of its implementation file.  ~ekeybind.el~ only holds key bindings for
 custom functions; keys for built-in/eglot commands stay in config.el.

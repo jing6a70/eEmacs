@@ -11,7 +11,7 @@
 | 时刻 | 引擎 | 读哪份配置 |
 |---+---+---|
 | 每一次按键(电缩进, 同步) | cc-mode | ~modules/config/edit/config.el~ |
-| 敲 =;= / 回车触发的实时格式化; ~C-c L f~ 整刷 | clangd → 内嵌 clang-format | 工程根 ~.clang-format~ |
+| 敲 =;= / 回车触发的实时格式化; ~C-c l F~ 整刷 | clangd → 内嵌 clang-format | 工程根 ~.clang-format~ |
 
 LSP 是异步的, 跟不上每次按键; 打字瞬间的缩进永远归 cc-mode 管.
 两台引擎对不齐 = 文本"跳舞": cc-mode 先缩 4, 几百毫秒后 clangd 又改成 2.
@@ -63,7 +63,7 @@ setq-default 的全局文件卫生, 不只管 C, 不属于"C 风格"可删范围
 #+BEGIN_EXAMPLE
 1. 改工程根 .clang-format(权威)
 2. 同调镜像: config/edit 对应项 + 受影响 snippet
-3. 存量刷: 打开文件 C-c L f(eglot-format-buffer)
+3. 存量刷: 打开文件 C-c l F(eglot-format-buffer)
 4. 验证: clang-format --style=file 试样比对
 #+END_EXAMPLE
 
@@ -96,7 +96,7 @@ snippet 写的是缩进一级, 两台引擎默认都是平齐 —— 统一到 s
 
 * 7.0.0 其他语言
 
-~C-c L f~ 走 LSP 标准请求, 对所有语言通用; 风格源各归各:
+~C-c l F~ 走 LSP 标准请求, 对所有语言通用; 风格源各归各:
 
 | 语言 | server | 风格来源 |
 |---+---+---|

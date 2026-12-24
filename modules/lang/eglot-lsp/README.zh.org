@@ -23,9 +23,8 @@ English version: [[file:README.org][README.org]].
 | 导出                             | 用途                                                          |
 |----------------------------------+---------------------------------------------------------------|
 | ~eeq/eglot-lsp-ensure-with-server~   | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
-| ~eglot-lsp-keymap~(~C-c L~)      | 共享的"对代码做操作"前缀, 语言模块可往里挂自己的键            |
-| ~eglot-lsp-view-keymap~(~C-c l~) | 共享的"看东西"前缀, cc 把 ~.~(头/源切换)挂在这里              |
-| ~C-c L~ / ~C-c l~ / ~M-9~        | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
+| ~eglot-lsp-view-keymap~(~C-c l~) | 唯一的 LSP 前缀(原 C-c L "act" map 已并入), 语言模块可往里挂键; cc 挂 ~.~(头/源切换), corfu 挂 ~l~(整行插入) |
+| ~C-c l~ / ~M-9~                  | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
 
 ** 1.1.0 文件布局
 
@@ -39,7 +38,7 @@ modules/lang/eglot-lsp/
 └── README.zh.org
 #+END_EXAMPLE
 
-所有自定义函数统一 ~eeq/eglot-lsp-~ 前缀; 共享 keymap 变量是 ~eglot-lsp-keymap~ / ~eglot-lsp-view-keymap~.
+所有自定义函数统一 ~eeq/eglot-lsp-~ 前缀; 共享 keymap 变量是 ~eglot-lsp-view-keymap~.
 本模块没有 mode hook: 语言模块的 hook 挂在自己实现文件的底部.
 ~ekeybind.el~ 只放自定义函数键位; 内建/eglot 命令的键位留在 config.el.
 
