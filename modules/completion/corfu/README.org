@@ -126,6 +126,12 @@ stay in config.el.
 | ~corfu-next~     | Go forward N candidates.                     |
 | ~corfu-quit~     | Quit Corfu completion.                       |
 
+** 3.2.0 Outside the popup
+
+| Command                  | Key     | Description                                       |
+|--------------------------+---------+---------------------------------------------------|
+| ~eeq/corfu-complete-line~ | ~C-c l l~ | Pick a whole line of this buffer via vertico and insert it at point (the corfu chain carries no line backend on purpose). |
+
 * 4.0.0 Main features
 
 | Feature           | Notes                                             |

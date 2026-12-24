@@ -11,6 +11,7 @@
 
 ;;; Declarations
 
+(declare-function thing-at-point "thingatpt" (thing))
 (declare-function yasnippet-capf "yasnippet-capf")
 (declare-function cape-file "cape")
 (declare-function cape-dabbrev "cape")
@@ -74,20 +75,60 @@ of only words already in the buffer)."
   "Words from the current buffer, tagged [curbuf]."
   (eeq/corfu--tagged "curbuf" #'cape-dabbrev))
 
-;; [line] (cape-line, whole-line completion) was removed from the
-;; chain: it only scans the current buffer, and in eglot buffers the
-;; merged [lsp]+[jingdef] capf matches nearly every real prefix first, so
-;; [line] never got its turn -- its only visible moments were the
-;; short-prefix hijacks, and its line-spanning bounds (spaces
-;; included) turned those into the sticky "No match".  To resurrect
-;; it some day, project-wide:
-;;   (add-hook 'completion-at-point-functions
-;;             (lambda () (eeq/corfu--tagged "line" #'cape-line)) 88 t)
-;; plus a cape-line-buffer-function that walks the project buffers.
-
 (defun eeq/corfu--dict-capf ()
   "Dictionary-word candidates, tagged [dict]."
   (eeq/corfu--tagged "dict" #'cape-dict))
+
+;; [line] (cape-line, whole-line completion) is deliberately NOT in
+;; the chain: its bounds span the whole line (spaces included), and a
+;; session captured at a short prefix locked every further keystroke
+;; into refiltering line candidates behind a sticky "No match".  Line
+;; completion instead has a manual home below, routed through vertico.
+
+(defun eeq/corfu--buffer-lines ()
+  "Return this buffer's non-blank lines, trimmed, current line excluded, in order.
+Trimming aligns the vertico list at the left edge and unifies lines
+that only differ in indentation into a single candidate."
+  (let ((cur (pos-bol)) lines)
+    (save-excursion
+      (goto-char (point-min))
+      (while (not (eobp))
+        (let* ((bol (point))
+               (line (string-trim
+                      (buffer-substring-no-properties bol (pos-eol)))))
+          (when (and (/= bol cur)
+                     (not (string-empty-p line))
+                     (not (member line lines)))
+            (push line lines)))
+        (forward-line 1)))
+    (nreverse lines)))
+
+(defun eeq/corfu-complete-line ()
+  "Pick a whole line of this buffer via vertico and insert it at point.
+The candidate lines are this buffer's non-blank lines (current line
+excluded), trimmed so the vertico list aligns at the left.
+`completing-read' routes the pick through vertico, so orderless
+applies: type any words of the target line, in any order.  The word
+at point pre-fills the prompt.  RET replaces text from line start
+to point with the chosen line, then reapplies the line's original
+leading whitespace, so the result aligns with the column you stand
+at, not with the source line's own indentation."
+  (interactive)
+  (let ((lines (eeq/corfu--buffer-lines)))
+    (if (null lines)
+        (user-error "No other lines in this buffer")
+      (let* ((beg (pos-bol))
+             (bod (save-excursion (goto-char beg)
+                                  (skip-chars-forward " \t") (point)))
+             (indent (and (> bod beg)
+                          (buffer-substring-no-properties beg bod)))
+             (word (or (thing-at-point 'word) ""))
+             (line (completing-read "Line: " lines nil nil word)))
+        (when (and line (not (string-empty-p line)))
+          (delete-region beg (point))
+          (when indent (insert indent))
+          (insert line))))))
+
 
 ;;; Public
 

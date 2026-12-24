@@ -114,6 +114,12 @@ corfu-eglot.el 另把 eglot 的 capf 换成 ~eeq/corfu-merge-eglot-capf~, hook �
 | ~corfu-next~     | 下一个候选             |
 | ~corfu-quit~     | 关闭补全弹窗           |
 
+** 3.2.0 弹窗外
+
+| 函数                       | 按键       | 功能说明                                       |
+|----------------------------+------------+------------------------------------------------|
+| ~eeq/corfu-complete-line~  | ~C-c l l~  | 经 vertico 从本 buffer 选一整行插入光标处(链条故意不挂行后端) |
+
 * 4.0.0 主要功能
 
 | 功能           | 说明                           |
