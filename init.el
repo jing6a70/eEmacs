@@ -48,7 +48,7 @@
     (editor      . (undo-tree hungry-delete multi-edit))
     (display     . (dashboard treemacs ace-window))
     (tools       . (magit dape vterm))
-    (lang        . (eglot-lsp cmake cc)))
+    (lang        . (eglot-lsp cmake cc xref)))
   "Module manifest: (category . (module ...)), maps to
 modules/<category>/<module>/.  Loaded in order; config must precede
 lang (key and capf wiring depends on it).")

@@ -1,0 +1,26 @@
+#+TITLE: xref
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/lang/xref/config.el~.  The menu-bar "跳转"
+menu mirroring the ~C-c l g~ sub-map; the keymap is untouched.
+
+* 0.0.0 Three ways to every jump
+
+| Way | How |
+|---+---|
+| Keymap | unchanged: ~C-c l g g~ etc. |
+| Menu bar | click "跳转" (after Tools); ~F10~ / ~S-F10~ opens it from the keyboard |
+| Mouse popups | the ~C-mouse-3~ "global menu" and the plain-right-click context menus both surface it (context-menu-mode) |
+
+* 1.0.0 Entries
+
+Definitions (gg/gG), stack (gb/gf), eglot finds (gd/gi/gt,
+eglot-guarded), queries (gr/ga), hierarchies (H c / H t,
+eglot-guarded).  Error cycling (gn/gp) intentionally stays out:
+diagnostics, not symbol navigation.
+
+* 2.0.0 Removal
+
+Delete the ~xref~ entry in ~eeq/module-manifest~ (init.el) and this
+directory.  Nothing else references the module.
