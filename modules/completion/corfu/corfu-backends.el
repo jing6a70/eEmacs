@@ -2,9 +2,9 @@
 ;; /modules/completion/corfu/corfu-backends.el
 ;; Loaded by estart.el.
 ;;
-;; Every capf installed here is tagged with its source ([lsp], [snip],
-;; [file], [buf]); corfu shows the tag at the candidate's right, so
-;; the popup answers "this completion comes from where".
+;; Every capf installed here is tagged with its source ([lsp], [orgel],
+;; [jingdef], [filepath], [curbuf], [dict]); corfu shows the tag at the
+;; candidate's right, so the popup answers "this completion comes from where".
 ;; The mode hooks that install these backends are at the bottom.
 
 ;;; Code:
@@ -14,7 +14,7 @@
 (declare-function yasnippet-capf "yasnippet-capf")
 (declare-function cape-file "cape")
 (declare-function cape-dabbrev "cape")
-(declare-function cape-line "cape")
+(declare-function cape-elisp-block "cape")
 (declare-function cape-dict "cape")
 (defvar cape-dict-file)
 
@@ -53,38 +53,37 @@ properties make the chain trustworthy, all enforced here:
               ;; the closure, not the symbol `tagged'.
               (append props (list :annotation-function tagged))))))))
 
+(defun eeq/corfu--elisp-block-capf ()
+  "Elisp symbol candidates inside org/markdown code blocks, tagged [orgel].
+cape-elisp-block self-gates on the org-block / markdown code face,
+so outside Elisp src blocks it answers nil for the price of one
+face lookup -- safe to keep at the head of the chain, where it
+outranks dabbrev inside the block (whole obarray + docs instead
+of only words already in the buffer)."
+  (eeq/corfu--tagged "orgel" #'cape-elisp-block))
+
 (defun eeq/corfu--snippets-capf ()
-  "Snippet candidates, tagged [snip]."
-  (eeq/corfu--tagged "snip" #'yasnippet-capf))
+  "Snippet candidates, tagged [jingdef]."
+  (eeq/corfu--tagged "jingdef" #'yasnippet-capf))
 
 (defun eeq/corfu--files-capf ()
-  "File-path candidates, tagged [file]."
-  (eeq/corfu--tagged "file" #'cape-file))
+  "File-path candidates, tagged [filepath]."
+  (eeq/corfu--tagged "filepath" #'cape-file))
 
 (defun eeq/corfu--words-capf ()
-  "Words from the current buffer, tagged [buf]."
-  (eeq/corfu--tagged "buf" #'cape-dabbrev))
+  "Words from the current buffer, tagged [curbuf]."
+  (eeq/corfu--tagged "curbuf" #'cape-dabbrev))
 
-(defconst eeq/corfu--line-min-word 5
-  "Minimum abbreviation length before [line] may offer candidates.
-See `eeq/corfu--lines-capf' for why the gate exists.")
-
-(defun eeq/corfu--lines-capf ()
-  "Whole-line candidates from this buffer, tagged [line].
-Sits BEFORE dabbrev on purpose: every word of a buffer line is
-also a dabbrev match, so a line backend behind dabbrev would
-never fire at all.
-Gated by `eeq/corfu--line-min-word': cape-line's bounds span the
-whole line, spaces included, so a capture while the typed
-abbreviation is still short (no snippet/LSP match yet) locks the
-Corfu session onto line candidates -- further keystrokes only
-refilter them, and the drained popup shows a sticky \"No match\"
-because the captured line-prefix spaces trip corfu's separator
-check.  Behind the gate, [line] still serves real whole-line
-completion, whose word under point is long."
-  (let ((word-beg (save-excursion (skip-syntax-backward "w_") (point))))
-    (when (>= (- (point) word-beg) eeq/corfu--line-min-word)
-      (eeq/corfu--tagged "line" #'cape-line))))
+;; [line] (cape-line, whole-line completion) was removed from the
+;; chain: it only scans the current buffer, and in eglot buffers the
+;; merged [lsp]+[jingdef] capf matches nearly every real prefix first, so
+;; [line] never got its turn -- its only visible moments were the
+;; short-prefix hijacks, and its line-spanning bounds (spaces
+;; included) turned those into the sticky "No match".  To resurrect
+;; it some day, project-wide:
+;;   (add-hook 'completion-at-point-functions
+;;             (lambda () (eeq/corfu--tagged "line" #'cape-line)) 88 t)
+;; plus a cape-line-buffer-function that walks the project buffers.
 
 (defun eeq/corfu--dict-capf ()
   "Dictionary-word candidates, tagged [dict]."
@@ -96,15 +95,18 @@ completion, whose word under point is long."
   "Add the non-LSP completion backends to the current buffer.
 Chain order is priority (first non-nil wins):
 
-  [snip] 50 -> [file] 80 -> [line] 88 -> [buf] 90 -> [dict] 93
+  [orgel] 40 -> [jingdef] 50 -> [filepath] 80 -> [curbuf] 90 -> [dict] 93
 
+[orgel] self-gates (cape-elisp-block answers only inside
+org/markdown Elisp code blocks; elsewhere a nil face check, so in
+C buffers it costs one text-property lookup per keystroke).
 [dict] is only wired when a dictionary file exists (see
 `cape-dict-file'): without it cape-dict errors, and with the
 error-proofing in `eeq/corfu--tagged' it would just waste a slot in
 the chain on every keystroke."
+  (add-hook 'completion-at-point-functions #'eeq/corfu--elisp-block-capf 40 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t)
   (when (file-exists-p (or (bound-and-true-p cape-dict-file)
                            "/usr/share/dict/words"))

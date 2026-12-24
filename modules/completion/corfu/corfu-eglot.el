@@ -23,12 +23,12 @@
   (eeq/corfu--tagged "lsp" #'eglot-completion-at-point))
 
 (defun eeq/corfu--eglot-snippets-capf ()
-  "One capf yielding [lsp] and [snip] candidates in a single popup.
+  "One capf yielding [lsp] and [jingdef] candidates in a single popup.
 `cape-wrap-super' merges both collections and propagates each
 candidate's annotation and exit function, so picking a snippet still
 expands it.  Nil in buffers that are not eglot-managed, and when
 both sides yield (each sub-capf is phantom-proof through
-`eeq/corfu--tagged'), which lets [file]/[buf] take the turn."
+`eeq/corfu--tagged'), which lets [filepath]/[curbuf] take the turn."
   (when (and (fboundp 'eglot-managed-p) (eglot-managed-p))
     (cape-wrap-super #'eeq/corfu--lsp-capf #'eeq/corfu--snippets-capf)))
 

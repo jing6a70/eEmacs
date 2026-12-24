@@ -14,7 +14,7 @@
   :init (global-corfu-mode 1)
   :custom
   (corfu-auto t)
-  (corfu-auto-delay 0.25)
+  (corfu-auto-delay 0.2)
   (corfu-auto-prefix 2)
   (corfu-cycle t)
   (corfu-popupinfo-delay '(0.6 . 0.4))

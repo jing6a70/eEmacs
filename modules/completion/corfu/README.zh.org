@@ -22,7 +22,7 @@ English version: [[file:README.org][README.org]].
 - *yasnippet-capf*: 把 yasnippet 片段做成补全后端, 片段候选直接进 corfu 弹窗(cape 没有片段后端).
 
 后备后端只在 prog/text/org 三类 mode 挂载, 且按优先级排在 LSP(0) 之后:
-片段(50) -> 路径(80) -> 行(88) -> 本 buffer 词(90) -> 词典(93, 有词典文件才接).
+elisp块(40, 仅在 org/markdown 的 Elisp 源码块内应答) -> 片段(50) -> 路径(80) -> 本 buffer 词(90) -> 词典(93, 有词典文件才接).
 
 ** 1.1.0 文件布局
 
@@ -79,9 +79,9 @@ modules/completion/corfu/
 ;; corfu-backends.el (节选)
 (defun eeq/corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
+  (add-hook 'completion-at-point-functions #'eeq/corfu--elisp-block-capf 40 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t))
 
 ;; 以下 hook 在 corfu-backends.el 底部
@@ -95,9 +95,9 @@ corfu-eglot.el 另把 eglot 的 capf 换成 ~eeq/corfu-merge-eglot-capf~, hook �
 
 | 变量             | 设定值        | 默认 | 简述                                            |
 |------------------+---------------+------+-------------------------------------------------|
+| ~cape-elisp-block~ | 深度 40     | 未挂 | org/markdown 代码块内的 Elisp 符号              |
 | ~yasnippet-capf~ | 深度 50       | 未挂 | 片段候选进弹窗                                  |
 | ~cape-file~      | 深度 80       | 未挂 | 路径候选                                        |
-| ~cape-line~      | 深度 88       | 未挂 | 整行候选; 光标处已输入 ≥ 5 字符才出手        |
 | ~cape-dabbrev~   | 深度 90       | 未挂 | 本 buffer 的词候选                              |
 | ~cape-dict~      | 深度 93       | 未挂 | 词典候选, 词典文件存在时挂                      |
 | 挂载范围         | prog/text/org | 无   | 只在这三类 mode 生效; 深度小者优先, LSP(0) 最先 |

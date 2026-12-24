@@ -27,8 +27,9 @@ factory default / brief description.
   candidates surface in the corfu popup (cape has no snippet backend).
 
 Fallback backends are attached only in prog/text/org modes and ranked after
-the LSP backend (depth 0): snippets (50) -> files (80) -> lines (88) ->
-words (90) -> dict (93, only when a dictionary file exists).
+the LSP backend (depth 0): elisp-block (40, answers only inside
+org/markdown Elisp src blocks) -> snippets (50) -> files (80) -> words (90)
+-> dict (93, only when a dictionary file exists).
 
 ** 1.1.0 File layout
 
@@ -89,9 +90,9 @@ From ~modules/completion/corfu/config.el~:
 ;; corfu-backends.el (excerpt)
 (defun eeq/corfu-add-backends ()
   "Add non-LSP completion backends to the current buffer."
+  (add-hook 'completion-at-point-functions #'eeq/corfu--elisp-block-capf 40 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--snippets-capf 50 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--files-capf 80 t)
-  (add-hook 'completion-at-point-functions #'eeq/corfu--lines-capf 88 t)
   (add-hook 'completion-at-point-functions #'eeq/corfu--words-capf 90 t))
 
 ;; hooks live at the bottom of corfu-backends.el
@@ -106,9 +107,9 @@ stay in config.el.
 
 | Variable         | Value         | Default      | Brief                                                    |
 |------------------+---------------+--------------+----------------------------------------------------------|
+| ~cape-elisp-block~ | depth 40    | not attached | Elisp symbols in org/markdown code blocks                |
 | ~yasnippet-capf~ | depth 50      | not attached | snippet candidates in the popup                          |
 | ~cape-file~      | depth 80      | not attached | file name candidates                                     |
-| ~cape-line~      | depth 88      | not attached | whole-line candidates; gated: word under point ≥ 5 chars  |
 | ~cape-dabbrev~   | depth 90      | not attached | words from the current buffers                           |
 | ~cape-dict~      | depth 93      | not attached | dictionary words, only when a dictionary file exists     |
 | scope            | prog/text/org | none         | active in these modes only; smaller depth wins, LSP is 0 |
