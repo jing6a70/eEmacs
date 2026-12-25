@@ -1,5 +1,5 @@
-;;; config.el --- Theme: doom-one -*- lexical-binding: t; -*-
-;; /modules/config/theme-doom-one/config.el
+;;; config.el --- Theme: doom -*- lexical-binding: t; -*-
+;; /modules/config/theme-doom/config.el
 ;;
 ;; SYNOPSIS
 ;;   Alternative theme module: register this in eeq/module-manifest
@@ -13,7 +13,12 @@
 
 ;;; Code:
 
-(load-theme 'doom-one t)
+(use-package doom-themes
+  :ensure t
+  :demand t
+  :config
+  (load-theme 'doom-dracula t)
+  (doom-themes-org-config))
 
-(provide 'config-theme-doom-one)
+(provide 'config-theme-doom)
 ;;; config.el ends here
