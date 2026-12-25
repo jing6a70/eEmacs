@@ -27,7 +27,8 @@ int main(void)
 #+END_EXAMPLE
 
 更大的模板同理: =bubblesort= 出整段带早退的排序函数, =ringbuf=
-出 结构+push/pop 三件套(容量是可改字段).
+出 结构+push/pop 三件套(容量是可改字段). org 文档开头则用 =orghead=
+(见 §3.0.0 目录树): 展开整套文件头参数, 作者/邮箱/日期自动, 标题默认取文件名.
 
 **字段跳转**:
 
@@ -55,8 +56,10 @@ int main(void)
 │                      malloc sassert struct switch
 ├── c++-mode/
 │   └── .yas-parents ← 一行 "c-mode": c++ buffer 继承全部 c 片段
-└── objc-mode/
-    └── .yas-parents
+├── objc-mode/
+│   └── .yas-parents
+└── org-mode/
+    └── orghead      ← 文档开头整套 #+ 参数, 作者/邮箱/日期/标题全自动
 #+END_EXAMPLE
 
 定位: **大段可复用代码模板**(排序/环形缓冲这类整段实现), 关键字级骨架

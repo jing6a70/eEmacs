@@ -1,0 +1,179 @@
+#+TITLE: Emacs Org 常用参数(#+ 关键字)
+
+> 前置: [[file:14_modues.org][14_modues]](模块架构, 本章对应 ~config/org~ 模块).
+> 配置来源: ~modules/config/org/config.el~(出厂默认的三处拨正: 折叠打开 / 隐藏强调标记 / eshell 执行通道); 本仓库 ~70 篇 org 文档即这些参数的日常演练场.
+> 本章只讲"写在文件里的参数"(#+ 关键字)—— 单文件可携带的元信息与行为开关; 导出后端与 agenda 工作流本库刻意未配(见模块 NOTES), 不在本章.
+
+* 1.0.0 参数是什么
+
+org 文件里任何不缩进的 ~#+key: value~ 行都是一个参数, 惯例集中放文件顶部:
+
+#+BEGIN_EXAMPLE
+#+title: Git 使用手册
+#+startup: content
+#+options: toc:2 num:t ^:{}
+#+END_EXAMPLE
+
+三点入门:
+
+- **大小写不敏感**: 本仓库写 ~#+TITLE~(如本篇), notes 仓库写 ~#+title~(如 ~/Desktop/manager/git.org~), 同一个参数.
+- **不认识的 key 不报错**: org 只把它当普通文本存着, 拼错了没人提醒 —— 要靠 ~M-x org-lint~ 主动查(§7).
+- **生效时机各不相同**, 这是理解全部参数的钥匙:
+
+| 生效时机 | 参数 | 谁在读 |
+|---+---+---|
+| 打开文件时 | ~#+startup~ | 本地视图: 折叠/图片/缩进 |
+| 全程(元信息) | title / author / date / language ... | 导出器 + 人眼 |
+| 仅导出时 | options / export_file_name / select_tags | ~C-c C-e~ 背后的导出器 |
+| babel 与外部工具 | property / name / filetags | org-babel / org-roam 类工具 |
+
+* 2.0.0 元信息参数
+
+| 参数 | 作用 | 注意 |
+|---+---+---|
+| ~#+title~ | 标题 | 可写多行, 导出时拼成一行 |
+| ~#+subtitle~ | 副标题 | 别重复标题, 写一句更具体的话 |
+| ~#+author~ / ~#+email~ | 作者 / 邮箱 | 导出显不显示由 ~options~ 的 ~author~ / ~email~ 开关决定 |
+| ~#+date~ | 日期 | 静态字符串; 写 ~{{{time(%Y-%m-%d)}}}~ 则导出时自动取当时 |
+| ~#+language~ | 语言 | 影响导出的固定文案("Table 1:" 等)和 html 的 lang 属性 |
+| ~#+description~ / ~#+keywords~ | HTML meta 描述/关键词 | 只对 HTML 导出有意义 |
+| ~#+creator~ | 页脚生成器 | 出厂是 "Created by Emacs ... (Org ...)" 一类, 一般用 ~creator:nil~ 关掉 |
+| ~#+category~ | agenda 分类名 | 本库未配 agenda, 仅笔记 |
+| ~#+filetags~ | 文件级标签 | **非 Org 内置**: org-roam / denote 的约定, 原生 org 与导出都不读它 |
+
+日期自动化: ~#+date: {{{modification-time(%Y-%m-%d)}}}~ —— 每次导出取文件最后修改日, 文档"永远年轻".
+
+* 3.0.0 startup: 打开时的视图
+
+出厂默认(Org 9.8 起)是 ~showeverything~, 长文档一开全平铺; 本配置已在 config.el 全局拨回 ~'overview~(只见一级标题), 单个文件想换风格用 ~#+startup~ 覆盖 —— manager 仓库的 git.org 就是 ~#+startup: content~:
+
+| 值 | 效果 |
+|---+---+---|
+| ~overview~ | 只见一级标题 |
+| ~content~ | 各级标题全见, 正文收起 |
+| ~showall~ | 正文也展开, 抽屉/块仍收 |
+| ~showeverything~ | 全部展开(出厂默认) |
+
+一行可叠加多项, 空格分隔:
+
+#+BEGIN_EXAMPLE
+#+startup: content inlineimages latexpreview
+#+END_EXAMPLE
+
+| 叠加项 | 作用 |
+|---+---+---|
+| ~inlineimages~ | 打开即内联显示图片 |
+| ~latexpreview~ | 打开即预览 LaTeX 片段 |
+| ~indent~ / ~noindent~ | 正文是否随标题缩进 |
+| ~hidestars~ | 隐藏标题前导星号 |
+| ~logdone~ | DONE 时记时间戳(配 agenda 用) |
+
+* 4.0.0 options: 导出时的行为
+
+一行(或多行) ~#+options~ 控制导出器怎么处理这个文件, 高频项:
+
+| 项 | 说明 |
+|---+---+---|
+| ~toc:2~ | 目录深度; ~toc:nil~ 不要目录 |
+| ~num:t~ / ~num:nil~ | 标题编号开关 |
+| ~author:t~ ~email:nil~ ~date:t~ ~creator:nil~ | 元信息各部分导不导出 |
+| ~^:{}~ | 裸写 x_y / x^y 不再转下/上标, 只认花括号形式(全关用 ~^:nil~) |
+| ~':t~ | 智能引号: 按 language 把直引号转排版引号 |
+| ~*:{}~ | 星号不再当粗体记号, 字面显示 |
+| ~-:nil~ | 关闭 ~--~ ~...~ 等特殊串转换 |
+| ~tasks:nil~ ~todo:nil~ ~stat:nil~ | 导出净化: 去 TODO 任务 / 只去关键字 / 去进度 cookie |
+| ~H:3~ | 保留的标题深度, 更深层由各后端降级处理 |
+
+技术文档组合范例(即 git.org 现用): ~#+options: toc:2 num:t ^:{}~.
+完整清单: ~M-x info RET m org RET~ 搜 "Export Settings".
+
+* 5.0.0 property 与代码块参数
+
+** 5.1.0 文件级默认: #+property
+
+#+BEGIN_EXAMPLE
+#+property: header-args :eval never-export
+#+END_EXAMPLE
+
+给全文件代码块设默认 header, 等效于每块手写一遍. 手册文档里全是命令块, 这条保证 **导出时绝不执行**. 按语言分设: ~#+property: header-args:eshell :eval never-export~.
+
+** 5.2.0 块级参数: 写在 begin_src 行上
+
+#+BEGIN_EXAMPLE
+#+begin_src eshell :results output :exports both :eval no
+git config --list
+#+end_src
+#+END_EXAMPLE
+
+| 参数 | 常用值 | 作用 |
+|---+---+---|
+| ~:results~ | value / output / silent / file / raw | 取返回值还是输出流 |
+| ~:exports~ | code / results / both / none | 导出时留什么 |
+| ~:eval~ | no / never / never-export / query | 执行策略 |
+| ~:var~ | ~x=1~ / ~tbl=表名~ | 块间传值, 引用 ~#+name~ 命名的表或块 |
+| ~:dir~ / ~:file~ | 路径 | 执行工作目录 / 结果落盘 |
+| ~:cache~ | yes | 块没改不重跑 |
+| ~:tangle~ | yes / ~x.el~ | 抽取成文件(~C-c C-v t~ = org-babel-tangle) |
+
+配套三件: ~#+name:~ 给块/表起名; ~#+call: 名(参数)~ 在别处调用; ~#+results:~ 结果落点.
+
+** 5.3.0 本配置的执行通道(config.el)
+
+- ~C-c C-c~ 在 ~#+begin_src eshell~ 上 → 命令跑在该工程的 eshell 缓冲区(无工程则 ~*eshell*~), 窗口摆在 org 右侧, 输出实时滚动, 密码可现场输入, 不插 ~#+RESULTS:~ —— 活缓冲区即输出.
+- emacs-lisp 块照常可执行; bash/zsh 等 shell 语言 **刻意未启用**, 维持出厂报错(要开见 config.el 注释).
+- eshell 忙(有进程在跑)时拒绝执行, 防止块内容误喂进程; 执行前的确认提问(~org-confirm-babel-evaluate~, 出厂 t)刻意保留.
+
+* 6.0.0 其他常用
+
+| 参数 | 作用 |
+|---+---+---|
+| ~#+macro~ | 自定义文本宏, 导出时替换 |
+| 内置宏 | ~{{{title}}}~ / ~{{{author}}}~ / ~{{{date}}}~ / ~{{{time(%F)}}}~ / ~{{{modification-time(%F)}}}~ / ~{{{input-file}}}~ |
+| ~#+include~ | 引入别的文件或其中一节 |
+| ~#+link~ | 本文件的链接缩写 |
+| ~#+todo~ | 本文件专属 TODO 状态集 |
+| ~#+archive~ | 本文件的归档去处 |
+| ~#+select_tags~ / ~#+exclude_tags~ | 只导出带指定标签的树(默认 export / noexport) |
+| ~#+caption~ / ~#+attr_html~ / ~#+attr_latex~ | 图表标题与后端属性, 放目标上一行 |
+| ~#+html_head~ / ~#+latex_header~ | 后端专属注入(CSS / LaTeX 导言) |
+| ~#+export_file_name~ | 导出文件名 |
+
+一组实例(写文件顶部):
+
+#+BEGIN_EXAMPLE
+#+todo: TODO(t) WAITING(w) | DONE(d) CANCELED(c)   ← 竖线分未完成/已完成
+#+archive: archive.org::* 已归档
+#+link: man https://man.archlinux.org/man/%s
+#+macro: repo 本仓库
+#+END_EXAMPLE
+
+正文里的用法: ~{{{repo}}}~ 展开为"本仓库"; ~[[man:ls.1][ls 手册]]~ 走缩写直达 man 页;
+~#+include: "./ops.org::*提交规范"~ 把 ops.org 的那一节原样搬进来.
+
+* 7.0.0 校验与两套风格
+
+- ~M-x org-lint~: 对当前 org 文件跑一遍体检 —— 未闭合块、坏表格、可疑语法全能抓, 写完开头跑一次最稳.
+- ~C-c C-e~ (org-export-dispatch): 本章大半参数只在导出时生效, 想验证效果就临时导一份 HTML 对照.
+
+个人笔记库(manager)的开头模板, 全套元信息:
+
+#+BEGIN_EXAMPLE
+#+title: 标题
+#+subtitle: 一句话副标题, 不重复标题
+#+author: jingpeng
+#+email: jing6a70@gmail.com
+#+date: 2026-12-25          ← 或 {{{time(%Y-%m-%d)}}} 导出时自动取
+#+language: zh-CN
+#+filetags: :主题:
+#+property: header-args :eval never-export
+#+options: toc:2 num:t ^:{}
+#+startup: content
+#+END_EXAMPLE
+
+本仓库(eEmacs/docs)从简: 只 ~#+TITLE~ 一行 + 章首 ~>~ 引言块, 元信息交给 README.md 索引 —— 两套风格, 同一套参数语法.
+
+* 8.0.0 参见
+
+- 模块自述: [[file:../modules/config/org/README.zh.org][config/org README]]
+- 官方手册: ~M-x info RET m org RET~ —— Export Settings / Initial visibility / Using Header Arguments / Macro Replacement / Include Files
+- 现成实例: 本仓库任一篇的 ~#+TITLE~ 与 ~>~ 引言块; ~/Desktop/manager/git.org~ 的全套元信息

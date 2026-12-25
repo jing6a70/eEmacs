@@ -99,6 +99,7 @@ emacs -Q --batch -l tests/cc-treemacs-test.el   # CProject 全链 36 项, 零依
 | [06](docs/06_popup.org) | 行内补全（corfu 弹窗） | | [15](docs/15_langfn.org) | lang 模块函数手册（含 CProject 机制注记） |
 | [07](docs/07_snippet.org) | 代码片段（yasnippet） | | [16](docs/16_cmake.org) | CMake 工作流 |
 | [08](docs/08_multiedit.org) | 批量编辑 | | [17](docs/17_codestyle.org) | 代码风格（C 家族三方同调） |
+| [18](docs/18_orgmode.org) | Org 常用参数（#+ 关键字） | | | |
 
 另有：[新手快速上手](docs/quickstartguide.org) · [magit 操作手册](docs/ops.org) · [commit 规范](docs/gcommit.org) · [功能概览](ops.md)
 
