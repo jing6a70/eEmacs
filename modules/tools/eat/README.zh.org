@@ -2,7 +2,7 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/tools/eat/config.el~ —— eat(NonGNU ELPA, 0.9.4), 纯 Emacs Lisp 实现的终端模拟器.  无任何原生代码: 不用 C 模块、不用 libvterm、不用逐机器找 .so, 这份配置 clone 到任何机器直接跑.  这是本配置唯一的终端; 终端历史: 先用 eat → 因全屏 TUI 闪屏换 vterm → 实测 vterm 同样闪屏, 原生模块的负担没换来任何好处, 又换回 eat.
+装配模块: ~modules/tools/eat/config.el~ —— eat(NonGNU ELPA, 0.9.4), 纯 Emacs Lisp 实现的终端模拟器.  无任何原生代码: 不用 C 模块、不用 libvterm、不用逐机器找 .so, 这份配置 clone 到任何机器直接跑.  终端历史: 先用 eat → 因全屏 TUI 闪屏换 vterm → 实测 vterm 同样闪屏, 原生模块的负担没换来任何好处, 又换回 eat.  两个角色: 独立终端(~C-x p t~, ~*<工程>-eat~)+ **eshell 的 TUI 引擎**(首次打开 eshell 时自动启用 ~eat-eshell-mode~, eshell 里的全屏程序 opencode/htop 经 eat 渲染, eshell 成为唯一前门).
 
 * 0.0.0 文档查阅
 

@@ -19,20 +19,21 @@ English version: [[file:README.org][README.org]].
 |---+---+---+---|
 | ~org-hide-emphasis-markers~ | ~t~ | ~nil~ | 阅读时 ~**粗体**~/~=verbatim=~ 不显示标记符; 光标进入该处标记重现, 编辑不受影响 |
 | ~org-startup-folded~ | ~'overview~ | ~showeverything~(Org 9.8 起) | org 文件打开只展开到**大纲**; ~TAB~ 进出小节, ~M-g i~(consult-imenu)跳标题 |
-| ~org-babel-load-languages~ | ~'((emacs-lisp . t))~ | ~'((emacs-lisp . t))~ | C-c C-c 能执行哪些语言的代码块; 保持出厂值(实测缺了 elisp 条目 elisp 块会失效). 命令语言(zsh/bash/sh/eshell)不经 ob-<lang>, 由 config.el 自己的 eat 执行器接管(见下). 语言文件由该 defcustom 的 ~:set~ 处理器(~org-babel-do-load-languages~)加载, 本机实测 org 加载时就会应用当前表值, config.el 再显式调用一遍兜底; 往表里加 ~(shell . t)~ 会被 ob-shell 收回语言名(改回批式执行) |
+| ~org-babel-load-languages~ | ~'((emacs-lisp . t))~ | ~'((emacs-lisp . t))~ | C-c C-c 能执行哪些语言的代码块; 保持出厂值(实测缺了 elisp 条目 elisp 块会失效). 命令语言(zsh/bash/sh/eshell)不经 ob-<lang>, 由 config.el 自己的 eshell 执行器接管(见下). 语言文件由该 defcustom 的 ~:set~ 处理器(~org-babel-do-load-languages~)加载, 本机实测 org 加载时就会应用当前表值, config.el 再显式调用一遍兜底; 往表里加 ~(shell . t)~ 会被 ob-shell 收回语言名(改回批式执行) |
 
 org 版本: 内置 9.7.11(Emacs 30.2 自带, 未用 ELPA 覆盖).
-babel: 命令块(zsh/bash/sh/eshell)由 config.el 内置执行器送进工程 eat 终端(见下); 语言表保持出厂.
+babel: 命令块(zsh/bash/sh/eshell)由 config.el 内置执行器送进工程 eshell(见下); 语言表保持出厂.
 C-c C-c 执行代码块前仍会先询问确认(~org-confirm-babel-evaluate~, 出厂 ~t~).
 结果清除: ~C-c C-v k~ 删当前块结果, ~C-u C-c C-v k~ 删全 buffer; 不想落盘用头参数 ~:results silent~(执行, 只打到 minibuffer)或 ~:results discard~(执行, 直接丢弃).
 全部 babel 键位: ~C-c C-v h~.
-eat 联动(~#+begin_src zsh~, bash/sh/eshell 为同义别名): config.el 直接定义这几个语言的执行器,
-~C-c C-c~ 把块内容**括号粘贴**(多行安全)进工程 eat 终端 —— 就是 ~C-x p t~ 开的那个(同名
-~*<工程>-eat*~, 非工程文件回退 ~*eat*~), 纯 Elisp 的真终端跑你的真 zsh: sudo 就地提示密码、输出与
-真终端一字不差、没有任何命令被劫持、不阻塞 Emacs. buffer 显示在 org 窗口**右侧**(右侧已有窗口就用
-它, 没有才分屏); **不产生 ~#+RESULTS:~**, eat 终端就是输出去向; shell 退出了 eat-make 自动重启.
-终端正在跑命令时再发块, 内容会像手动输入一样进入那个进程的 stdin —— 这是终端的真实语义.
+eshell 联动(~#+begin_src zsh~, bash/sh/eshell 为同义别名): config.el 直接定义这几个语言的执行器,
+~C-c C-c~ 把块内容逐行送进工程 eshell —— 就是 ~C-x p e~ 开的那个(同名 ~*<工程>-eshell*~, 非工程
+文件回退 ~*eshell*~): 补全和 Elisp 互操作都在; **sudo 走 TRAMP 在 minibuffer 里要密码**(对 sudo-rs
+实测: 认 ~SUDO_PROMPT~ 掩码、TRAMP 密码正则命中, 无需切窗口); **grep 家族原样执行**(em-unix 劫持已
+解绑, 见下); 全屏 TUI(opencode/htop)经 eat 引擎渲染(eat 模块自动挂的 ~eat-eshell-mode~).
+buffer 显示在 org 窗口**右侧**(右侧已有窗口就用它, 没有才分屏); **不产生 ~#+RESULTS:~**, eshell
+就是输出去向; eshell 忙(有进程在跑)时 ~user-error~ 拒绝, 不会误喂运行中进程的 stdin.
 顺带: em-unix 对 eshell 内 grep 家族(grep/egrep/fgrep/agrep/rgrep/glimpse)的劫持(改走 Emacs
-~*grep*~ 工具: 多开 buffer+窗口, 且暗改参数 ~-n -H~)仍被 config.el 解绑着, 保护手动 ~C-x p e~
-的 eshell 会话; 同类劫持 ~make~/~compile~ 未动, 哪天踩到按同样手法处理.
+~*grep*~ 工具: 多开 buffer+窗口, 且暗改参数 ~-n -H~)仍被 config.el 解绑着, babel 块和手动 ~C-x p e~
+的 eshell 都在这保护之内; 同类劫持 ~make~/~compile~ 未动, 哪天踩到按同样手法处理.
 agenda / capture / GTD / 导出: 本模块**刻意不配** —— 那是方向决策, 不是默认修正.

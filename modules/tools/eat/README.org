@@ -2,7 +2,7 @@
 
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/tools/eat/config.el~ -- eat (NonGNU ELPA 0.9.4), a terminal emulator written entirely in Emacs Lisp.  No native code anywhere: no C module, no libvterm, no per-machine .so hunting -- this config clones and runs on any machine.  This is the config's only terminal; terminal history: eat first -> switched to vterm over full-screen TUI flicker -> vterm flickered the same way (measured), so the native-module burden bought nothing and eat is back.
+Assembly module: ~modules/tools/eat/config.el~ -- eat (NonGNU ELPA 0.9.4), a terminal emulator written entirely in Emacs Lisp.  No native code anywhere: no C module, no libvterm, no per-machine .so hunting -- this config clones and runs on any machine.  Terminal history: eat first -> switched to vterm over full-screen TUI flicker -> vterm flickered the same way (measured), so the native-module burden bought nothing and eat is back.  Two roles: the standalone terminal (~C-x p t~, ~*<project>-eat~), and **eshell's TUI engine** (~eat-eshell-mode~ auto-enabled on first eshell; full-screen programs like opencode/htop inside eshell render through eat, making eshell the single front door).
 
 * 0.0.0 Documentation access
 
