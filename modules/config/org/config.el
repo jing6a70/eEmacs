@@ -1,4 +1,4 @@
-;;; config.el --- org: reading defaults + eshell src blocks -*- lexical-binding: t; -*-
+;;; config.el --- org: reading defaults + eat terminal src blocks -*- lexical-binding: t; -*-
 ;; /modules/config/org/config.el
 ;;
 ;; SYNOPSIS
@@ -7,8 +7,9 @@
 ;;   startup, before org.el ever loads; defcustom never clobbers an
 ;;   already-set value, so the order is safe.  The two moving parts
 ;;   beyond setq: a belt-and-braces re-apply of the babel language
-;;   alist after org.el's first load, and one :override advice that
-;;   reroutes eshell src blocks (see DESCRIPTION).
+;;   alist after org.el's first load, and direct executor defuns that
+;;   send command src blocks to the project's eat terminal (see
+;;   DESCRIPTION).
 ;;
 ;; DESCRIPTION
 ;;   org-hide-emphasis-markers   Read **bold** / =verbatim= without
@@ -25,34 +26,42 @@
 ;;                               pairs with M-g i (consult-imenu).
 ;;   org-babel-load-languages    Which languages C-c C-c may execute.
 ;;                               Factory default is emacs-lisp only,
-;;                               so a bash block dies with "No
-;;                               org-babel-execute function for
-;;                               bash!".  Value here: factory
-;;                               emacs-lisp (dropping it kills elisp
-;;                               blocks, measured) + eshell, the one
-;;                               addition.  ob-<lang> files load via
-;;                               the defcustom's :set handler
+;;                               and that value is kept here --
+;;                               dropping it kills elisp blocks
+;;                               (measured).  Command languages
+;;                               (zsh/bash/sh/eshell) never touch
+;;                               ob-<lang>: the module's own eat
+;;                               executors define their
+;;                               org-babel-execute:<lang> directly.
+;;                               Loading still runs through the
+;;                               defcustom's :set handler
 ;;                               (org-babel-do-load-languages): this
 ;;                               Org applies the current alist at
 ;;                               load time even under a plain setq
 ;;                               (measured on 9.7.11); the explicit
 ;;                               deferred call re-applies it as belt
-;;                               and braces.
-;;   eshell src blocks           C-c C-c on `#+begin_src eshell' runs
-;;                               the body in the project's eshell
-;;                               buffer -- the one C-x p e opens and
-;;                               reuses, plain *eshell* outside
-;;                               projects -- instead of stock
-;;                               ob-eshell's silent run: the buffer
-;;                               shows in a window to the right of
-;;                               the org window (an existing
+;;                               and braces.  Adding e.g. (shell . t)
+;;                               would load ob-shell, whose
+;;                               initialize takes the bash/sh/zsh
+;;                               names back (batch execution).
+;;   eat terminal blocks         C-c C-c on `#+begin_src zsh' (and
+;;                               bash/sh/eshell, all aliases) runs
+;;                               the body in the project's eat
+;;                               terminal -- the very terminal C-x p
+;;                               t opens, same *<project>-eat*
+;;                               naming, plain *eat* outside
+;;                               projects: a real terminal emulator
+;;                               (pure Elisp, no native module)
+;;                               running the user's real shell --
+;;                               sudo prompts in place,
+;;                               terminal-exact output, nothing
+;;                               intercepted, no Emacs blocking.  The
+;;                               buffer shows in a window to the
+;;                               right of the org window (an existing
 ;;                               right-side window is used, otherwise
-;;                               the split is made), output scrolls
-;;                               live, password prompts are
-;;                               answerable in place, Emacs never
-;;                               blocks, and no #+RESULTS: is
-;;                               inserted -- the eshell buffer is
-;;                               the output.
+;;                               the split is made); no #+RESULTS: is
+;;                               inserted -- the eat buffer is the
+;;                               output.
 ;;
 ;; NOTES
 ;;   Reading tuning serves the docs-as-org workflow (the ~70 org
@@ -60,16 +69,17 @@
 ;;   deliberately NOT configured here -- that would be a direction
 ;;   decision, not a default fix.
 ;;
-;;   Babel direction: command blocks run ONLY through the eshell
-;;   integration -- shell languages (bash/zsh/sh) are deliberately
-;;   not enabled, their blocks keep the factory error; re-enable one
-;;   by adding e.g. (shell . t) to the alist.  C-c C-c still asks
-;;   for confirmation (org-confirm-babel-evaluate, factory t).
+;;   Babel direction: command blocks (zsh/bash/sh/eshell) run ONLY in
+;;   the project's eat terminal through this module's own executors --
+;;   batch ob-shell execution stays off; adding e.g. (shell . t) to
+;;   the alist hands the names back.  C-c C-c still asks for
+;;   confirmation (org-confirm-babel-evaluate, factory t).
 ;;
-;;   The eshell reroute has no native hook to bind -- hence the
-;;   :override advice on org-babel-execute:eshell; delete that
-;;   advice-add to get stock ob-eshell back.  No #+RESULTS: is
-;;   inserted for eshell blocks -- the live buffer is the output.
+;;   The eat executors are plain defuns (no native hook exists for
+;;   this); delete them to restore stock babel.  Sending while the
+;;   terminal runs a command feeds that command's stdin -- genuine
+;;   terminal semantics.  No #+RESULTS: is inserted for these blocks
+;;   -- the live terminal is the output.
 
 ;;; Code:
 
@@ -80,75 +90,69 @@
 (setq org-hide-emphasis-markers t)
 (setq org-startup-folded 'overview)
 
-;; Babel: languages C-c C-c may execute.  Language files load via the
-;; defcustom's :set handler (org-babel-do-load-languages); on this
-;; Org (9.7.11, measured) org.el applies the CURRENT alist at load
-;; time even when it was pre-set by plain setq -- the explicit
+;; Babel: the alist stays at the factory value -- command languages
+;; (zsh/bash/sh/eshell) are handled by this module's own eat
+;; executors below, no ob-<lang> files involved.  Loading still runs
+;; through the defcustom's :set handler (org-babel-do-load-languages):
+;; on this Org (9.7.11, measured) org.el applies the CURRENT alist at
+;; load time even when it was pre-set by plain setq; the explicit
 ;; deferred call below re-applies it as belt and braces (other Org
 ;; versions, module re-evaluated in a live session).  (emacs-lisp . t)
-;; is the factory entry: dropping it kills elisp blocks (measured);
-;; the only addition is eshell.  Shell languages are deliberately
-;; NOT enabled: command blocks go through the eshell integration
-;; below.
+;; is the factory entry: dropping it kills elisp blocks (measured).
+;; Adding e.g. (shell . t) would load ob-shell, whose initialize
+;; would take the bash/sh/zsh names back from the eat executors.
 (setq org-babel-load-languages
-      '((emacs-lisp . t)             ; factory entry; dropping it kills elisp blocks
-        (eshell . t)))               ; the one addition: blocks run in the project eshell
+      '((emacs-lisp . t)))           ; factory value; command blocks go to eat (below)
 (with-eval-after-load 'org
   (org-babel-do-load-languages
    'org-babel-load-languages org-babel-load-languages))
 
-;; `#+begin_src eshell' blocks: there is no native hook for "run this
-;; in a visible eshell" -- stock ob-eshell executes silently and only
-;; captures the last command's output.  This :override advice instead
-;; sends the body to the project's eshell buffer (the very one C-x p
-;; e / project-eshell opens and reuses; plain *eshell* when the org
-;; file is not in a project) and displays it in a window to the
-;; right of the org window: an existing right-side window is used,
-;; otherwise the split is made -- always side-by-side.  Live output,
-;; password prompts answerable in place, no Emacs blocking, and no
-;; #+RESULTS: inserted -- the eshell buffer is the output.  The
-;; session buffer is created directly (get-buffer-create +
-;; eshell-mode) because stock `eshell' would pop-to-buffer, taking
-;; over the current window.  Delete this advice to get stock
-;; ob-eshell back.
-(declare-function project-current "project")
-(declare-function project-prefixed-buffer-name "project")
-(declare-function eshell-mode "eshell")
-(defvar eshell-buffer-name)             ; eshell.el
-(defvar eshell-last-output-end)         ; esh-mode.el
-(defvar eshell-process-list)            ; esh-pro.el, buffer-local
+;; `#+begin_src zsh' blocks (bash/sh/eshell alias to it): C-c C-c
+;; runs the body in the project's eat terminal -- the very terminal
+;; C-x p t opens, same *<project>-eat* naming (plain *eat* outside
+;; projects): a real terminal emulator (pure Elisp, no native module
+;; anywhere) running the user's real shell, so sudo prompts right in
+;; the terminal, output is exactly what a terminal shows, nothing is
+;; intercepted (no eshell builtins, no compile buffers), and Emacs
+;; never blocks.  The body is yanked (bracketed-yank, multiline-safe)
+;; and executed with one carriage return.  The buffer shows in a
+;; window to the right of the org window (an existing right-side
+;; window is used, otherwise the split is made); no #+RESULTS: is
+;; inserted -- the eat buffer is the output.  eat-make restarts a
+;; dead shell on its own.  These are direct defuns, not ob-<lang>
+;; machinery; delete them to get stock babel back.
+(declare-function project-name "project")
+(declare-function eat-make "eat")
+(declare-function eat-term-send-string "eat")
+(declare-function eat-term-send-string-as-yank "eat")
+(defvar eat-terminal)                      ; eat.el, buffer-local
 
-(defun eeq/org-babel-eshell-to-project (body params)
-  "Execute eshell src-block BODY in the project's eshell buffer.
-:override advice for `org-babel-execute:eshell'.  The body is sent
-line by line, like stock ob-eshell does; a busy eshell (running
-process) refuses with `user-error' so the block is not accidentally
-fed to that process's stdin.  The buffer shows in a window to the
-right of the org window (reusing an existing right-side window).
-No #+RESULTS: is inserted -- the live eshell buffer is the output."
+(defun eeq/org-babel-src-to-eat (body params)
+  "Run src-block BODY in the project's eat terminal.
+Executor for zsh/bash/sh/eshell src blocks: BODY is yanked into the
+terminal (bracketed-yank, multiline-safe) and executed with a
+carriage return; the eat buffer shows in a window right of the org
+window.  No #+RESULTS: is inserted -- the terminal is the output."
+  ;; eat-make & the send functions are not autoloaded; loading eat
+  ;; here is idempotent and happens once, on the first block run.
+  (require 'eat)
   ;; Suppress #+RESULTS: ob-core skips insertion when result-params
   ;; contain "none" (verified on 9.7.11); nconc appends in place and
   ;; the caller's local binding shares this very list.
   (nconc (cdr (assq :result-params params)) '("none"))
   (let* ((proj (project-current nil))
          (name (if proj
-                   (project-prefixed-buffer-name "eshell")
-                 eshell-buffer-name))
-         (buf (or (get-buffer name)
-                  (with-current-buffer (get-buffer-create name)
-                    (setq-local default-directory
-                                (if proj
-                                    (project-root proj)
-                                  default-directory))
-                    (eshell-mode)
-                    (current-buffer)))))
+                   (concat (project-name proj) "-eat")
+                 "eat"))
+         (buf (let ((default-directory
+                     (if proj (project-root proj) default-directory)))
+                (eat-make name
+                          (or explicit-shell-file-name
+                              (getenv "ESHELL")
+                              shell-file-name)))))
     (with-current-buffer buf
-      (when eshell-process-list
-        (user-error "Eshell is busy; wait for the running command"))
-      (dolist (line (split-string body "\n"))
-        (goto-char eshell-last-output-end)
-        (insert line)
-        (eshell-send-input)))
+      (eat-term-send-string-as-yank eat-terminal (list body))
+      (eat-term-send-string eat-terminal "\r"))
     (display-buffer
      buf
      '((display-buffer-in-direction)
@@ -156,8 +160,31 @@ No #+RESULTS: is inserted -- the live eshell buffer is the output."
        (window-width . 0.45)))
     nil))
 
-(advice-add 'org-babel-execute:eshell :override
-            #'eeq/org-babel-eshell-to-project)
+(defun org-babel-execute:zsh (body params)
+  "Run the src block's BODY in the project's eat terminal (real shell)."
+  (eeq/org-babel-src-to-eat body params))
+
+(defalias 'org-babel-execute:bash 'org-babel-execute:zsh)
+(defalias 'org-babel-execute:sh 'org-babel-execute:zsh)
+(defalias 'org-babel-execute:eshell 'org-babel-execute:zsh)
+
+;; em-unix hijacks the grep family (eshell/grep, egrep, fgrep,
+;; agrep, rgrep, glimpse) into Emacs's grep facility: a *grep*
+;; compilation buffer with its own window display (taking over the
+;; layout), plus silent arg rewriting (-n -H prepended; even the
+;; official eshell-plain-grep-behavior switch keeps the rewrite --
+;; measured: `egrep -c ... /proc/cpuinfo' prints `/proc/cpuinfo:12'
+;; instead of `12').  Unbinding the family makes grep/egrep/... run
+;; the external binaries verbatim, output streaming into the eshell
+;; buffer exactly like a terminal.  Babel blocks no longer use
+;; eshell (they go to eat) -- this guards manual C-x p e sessions.
+;; Same-class compile-buffer hijackers left as they are:
+;; eshell/make, eshell/compile (apply the same recipe if they ever
+;; bite).
+(with-eval-after-load 'em-unix
+  (dolist (sym '(eshell/grep eshell/egrep eshell/fgrep
+                eshell/agrep eshell/rgrep eshell/glimpse))
+    (fmakunbound sym)))
 
 (provide 'config-org)
 ;;; config.el ends here

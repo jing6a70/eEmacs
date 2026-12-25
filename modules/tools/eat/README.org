@@ -1,0 +1,43 @@
+#+TITLE: eat
+
+English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
+
+Assembly module: ~modules/tools/eat/config.el~ -- eat (NonGNU ELPA 0.9.4), a terminal emulator written entirely in Emacs Lisp.  No native code anywhere: no C module, no libvterm, no per-machine .so hunting -- this config clones and runs on any machine.  This is the config's only terminal; terminal history: eat first -> switched to vterm over full-screen TUI flicker -> vterm flickered the same way (measured), so the native-module burden bought nothing and eat is back.
+
+* 0.0.0 Documentation access
+
+| Source | How to open |
+|---+---|
+| Repository (project) | https://codeberg.org/akib/emacs-eat |
+| Official manual | ~M-x info RET eat~ |
+| Any function | ~C-h f eat~ |
+| Any variable | ~C-h v eat-buffer-name~ |
+
+* 1.0.0 Why eat (and why back)
+
+- Each process-output callback reads the whole pty burst in Elisp and renders complete frames; about 3x faster than term.
+- Full-screen TUIs, Sixel and full mouse support; terminfo was compiled into the package directory at install time.
+- The direct reason for coming back: vterm was adopted to fix opencode full-screen TUI flicker, but vterm flickered identically -- the root cause is not at the terminal-emulator layer, and vterm's native module added a per-machine deployment burden for nothing.
+
+* 2.0.0 Keys and usage
+
+| Key / command | Meaning |
+|---+---|
+| ~C-x p t~ | eat in the project root (named ~*<project>-eat*~, reused while alive) |
+| ~M-x eat~ | new eat in the current directory |
+| ~M-x eat-project~ | same as ~C-x p t~ |
+
+Habits worth knowing first:
+
+- Default is semi-char mode: most keys go straight to the terminal; ~C-c~, ~C-x~, ~C-g~ and a few others stay with Emacs.
+- Sending a literal ~C-c~ to the program is ~C-c C-c~ (same as vterm).
+- ~C-c C-e~ switches to emacs mode (all keys to Emacs); ~C-q~ quotes the next key.
+- Copying: switch to emacs mode (~C-c C-e~), select and copy, switch back; or ~M-x eat-copy-mode~.
+- ~C-y~ / ~M-y~ yank / pick from the kill ring inside the terminal.
+- If a TUI complains ~Error opening terminal: eat-true-color~ after a reinstall/upgrade, run ~M-x eat-compile-terminfo~ once.
+- Optional: zsh users can load eat's shell integration (integration/ in the package) for cd tracking and friends.
+
+* 3.0.0 Removal
+
+Delete ~modules/tools/eat/~ and drop ~eat~ from the manifest's tools line;
+~C-x p t~ then has no terminal binding left.

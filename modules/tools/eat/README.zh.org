@@ -1,0 +1,43 @@
+#+TITLE: eat 使用笔记
+
+English version: [[file:README.org][README.org]].
+
+装配模块: ~modules/tools/eat/config.el~ —— eat(NonGNU ELPA, 0.9.4), 纯 Emacs Lisp 实现的终端模拟器.  无任何原生代码: 不用 C 模块、不用 libvterm、不用逐机器找 .so, 这份配置 clone 到任何机器直接跑.  这是本配置唯一的终端; 终端历史: 先用 eat → 因全屏 TUI 闪屏换 vterm → 实测 vterm 同样闪屏, 原生模块的负担没换来任何好处, 又换回 eat.
+
+* 0.0.0 文档查阅
+
+| 来源 | 怎么打开 |
+|---+---|
+| 项目仓库 | https://codeberg.org/akib/emacs-eat |
+| 官方手册 | ~M-x info RET eat~ |
+| 函数文档 | ~C-h f eat~ |
+| 变量文档 | ~C-h v eat-buffer-name~ |
+
+* 1.0.0 为什么是 eat(这次为什么换回来)
+
+- 每个输出回调在 Elisp 层一次读完整个 pty 突发数据, 按完整帧渲染, 比 term 快约 3 倍.
+- 全屏 TUI、Sixel 图像、完整鼠标支持都齐; terminfo 在安装时已编译进包目录.
+- 换回的直接原因: 当年为治 opencode 全屏 TUI 的闪屏换去 vterm, 结果 vterm 里同样闪屏 —— 闪屏根因不在终端模拟器层, 而 vterm 的原生模块(每台机器 .so 位置/来源都要折腾)白白多背了一个部署负担.
+
+* 2.0.0 按键与使用
+
+| 键 / 命令 | 含义 |
+|---+---|
+| ~C-x p t~ | 在项目根开 eat(名为 ~*<工程名>-eat*~, 活着就复用) |
+| ~M-x eat~ | 在当前目录开一个新的 eat |
+| ~M-x eat-project~ | 同 ~C-x p t~ |
+
+先知道不吃亏的习惯差异:
+
+- 默认 semi-char 模式: 大多数键直发终端, ~C-c~ / ~C-x~ / ~C-g~ 等少数键仍归 Emacs.
+- 给程序发字面 ~C-c~ 用 ~C-c C-c~(和 vterm 一致).
+- ~C-c C-e~ 切到 emacs 模式(全部按键归 Emacs); ~C-q~ 后跟任意键发字面键.
+- 复制: 终端里的文本可先用 emacs 模式(~C-c C-e~)选中复制, 再切回; 或 ~M-x eat-copy-mode~.
+- ~C-y~ / ~M-y~ 在终端里做粘贴 / 从 kill-ring 选粘贴.
+- 重装/升级 eat 后如果 TUI 报 ~Error opening terminal: eat-true-color~, 跑一次 ~M-x eat-compile-terminfo~.
+- 可选: zsh 用户在 ~.zshrc~ 里加载 eat 的 shell 集成(包内 integration/ 目录), 可获得 cd 跟随等增强.
+
+* 3.0.0 移除
+
+删掉 ~modules/tools/eat/~, 再把 manifest 里 tools 行的 ~eat~ 去掉;
+~C-x p t~ 便不再绑定任何终端.
