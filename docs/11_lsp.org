@@ -37,27 +37,27 @@
 
 | 简介     | elsip                 | 快捷键         |
 |----------+-----------------------+----------------|
-| 跳转定义 | xref-find-definitions | M-. or C-c l g g |
-| 另窗跳定义 | xref-find-definitions-other-window | ~C-c l g G~ |
-| 跳回     | xref-go-back          | M-, or C-c l g b |
-| 跳进     | xref-go-forward       | ~C-M-,~ or ~C-c l g f~ |
-| 查找引用 | xref-find-references  | M-? or C-c l g r |
-| 模糊找符号 | xref-find-apropos  | ~C-c l g a~     |
-| 调用链层级 | eglot-show-call-hierarchy | ~C-c l H c~ |
-| 类型层级 | eglot-show-type-hierarchy | ~C-c l H t~ |
+| 跳转定义 | xref-find-definitions | M-. or C-c x d |
+| 另窗跳定义 | xref-find-definitions-other-window | ~C-c x D~ |
+| 跳回     | xref-go-back          | M-, or C-c x n |
+| 跳进     | xref-go-forward       | ~C-M-,~ or ~C-c x p~ |
+| 查找引用 | xref-find-references  | M-? or C-c x f |
+| 模糊找符号 | xref-find-apropos  | ~C-c x F~     |
+| 调用链层级 | eglot-show-call-hierarchy | ~C-c l c~ |
+| 类型层级 | eglot-show-type-hierarchy | ~C-c l t~ |
 | 头源切换 | jingdef               | ~F4~             |
 
 ** 2.4.0 代码重构
 
 | 简介   | elsip        | 快捷键  |
 |--------+--------------+---------|
-| 重命名 | refactor-rename | ~C-c l n~ |
-| 修复/重构建议 | refactor | ~C-c l a~ |
-| 整理 import | refactor-organize-imports | ~C-c l o~ |
+| 重命名 | refactor-rename | ~C-c l R r~ |
+| 修复/重构建议 | refactor | ~C-c l R f~ |
+| 整理 import | refactor-organize-imports | ~C-c l R o~ |
 
 ** 2.5.0 工程级文本搜索/替换(非语义)
 
-xref 系(`~C-c l g r~`)是**语义级**引用查找, 注释/字符串里的同名文本不算;
+xref 系(`~C-c x f~`)是**语义级**引用查找, 注释/字符串里的同名文本不算;
 要"全都抓"的文本层操作用下面两个(详见 [[file:04_search.org][04_search]]):
 
 | 简介         | 命令                         | 快捷键  |
@@ -95,11 +95,12 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 
 =M-x compile= / ~C-x p c~ 在 CMake 工程里**默认就是** =cmake --build build=(buffer 级 ~compile-command~), 不用改任何东西.
 
-* 4.0.0 两套前缀键
+* 4.0.0 三套前缀键
 
 | 前缀  | 含义                                      | 常用键                                                                                                                  |
 |-------+-------------------------------------------+-------------------------------------------------------------------------------------------------------------------------|
-| ~C-c l~ | **LSP 总入口**(原 C-c L 按原结构并入)       | ~s~ 文件内符号、~c~ 诊断列表、~n~ 重命名、~a~ code action、~o~ 整理 import、~F~ 格式化整 buffer、~w~ 格式化区域、~i~ inlay、~h~ eldoc、~e~ 事件、~E~ server stderr、~L~ 连接列表、~k~ 关 server、~R~ 重连、~H~ 层级分析(Hc 调用链/Ht 类型)、~g~ 跳转家族(gg 定义/gG 另窗定义/gb 跳回/gf 跳进/gd 声明/gi 实现/gt 类型/gr 引用/ga 模糊找/gn 下个错误/gp 上个错误)、~.~ 头源切换、~l~ 整行补全 |
+| ~C-c l~ | **LSP 总入口**(原 g/H 子表拍平并入)         | ~s~ 文件内符号、~f~ 诊断列表、~I~ inlay、~d~ 声明、~D~ 类型定义、~i~ 实现、~n~/~p~ 错误循环、~c~ 调用链、~t~ 类型层级、~R~ 重构家族(Rf 建议/Rr 重命名/Ro 整理 import/RF 整刷/Rw 区域刷)、~S~ 会话(Sh eldoc/Se 事件/Ss stderr/Sl 连接/Sd 关 server/Sr 重连)、~.~ 头源切换、~l~ 整行补全 |
+| ~C-c x~ | **xref 跳转家族**(从原 C-c l g 拆出)          | ~d~ 跳定义、~D~ 另窗跳定义、~f~ 引用、~F~ 模糊找、~n~ 跳回、~p~ 跳进                                                    |
 | ~C-c m~ | **cmake 构建**(住在 lang/cmake, 不是 LSP) | ~c~ configure、~b~ build、~t~ ctest                                                                                       |
 
 按下去之后 which-key 会列出全部后续键, 不用背.
@@ -109,8 +110,8 @@ clangd 找数据库有三条路(按优先级): 根部 =compile_commands.json=、
 | 键          | 作用                          |
 |-------------+-------------------------------|
 | ~M-9~         | 工程级错误列表(按文件分组)    |
-| ~C-c l c~     | 当前文件诊断(带预览, consult) |
-| ~C-c l g n~ / ~C-c l g p~ | 跳到下一个/上一个错误(行间循环) |
+| ~C-c l f~     | 当前文件诊断(带预览, consult) |
+| ~C-c l n~ / ~C-c l p~ | 跳到下一个/上一个错误(行间循环) |
 | fringe 红标 | 光标行有错(写代码时自动出现)  |
 
 * 6.0.0 接入新语言

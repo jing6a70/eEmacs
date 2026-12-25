@@ -5,7 +5,7 @@ English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 Assembly module: ~modules/lang/xref/config.el~.  The jump families
 as TOP-LEVEL submenus of the plain right-click context menu: "xref"
 (built-in commands) and "eglot" (eglot-specific finds + hierarchies);
-the C-c l keymap is untouched.
+the C-c l / C-c x keymaps are untouched.
 
 * 0.0.0 How to reach it
 
@@ -24,10 +24,10 @@ Two top-level family submenus, each extensible by one more cons in
 ~eeq/xref-menu-groups~:
 | Group | Items |
 |---+---|
-| xref | definitions (gg/gG), stack (gb/gf), queries (gr/ga) |
-| eglot | finds (gd/gi/gt, eglot-guarded), hierarchies (H c / H t, eglot-guarded) |
+| xref | definitions (C-c x d/D), stack (C-c x n/p), queries (C-c x f/F) |
+| eglot | finds (C-c l d/D/i, eglot-guarded), hierarchies (C-c l c/t, eglot-guarded) |
 
-Error cycling (gn/gp) intentionally stays out: diagnostics, not
+Error cycling (C-c l n/p) intentionally stays out: diagnostics, not
 symbol navigation.
 
 * 2.0.0 Removal

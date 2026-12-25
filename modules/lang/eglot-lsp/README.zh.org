@@ -24,7 +24,8 @@ English version: [[file:README.org][README.org]].
 |----------------------------------+---------------------------------------------------------------|
 | ~eeq/eglot-lsp-ensure-with-server~   | 语言模块启动 server 的唯一入口(server 缺失时每会话只警告一次) |
 | ~eglot-lsp-view-keymap~(~C-c l~) | 唯一的 LSP 前缀(原 C-c L "act" map 已并入), 语言模块可往里挂键; cc 挂 ~.~(头/源切换), corfu 挂 ~l~(整行插入) |
-| ~C-c l~ / ~M-9~                  | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
+| ~xref-view-keymap~(~C-c x~) | xref 跳转家族(原 ~C-c l g~ 拆出), 不供语言模块挂键 |
+| ~C-c l~ / ~C-c x~ / ~M-9~                  | 全部住在 config.el, 语言模块不重绑, 只往里加                  |
 
 ** 1.1.0 文件布局
 

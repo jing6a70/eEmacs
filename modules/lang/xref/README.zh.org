@@ -4,7 +4,7 @@
 
 装配模块: ~modules/lang/xref/config.el~.  跳转家族作为纯右键上下文
 菜单的**顶层子菜单**: "xref"(内置命令)与 "eglot"(eglot 特有跳转+层级);
-~C-c l~ 键位原样保留.
+~C-c l~ / ~C-c x~ 键位原样保留.
 
 * 0.0.0 怎么到达
 
@@ -22,10 +22,10 @@
 cons, 加新家族(如 flymake 错误跳转)就是再加一条:
 | 家族 | 内容 |
 |---+---|
-| xref | 定义(gg/gG)、跳转栈(gb/gf)、查询(gr/ga) |
-| eglot | 跳转(gd/gi/gt, 仅 eglot buffer)、层级(H c / H t, 仅 eglot buffer) |
+| xref | 定义(~C-c x d/D~)、跳转栈(~C-c x n/p~)、查询(~C-c x f/F~) |
+| eglot | 跳转(~C-c l d/D/i~, 仅 eglot buffer)、层级(~C-c l c/t~, 仅 eglot buffer) |
 
-错误跳转(gn/gp)刻意不进: 那是诊断, 不是符号导航.
+错误跳转(~C-c l n/p~)刻意不进: 那是诊断, 不是符号导航.
 
 * 2.0.0 移除
 

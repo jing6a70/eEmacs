@@ -401,10 +401,11 @@ cpp = C++ 子类覆写骨架钩子)、~cc-treemacs.el~(CProject 装配: 单例�
 
 | 键 | 命令 | 归属 |
 |---+---+---|
-| ~C-c l~ | LSP 总入口(原 C-c L act map 按原结构并入): ~s~ consult-imenu ~c~ consult-flymake ~i~ inlay-hints ~n~ 重命名 ~a~ code-action ~o~ 整理 import ~F~ 格式化整 buffer ~w~ 格式化区域 ~h~ eldoc ~e~ 事件缓冲 ~E~ server stderr ~L~ 连接列表 ~k~ 关闭 server ~R~ 重连 ~H~ 层级分析(Hc 调用链/Ht 类型) ~g~ 跳转家族(gg 跳定义/gG 另窗跳定义/gb 跳回/gf 跳进/gd 声明/gi 实现/gt 类型/gr 引用/ga 模糊找/gn 下个错误/gp 上个错误)(~"."~ 头源切换由 cc 挂入, ~l~ 整行补全由 corfu 挂入) | eglot-lsp/config.el |
+| ~C-c l~ | LSP 总入口(原 g/H 子表拍平并入单键): ~s~ consult-imenu ~f~ consult-flymake ~I~ inlay-hints ~d~ 声明 ~D~ 类型定义 ~i~ 实现 ~n~/~p~ 错误循环 ~c~ 调用链 ~t~ 类型层级 ~R~ 重构家族(Rf code-action/Rr 重命名/Ro 整理 import/RF 整刷/Rw 区域刷) ~S~ 会话(Sh eldoc/Se 事件/Ss stderr/Sl 连接/Sd 关 server/Sr 重连)(~"."~ 头源切换由 cc 挂入, ~l~ 整行补全由 corfu 挂入) | eglot-lsp/config.el |
+| ~C-c x~ | xref 跳转家族(从原 C-c l g 拆出): ~d~ 跳定义 ~D~ 另窗跳定义 ~f~ 引用 ~F~ 模糊找 ~n~ 跳回 ~p~ 跳进 | eglot-lsp/config.el |
 | ~M-9~ | flymake-show-project-diagnostics | eglot-lsp/config.el |
 
-which-key 已全局开启, 按下 ~C-c l~ / ~C-c m~ 后半屏自动列出全部后续键, 不用背.
+which-key 已全局开启, 按下 ~C-c l~ / ~C-c x~ / ~C-c m~ 后半屏自动列出全部后续键, 不用背.
 
 * 6.0.0 维护守则
 

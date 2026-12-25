@@ -55,56 +55,63 @@
         eglot-send-changes-idle-time 0.3
         eglot-extend-to-xref t))
 
-;; Prefix swap, not flatten: the old C-c L (act) map moved under C-c l
-;; with its internal structure intact.  Audit notes: "f" hosts
-;; xref-go-forward (the b/f back/forward pair), format-buffer moved
-;; up to "F", region format lives at "w" -- a duplicated "r" would
-;; silently win over xref-find-references in define-keymap.  "l" hosts
-;; the corfu-mounted whole-line insert, so list-connections went to
-;; "L".  "S" was dropped: consult-eglot-symbols is not installed; the
-;; equivalent LSP workspace-symbol search is xref-find-apropos at
-;; g a.
+;; Flattened C-c l: the old "g" and "H" sub-maps dissolved into single
+;; letters -- d declaration / D type definition / i implementation,
+;; n/p flymake error cycling, c/t hierarchies.  consult-flymake moved
+;; c -> f to free "c" for call hierarchy; inlay hints moved i -> I to
+;; free "i" for find-implementation.  Two sub-maps regroup the rest:
+;; R = act on code (refactor family + format), S = session/server
+;; state (shutdown/reconnect are system-level pairs, hence S d / S r,
+;; not top-level single keys).  Audit notes carried over: "l" still
+;; hosts the corfu-mounted whole-line insert, "." the cc-mounted
+;; header/source switch.  The xref half of the old g map lives in
+;; xref-view-keymap (C-c x); its n/p = go-back/go-forward, so the
+;; n/p meaning differs between the two prefixes on purpose.
 (defvar eglot-lsp-view-keymap
   (define-keymap
     ;; view
     "s" 'consult-imenu
-    "c" 'consult-flymake
-    "i" 'eglot-inlay-hints-mode
+    "f" 'consult-flymake
+    "I" 'eglot-inlay-hints-mode
+    ;; the LSP go-to family: server-side finds + flymake error
+    ;; cycling; the xref half lives in xref-view-keymap (C-c x)
+    "d" 'eglot-find-declaration
+    "D" 'eglot-find-typeDefinition
+    "i" 'eglot-find-implementation
+    "n" 'flymake-goto-next-error
+    "p" 'flymake-goto-prev-error
+    ;; hierarchy analysis (clangd: typeHierarchy + callHierarchy)
+    "c" 'eglot-show-call-hierarchy
+    "t" 'eglot-show-type-hierarchy
     ;; act on code (the refactor-* family: eglot 1.26 obsoleted its
     ;; eglot-code-action-* aliases in favor of Emacs 31's refactor
     ;; framework, which eglot plugs into via refactor-backend-functions)
-    "n" 'refactor-rename
-    "a" 'refactor
-    "o" 'refactor-organize-imports
-    "F" 'eglot-format-buffer
-    "w" 'eglot-format
+    "R" (define-keymap
+          "f" 'refactor
+          "r" 'refactor-rename
+          "o" 'refactor-organize-imports
+          "F" 'eglot-format-buffer
+          "w" 'eglot-format)
     ;; server / session state
-    "h" 'eldoc-doc-buffer
-    "e" 'eglot-events-buffer
-    "E" 'eglot-stderr-buffer
-    "L" 'eglot-list-connections
-    "k" 'eglot-shutdown
-    "R" 'eglot-reconnect
-    ;; hierarchy analysis (clangd: typeHierarchy + callHierarchy)
-    "H" (define-keymap
-          "c" 'eglot-show-call-hierarchy
-          "t" 'eglot-show-type-hierarchy)
-    ;; the go-to family: everything that moves point lives here --
-    ;; jump targets, the back/forward stack, other-window peek
-    "g" (define-keymap
-          "g" 'xref-find-definitions
-          "G" 'xref-find-definitions-other-window
-          "d" 'eglot-find-declaration
-          "i" 'eglot-find-implementation
-          "t" 'eglot-find-typeDefinition
-          "r" 'xref-find-references
-          "a" 'xref-find-apropos
-          "b" 'xref-go-back
-          "f" 'xref-go-forward
-          "n" 'flymake-goto-next-error
-          "p" 'flymake-goto-prev-error)))
+    "S" (define-keymap
+          "h" 'eldoc-doc-buffer
+          "e" 'eglot-events-buffer
+          "s" 'eglot-stderr-buffer
+          "l" 'eglot-list-connections
+          "d" 'eglot-shutdown
+          "r" 'eglot-reconnect)))
+
+(defvar xref-view-keymap
+  (define-keymap
+    "d" 'xref-find-definitions
+    "D" 'xref-find-definitions-other-window
+    "f" 'xref-find-references
+    "F" 'xref-find-apropos
+    "n" 'xref-go-back
+    "p" 'xref-go-forward))
 
 (keymap-set global-map "C-c l" eglot-lsp-view-keymap)
+(keymap-set global-map "C-c x" xref-view-keymap)
 (keymap-set global-map "M-9" 'flymake-show-project-diagnostics)
 
 (load (expand-file-name "estart.el"
