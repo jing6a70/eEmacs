@@ -2,9 +2,10 @@
 
 中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/config/org/config.el~ -- two factory-default
-fixes for the built-in Org (plain setq, no packages).  Section 1.0.0
-lists every option: current value / factory default / brief note.
+Assembly module: ~modules/config/org/config.el~ -- factory-default
+fixes for the built-in Org (plain setq, no packages) plus one deferred
+call that loads the babel languages.  Section 1.0.0 lists every
+option: current value / factory default / brief note.
 
 * 0.0.0 Documentation access
 
@@ -20,7 +21,35 @@ lists every option: current value / factory default / brief note.
 |---+---+---+---|
 | ~org-hide-emphasis-markers~ | ~t~ | ~nil~ | ~**bold**~/~=verbatim=~ render without the markers; they reappear at point while editing |
 | ~org-startup-folded~ | ~'overview~ | ~showeverything~ (since Org 9.8) | org files open folded to the outline; TAB enters a section, M-g i (consult-imenu) jumps headings |
+| ~org-babel-load-languages~ | ~'((emacs-lisp . t) (eshell . t))~ | ~'((emacs-lisp . t))~ | languages C-c C-c can execute in src blocks; the factory ~(emacs-lisp . t)~ entry stays (dropping it kills elisp blocks -- measured) and eshell is the one addition -- the shell family is deliberately off, command blocks go through the eshell integration.  Language files load via the defcustom's ~:set~ handler (~org-babel-do-load-languages~); org.el applies the current alist at load time (measured here), config.el repeats the call as belt and braces |
 
-Org version: built-in 9.8.7 (bundled with Emacs 31, no ELPA override).
+Org version: built-in 9.7.11 (bundled with Emacs 30.2, no ELPA override).
+Babel: factory elisp + eshell; to get shell blocks (bash/zsh/sh)
+back, add e.g. ~(shell . t)~ to the alist -- every language is a
+per-language direction decision.
+C-c C-c on a src block still asks for confirmation first
+(~org-confirm-babel-evaluate~, factory ~t~).
+Removing results: ~C-c C-v k~ kills the current block's result, ~C-u
+C-c C-v k~ all results in the buffer; to keep the buffer result-free
+use the header args ~:results silent~ (echo to minibuffer only) or
+~:results discard~ (drop entirely).
+Full babel keymap: ~C-c C-v h~.
+Eshell blocks (~#+begin_src eshell~): no native hook exists for
+running a block in a visible eshell -- stock ob-eshell executes
+silently and captures only the last command's output.  A ~:override~
+advice in config.el takes over the executor: ~C-c C-c~ sends the
+body line by line into the project's eshell buffer (the one
+~C-x p e~ reuses; plain ~*eshell*~ outside projects) and displays it
+in a window to the right of the org window -- an existing
+right-side window is used, otherwise the split is made, always
+side-by-side (the session is created directly in config.el,
+bypassing the ~eshell~ command's ~pop-to-buffer~, which would take
+over the current window) -- live output, in-place password
+prompts, no Emacs blocking; **no ~#+RESULTS:~ is inserted**, the
+eshell buffer itself is where the output lives.  A busy eshell refuses
+with ~user-error~ so blocks are not fed to a running process's
+stdin.  sudo in eshell: the builtin ~sudo~ goes through TRAMP and
+asks in the minibuffer; the block itself has no tty, so running the
+external sudo directly is refused by sudo-rs.
 Agenda / capture / GTD / export: deliberately NOT configured here --
 a direction decision, not a default fix.

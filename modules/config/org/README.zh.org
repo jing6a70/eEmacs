@@ -2,8 +2,8 @@
 
 English version: [[file:README.org][README.org]].
 
-装配模块: ~modules/config/org/config.el~ —— 内置 Org 的两个出厂默认修正(纯 setq, 无三方包).
-第 1.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
+装配模块: ~modules/config/org/config.el~ —— 内置 Org 的出厂默认修正(纯 setq, 无三方包)
+加一个延迟调用(加载 babel 语言).  第 1.0.0 节列出本模块的每个配置项: 现值 / 出厂默认 / 简述.
 
 * 0.0.0 文档查阅
 
@@ -19,6 +19,18 @@ English version: [[file:README.org][README.org]].
 |---+---+---+---|
 | ~org-hide-emphasis-markers~ | ~t~ | ~nil~ | 阅读时 ~**粗体**~/~=verbatim=~ 不显示标记符; 光标进入该处标记重现, 编辑不受影响 |
 | ~org-startup-folded~ | ~'overview~ | ~showeverything~(Org 9.8 起) | org 文件打开只展开到**大纲**; ~TAB~ 进出小节, ~M-g i~(consult-imenu)跳标题 |
+| ~org-babel-load-languages~ | ~'((emacs-lisp . t) (eshell . t))~ | ~'((emacs-lisp . t))~ | C-c C-c 能执行哪些语言的代码块; 出厂 ~(emacs-lisp . t)~ 条目保留(实测缺了它 elisp 块失效), 本配置唯一新增 eshell —— shell 家族刻意不启用, 命令块统一走 eshell 联动. 语言文件由该 defcustom 的 ~:set~ 处理器(~org-babel-do-load-languages~)加载, 本机实测 org 加载时就会应用当前表值, config.el 再显式调用一遍兜底 |
 
-org 版本: 内置 9.8.7(Emacs 31 自带, 未用 ELPA 覆盖).
+org 版本: 内置 9.7.11(Emacs 30.2 自带, 未用 ELPA 覆盖).
+babel: 出厂 elisp + eshell; 想恢复 shell 块(bash/zsh/sh)就往表里加 ~(shell . t)~, 每种语言都是逐个的方向决策.
+C-c C-c 执行代码块前仍会先询问确认(~org-confirm-babel-evaluate~, 出厂 ~t~).
+结果清除: ~C-c C-v k~ 删当前块结果, ~C-u C-c C-v k~ 删全 buffer; 不想落盘用头参数 ~:results silent~(执行, 只打到 minibuffer)或 ~:results discard~(执行, 直接丢弃).
+全部 babel 键位: ~C-c C-v h~.
+eshell 联动(~#+begin_src eshell~): 原生没有"把块送进可见 eshell"的 hook —— ob-eshell 是静默执行,
+只收末条输出. config.el 用 ~:override~ advice 接管执行器: ~C-c C-c~ 把块内容逐行送进工程 eshell
+buffer(即 ~C-x p e~ 复用的那个; 非工程文件回退 ~*eshell*~)并显示在 org 窗口**右侧** —— 右侧已有窗口就用它,
+没有才分屏, 始终左右布局(会话由 config.el 直接创建, 不经 ~eshell~ 命令的 ~pop-to-buffer~, 避免接管当前窗口)——
+输出实时滚、密码提示就地可答、不阻塞 Emacs; **不产生 ~#+RESULTS:~**, eshell buffer 就是输出去向. eshell 忙(有进程在跑)时
+~user-error~ 拒绝, 避免误喂运行中进程的 stdin. eshell 里的 sudo: 内置 ~sudo~ 走 TRAMP
+在 minibuffer 要密码; 块本身无 tty, 直接跑外部 sudo 会被 sudo-rs 拒绝认证.
 agenda / capture / GTD / 导出: 本模块**刻意不配** —— 那是方向决策, 不是默认修正.
