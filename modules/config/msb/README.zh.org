@@ -2,8 +2,9 @@
 
 中文使用笔记.  English reference: [[file:README.org][README.org]].
 
-装配模块: ~modules/config/msb/config.el~.  一级鼠标增强, 纯内置:
-~context-menu-mode~ + ~msb-mode~.
+装配模块: ~modules/config/msb/config.el~.  鼠标增强, 纯内置:
+~context-menu-mode~ (msb-mode 已试并回退——pgtk 弹空菜单,
+见 config.el 注释).
 
 * 0.0.0 你得到了什么
 
@@ -11,17 +12,22 @@
 |---+---+---|
 | 右键 (mouse-3) | 选区/扩选/删除 | 上下文菜单(随模式和点击处内容变) |
 | ~S-F10~ | (无) | 同一个菜单, 键盘版 |
-| ~C-mouse-1~ | 平铺的 buffer 名列表 | 分组、可定制的 buffer 菜单 |
+| ~C-mouse-1~ | 原生 buffer 菜单 | 不变 (msb-mode 已回退) |
 
 * 1.0.0 菜单定制
 
 | 目标 | 入口 |
 |---+---|
 | 上下文菜单条目 | ~(add-hook 'context-menu-functions #'my/fn)~; ~C-h v context-menu-functions~ |
-| buffer 菜单分组 | ~M-x customize-group RET msb~ |
-| 行为源码 | ~M-x find-library RET msb~ / ~context-menu~ |
+| 行为源码 | ~M-x find-library RET context-menu~ |
 
-* 2.0.0 移除
+* 2.0.0 msb-mode: 已试并回退
+
+本机 (pgtk) 实测 Ctrl+左键弹空菜单, 已回退; ~C-mouse-1~ 回到
+原生 ~mouse-buffer-menu~ (验证可用).  想再试: config.el 加一行
+~(msb-mode 1)~; 仍弹空就是嵌套子菜单渲染问题, 不是 buffer 列表的事.
+
+* 3.0.0 移除
 
 删掉 init.el ~eeq/module-manifest~ 里的 ~msb~ 一项和本目录即可,
 无其他引用.

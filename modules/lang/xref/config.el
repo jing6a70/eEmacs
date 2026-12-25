@@ -1,23 +1,24 @@
-;;; config.el --- xref: the jump menu -*- lexical-binding: t; -*-
+;;; config.el --- xref: jump families in the right-click context menu -*- lexical-binding: t; -*-
 ;; /modules/lang/xref/config.el
 ;;
 ;; SYNOPSIS
 ;;   Registered in eeq/module-manifest under (lang . (... xref)).
 ;;
 ;; DESCRIPTION
-;;   A menu-bar "跳转" menu mirroring the C-c l g sub-map (plus the
-;;   two hierarchy commands), so every jump is reachable three
-;;   ways, with the keymap untouched:
-;;   * the C-c l g / C-c l H keymap (unchanged -- the menu ADDS,
-;;     never replaces);
-;;   * the menu bar (mouse), reachable also via F10 / S-F10 from
-;;     the keyboard;
-;;   * the C-mouse-3 "global menu" popup and the plain-right-click
-;;     context menus (context-menu-mode, modules/config/msb).
-;;   :keys annotations show the binding beside every item; the
-;;   eglot-only finds and hierarchies are :enable-guarded on
-;;   `eglot--managed-mode'.  Error cycling (C-c l g n/p) stays out
-;;   on purpose: diagnostics, not symbol navigation.
+;;   Jump families as TOP-LEVEL submenus of the plain right-click
+;;   context menu (context-menu-mode, modules/config/msb) -- "xref"
+;;   (the built-in jump commands) and "eglot" (eglot-specific finds
+;;   and hierarchies), deliberately NOT in the menu bar / the
+;;   C-mouse-3 whole-bar popup.  Entries mirror the C-c l g sub-map
+;;   plus the two hierarchy commands; :keys annotations show the
+;;   binding beside every item; eglot-only items are :enable-guarded
+;;   on `eglot--managed-mode'.  Error cycling (C-c l g n/p) stays
+;;   out on purpose: diagnostics, not symbol navigation.  The C-c l
+;;   keymap is untouched.  Adding a family = one more cons in
+;;   `eeq/xref-menu-groups'.
+;;
+;; NOTES
+;;   Removal = drop the manifest entry + this directory.
 
 ;;; Code:
 
@@ -27,48 +28,66 @@
 (declare-function eglot-show-call-hierarchy "eglot")
 (declare-function eglot-show-type-hierarchy "eglot")
 (defvar eglot--managed-mode)
-(defvar menu-bar-separator)
 
-(let ((map (make-sparse-keymap "跳转")))
-  ;; definitions
-  (define-key map [jump-def]
-    '(menu-item "跳转定义" xref-find-definitions :keys "C-c l g g"))
-  (define-key map [jump-def-other]
-    '(menu-item "另窗跳定义" xref-find-definitions-other-window
-                :keys "C-c l g G"))
-  (define-key map [sep-nav] menu-bar-separator)
-  ;; the jump stack
-  (define-key map [jump-back]
-    '(menu-item "跳回" xref-go-back :keys "C-c l g b"))
-  (define-key map [jump-fwd]
-    '(menu-item "跳进" xref-go-forward :keys "C-c l g f"))
-  (define-key map [sep-eglot] menu-bar-separator)
-  ;; eglot-specific finds
-  (define-key map [jump-decl]
-    '(menu-item "声明" eglot-find-declaration :keys "C-c l g d"
-                :enable (bound-and-true-p eglot--managed-mode)))
-  (define-key map [jump-impl]
-    '(menu-item "实现" eglot-find-implementation :keys "C-c l g i"
-                :enable (bound-and-true-p eglot--managed-mode)))
-  (define-key map [jump-typedef]
-    '(menu-item "类型定义" eglot-find-typeDefinition :keys "C-c l g t"
-                :enable (bound-and-true-p eglot--managed-mode)))
-  (define-key map [sep-query] menu-bar-separator)
-  ;; queries
-  (define-key map [jump-refs]
-    '(menu-item "查找引用" xref-find-references :keys "C-c l g r"))
-  (define-key map [jump-apropos]
-    '(menu-item "模糊找符号" xref-find-apropos :keys "C-c l g a"))
-  (define-key map [sep-hier] menu-bar-separator)
-  ;; hierarchies
-  (define-key map [jump-call-hier]
-    '(menu-item "调用链层级" eglot-show-call-hierarchy :keys "C-c l H c"
-                :enable (bound-and-true-p eglot--managed-mode)))
-  (define-key map [jump-type-hier]
-    '(menu-item "类型层级" eglot-show-type-hierarchy :keys "C-c l H t"
-                :enable (bound-and-true-p eglot--managed-mode)))
-  ;; mount after the Tools menu
-  (define-key-after global-map [menu-bar jump] (cons "跳转" map) 'tools))
+(defvar eeq/xref-menu-groups
+  (list
+   ;; xref family: the built-in xref commands
+   (cons "xref"
+         (let ((xref (make-sparse-keymap)))
+           (define-key xref [jump-def]
+             '(menu-item "Find Definitions" xref-find-definitions :keys "C-c l g g"))
+           (define-key xref [jump-def-other]
+             '(menu-item "Find Definitions In Other Window" xref-find-definitions-other-window
+                         :keys "C-c l g G"))
+           (define-key xref [jump-back]
+             '(menu-item "Go Back" xref-go-back :keys "C-c l g b"))
+           (define-key xref [jump-fwd]
+             '(menu-item "Go Forward" xref-go-forward :keys "C-c l g f"))
+           (define-key xref [sep-queries] '(menu-item "--" nil))
+           (define-key xref [jump-refs]
+             '(menu-item "Find References" xref-find-references :keys "C-c l g r"))
+           (define-key xref [jump-apropos]
+             '(menu-item "Find All References" xref-find-apropos :keys "C-c l g a"))
+           ;; sparse keymaps PREPEND each define-key, and menus render
+           ;; in list order -- reverse the bindings so the menu shows
+           ;; items in the order written above
+           (setcdr xref (nreverse (cdr xref)))
+           xref))
+   ;; eglot family: eglot-specific finds + hierarchies
+   (cons "eglot"
+         (let ((eglot (make-sparse-keymap)))
+           (define-key eglot [jump-decl]
+             '(menu-item "Find Declaration" eglot-find-declaration :keys "C-c l g d"
+                         :enable (bound-and-true-p eglot--managed-mode)))
+           (define-key eglot [jump-impl]
+             '(menu-item "Find vtable Implementation" eglot-find-implementation :keys "C-c l g i"
+                         :enable (bound-and-true-p eglot--managed-mode)))
+           (define-key eglot [jump-typedef]
+             '(menu-item "Find Type Definition" eglot-find-typeDefinition :keys "C-c l g t"
+                         :enable (bound-and-true-p eglot--managed-mode)))
+           (define-key eglot [sep-hier] '(menu-item "--" nil))
+           (define-key eglot [jump-call-hier]
+             '(menu-item "Show Call Hierarchy" eglot-show-call-hierarchy :keys "C-c l H c"
+                         :enable (bound-and-true-p eglot--managed-mode)))
+           (define-key eglot [jump-type-hier]
+             '(menu-item "Show Type Hierarchy" eglot-show-type-hierarchy :keys "C-c l H t"
+                         :enable (bound-and-true-p eglot--managed-mode)))
+           (setcdr eglot (nreverse (cdr eglot)))
+           eglot)))
+  "Jump families injected as top-level submenus of the context menu.
+Each element is (NAME . KEYMAP); a future family (flymake error
+cycling, say) is one more cons here.")
+
+(defun eeq/xref-context-menu (menu _click)
+  "Add the jump family submenus to the plain right-click context menu."
+  (define-key-after menu [separator-jump] '(menu-item "--" nil))
+  (dolist (group eeq/xref-menu-groups)
+    (define-key-after menu
+        (vector (intern (concat "jump-" (car group))))
+      (cons (car group) (cdr group))))
+  menu)
+
+(add-hook 'context-menu-functions #'eeq/xref-context-menu)
 
 (provide 'config-xref)
 ;;; config.el ends here

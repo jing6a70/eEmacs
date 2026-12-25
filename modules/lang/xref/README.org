@@ -2,23 +2,33 @@
 
 English reference.  中文使用笔记: [[file:README.zh.org][README.zh.org]].
 
-Assembly module: ~modules/lang/xref/config.el~.  The menu-bar "跳转"
-menu mirroring the ~C-c l g~ sub-map; the keymap is untouched.
+Assembly module: ~modules/lang/xref/config.el~.  The jump families
+as TOP-LEVEL submenus of the plain right-click context menu: "xref"
+(built-in commands) and "eglot" (eglot-specific finds + hierarchies);
+the C-c l keymap is untouched.
 
-* 0.0.0 Three ways to every jump
+* 0.0.0 How to reach it
 
 | Way | How |
 |---+---|
-| Keymap | unchanged: ~C-c l g g~ etc. |
-| Menu bar | click "跳转" (after Tools); ~F10~ / ~S-F10~ opens it from the keyboard |
-| Mouse popups | the ~C-mouse-3~ "global menu" and the plain-right-click context menus both surface it (context-menu-mode) |
+| Mouse | plain right-click anywhere → "xref ▸" and "eglot ▸" at the bottom |
+| Keyboard | ~S-F10~ opens the same context menu |
+
+Not in the menu bar / ~C-mouse-3~ whole-bar popup (deliberate: the
+menu bar is hidden in early-init, the plain right-click is the
+mouse home).
 
 * 1.0.0 Entries
 
-Definitions (gg/gG), stack (gb/gf), eglot finds (gd/gi/gt,
-eglot-guarded), queries (gr/ga), hierarchies (H c / H t,
-eglot-guarded).  Error cycling (gn/gp) intentionally stays out:
-diagnostics, not symbol navigation.
+Two top-level family submenus, each extensible by one more cons in
+~eeq/xref-menu-groups~:
+| Group | Items |
+|---+---|
+| xref | definitions (gg/gG), stack (gb/gf), queries (gr/ga) |
+| eglot | finds (gd/gi/gt, eglot-guarded), hierarchies (H c / H t, eglot-guarded) |
+
+Error cycling (gn/gp) intentionally stays out: diagnostics, not
+symbol navigation.
 
 * 2.0.0 Removal
 

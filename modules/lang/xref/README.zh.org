@@ -2,22 +2,30 @@
 
 中文使用笔记.  English reference: [[file:README.org][README.org]].
 
-装配模块: ~modules/lang/xref/config.el~.  菜单栏"跳转"菜单, 镜像
-~C-c l g~ 子表; 键位**原样保留**, 菜单只增不改.
+装配模块: ~modules/lang/xref/config.el~.  跳转家族作为纯右键上下文
+菜单的**顶层子菜单**: "xref"(内置命令)与 "eglot"(eglot 特有跳转+层级);
+~C-c l~ 键位原样保留.
 
-* 0.0.0 每个跳转的三条路
+* 0.0.0 怎么到达
 
 | 路 | 方式 |
 |---+---|
-| 键位 | 不变: ~C-c l g g~ 等 |
-| 菜单栏 | 点"跳转"(排在 Tools 之后); ~F10~ / ~S-F10~ 键盘也能打开 |
-| 鼠标弹窗 | ~C-mouse-3~ 的 "global menu" 和右键上下文菜单(context-menu-mode)里都能看到 |
+| 鼠标 | 任意位置**纯右键** → 底部的 "xref ▸" 和 "eglot ▸" |
+| 键盘 | ~S-F10~ 打开同一个上下文菜单 |
+
+**不在**菜单栏 / Ctrl+右键的整栏弹窗里(刻意为之: early-init 已
+隐藏菜单栏, 纯右键就是它的鼠标之家).
 
 * 1.0.0 菜单项
 
-定义(gg/gG)、跳转栈(gb/gf)、eglot 跳转(gd/gi/gt, 仅 eglot buffer
-可用)、查询(gr/ga)、层级(H c / H t, 仅 eglot buffer 可用).
-错误跳转(gn/gp)刻意不进菜单: 那是诊断, 不是符号导航.
+两个顶层家族子菜单, 每个家族在 ~eeq/xref-menu-groups~ 里是一条
+cons, 加新家族(如 flymake 错误跳转)就是再加一条:
+| 家族 | 内容 |
+|---+---|
+| xref | 定义(gg/gG)、跳转栈(gb/gf)、查询(gr/ga) |
+| eglot | 跳转(gd/gi/gt, 仅 eglot buffer)、层级(H c / H t, 仅 eglot buffer) |
+
+错误跳转(gn/gp)刻意不进: 那是诊断, 不是符号导航.
 
 * 2.0.0 移除
 
